@@ -197,6 +197,22 @@ pub fn resize_inside_frame(mut window: raylib.Window) needs { raylib.Desktop }
     window.set_size(640, 480)?
 }
 
+/// A mode switch can also change the viewport before presentation.
+pub fn fullscreen_inside_frame(mut window: raylib.Window) needs { raylib.Desktop }
+    fails { raylib.Window.Error, raylib.Frame.ScreenshotError } {
+    let frame = window.begin_frame()
+    defer raylib.Frame.finish(move frame)?
+    window.set_mode(.Fullscreen)?
+}
+
+/// Draining native input needs the same exclusive access as window changes.
+pub fn consume_key_inside_frame(mut window: raylib.Window) needs { raylib.Desktop }
+    fails { raylib.Frame.ScreenshotError } {
+    let frame = window.begin_frame()
+    defer raylib.Frame.finish(move frame)?
+    let _ = window.next_key_press()
+}
+
 /// A framebuffer cannot poll desktop gamepads.
 pub fn pad_without_input(window: raylib.Window) -> bool needs { raylib.Headless } {
     window.is_gamepad_button_down(0, .FaceDown)

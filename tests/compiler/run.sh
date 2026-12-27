@@ -50,6 +50,8 @@ expect service_wiring fps_without_window
 expect service_wiring copy_without_clipboard
 expect service_wiring resize_without_window
 expect live_view resize_inside_frame
+expect live_view fullscreen_inside_frame
+expect live_view consume_key_inside_frame
 expect service_wiring pad_without_input
 expect service_wiring touch_without_input
 expect service_wiring hold_without_timing

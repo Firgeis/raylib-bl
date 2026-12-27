@@ -31,6 +31,7 @@ priv fn gesture_mask(gestures: [Gesture]) -> u32 {
 /// Replaces the recognition filter. Empty hides all results; every window starts with all enabled.
 /// Filtering affects `gesture` and `is_gesture_detected`, not the underlying timers or vectors.
 pub fn Window.set_gestures_enabled(mut window: Window, gestures: [Gesture]) needs { Input } {
+    require_between_frames(mut window)
     Input.set_gestures(gesture_mask(gestures))
 }
 

@@ -106,11 +106,13 @@ priv fn check_mouse_position(status: i32) fails { Window.MousePositionError } {
 /// both platforms. Rejected requests leave the cached position unchanged.
 pub fn Window.set_mouse_position(mut window: Window, x: i32, y: i32)
     needs { WindowHost, Input, Diagnostics } fails { Window.MousePositionError } {
+    require_between_frames(mut window)
     check_mouse_position(Input.set_mouse_position(x, y))?
 }
 
 /// Adds an offset to the raw mouse position before scaling it. Does not change mouse delta.
 pub fn Window.set_mouse_offset(mut window: Window, x: i32, y: i32) needs { Input } {
+    require_between_frames(mut window)
     Input.set_mouse_offset(x, y)
 }
 
@@ -123,6 +125,7 @@ priv fn check_mouse_scale(x: f32, y: f32) fails { Window.InvalidMouseScale } {
 /// Zero and negative scales are valid. Non-finite factors fail without changing the scale.
 pub fn Window.set_mouse_scale(mut window: Window, x: f32, y: f32)
     needs { Input } fails { Window.InvalidMouseScale } {
+    require_between_frames(mut window)
     check_mouse_scale(x, y)?
     Input.set_mouse_scale(x, y)
 }

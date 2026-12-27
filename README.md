@@ -14,9 +14,9 @@ raylib-bl is a set of "handwritten" bindings for raylib 6.2 for the blood langua
 
 ## Get started
 
-You'll need [Blood 0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23), Clang 16 or newer, GNU Make, Git, tar and GNU coreutils. The Makefile uses `cc` for the C code. For the default build, install the development packages for X11, Xrandr, Xi, Xinerama and Xcursor. For native Wayland or rendering without a display, see [Backends](#backends).
+You'll need [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25), Clang 16 or newer, GNU Make, Git, tar and GNU coreutils. The Makefile uses `cc` for the C code. For the default build, install the development packages for X11, Xrandr, Xi, Xinerama and Xcursor. For native Wayland or rendering without a display, see [Backends](#backends).
 
-The [workspace](workspace.blood) pins Blood 0.0.23. If you use another version elsewhere, run `blood toolchain install 0.0.23` outside this checkout to install it alongside your default.
+The [workspace](workspace.blood) pins Blood 0.0.25. If you use another version elsewhere, run `blood toolchain install 0.0.25` outside this checkout to install it alongside your default.
 
 From the root of this repository, run:
 
@@ -45,7 +45,7 @@ For your own program, run `make native BACKEND=wayland`, for example, before `bl
 
 ## Use in your project
 
-The Blood package is called `raylib`. Run `blood --version` in your application to check that it uses 0.0.23. To pin it there, run `blood toolchain use 0.0.23` from your application root. The native archive is built from source, not shipped in Git. Use the same revision for the Blood package and the C code.
+The Blood package is called `raylib`. Run `blood --version` in your application to check that it uses 0.0.25. To pin it there, run `blood toolchain use 0.0.25` from your application root. The native archive is built from source, not shipped in Git. Use the same revision for the Blood package and the C code.
 
 **In a workspace**, put a checkout of these bindings next to your program. For example, if the two directories are `game` and `raylib-bl`, use `Workspace { members: ["game", "raylib-bl"] }` in `workspace.blood`. Add `Dep { name: "raylib", allow_ffi: true }` to `game/package.blood`. From the workspace root:
 
@@ -634,7 +634,7 @@ Use trusted mono or stereo WAV, Ogg Vorbis, MP3 or FLAC files at 8–192 kHz. Th
 
 ## Compatibility
 
-raylib-bl **1.0.0-rc.2** targets [raylib **6.2**](https://github.com/raysan5/raylib/tree/6.2). You can check both versions with `raylib.VERSION` and `raylib.UPSTREAM_VERSION`. The tested platform is x86-64 Linux with Blood 0.0.23 and the four [backends](#backends) above.
+raylib-bl **1.0.0-rc.2** targets [raylib **6.2**](https://github.com/raysan5/raylib/tree/6.2). You can check both versions with `raylib.VERSION` and `raylib.UPSTREAM_VERSION`. This development checkout uses Blood 0.0.25 on x86-64 Linux with the four [backends](#backends) above. The [RC2 tag](https://github.com/Firgeis/raylib-bl/tree/v1.0.0-rc.2) pins Blood 0.0.23.
 
 Before 1.0, patch releases contain compatible fixes and minor releases may break existing code. From 1.0 on, compatible fixes increment the patch version, compatible additions increment the minor version and breaking changes increment the major version. This covers the public Blood API and its documented behavior, including ownership, borrows, required effects, failures and input limits. Removing a method, adding an enum variant that breaks exhaustive matches or narrowing the accepted inputs is a breaking change. The private native ABI is not covered. Rebuild the archive when you change versions.
 

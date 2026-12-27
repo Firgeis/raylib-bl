@@ -25,7 +25,7 @@ runs:
         test -n "$version"
         cd "$RUNNER_TEMP"
         archive=blood-$version-linux-x86_64.tar.gz
-        digest=22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a
+        digest=0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84
         curl -fsSL --retry 3 -o "$archive" "https://github.com/anomalyco/blood/releases/download/v$version/$archive"
         printf '%s  %s\n' "$digest" "$archive" | sha256sum -c -
         mkdir blood

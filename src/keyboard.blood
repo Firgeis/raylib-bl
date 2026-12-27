@@ -89,6 +89,7 @@ priv fn exit_key_code(key: Option<Key>) -> i32 {
 /// Changes the key that requests a close on its next press. Escape is the initial shortcut.
 /// None disables keyboard exit. The window manager's close button still works.
 pub fn Window.set_exit_key(mut window: Window, key: Option<Key>) needs { Input } {
+    require_between_frames(mut window)
     Input.set_exit_key(exit_key_code(key))
 }
 

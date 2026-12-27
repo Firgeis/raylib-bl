@@ -2,6 +2,13 @@ namespace raylib
 
 pub linear struct Window { priv frames: u64, pub textures: TextureDevice }
 
+/// Requires exclusive access to the frame counter without changing its value.
+/// Blood checks only fields a callee writes. Native window and input mutations
+/// would otherwise bypass the live frame's borrow. Leave `textures` independent.
+@inline priv fn require_between_frames(mut window: Window) {
+    window.frames = window.frames
+}
+
 @derive(Copy, Eq)
 pub enum Window.OpenError {
     NegativeSize
@@ -147,6 +154,7 @@ pub fn Window.should_close(window: Window) -> bool needs { WindowHost } {
 
 /// Sets the maximum frames per second. Values below one disable the limiter.
 pub fn Window.set_target_fps(mut window: Window, fps: i32) needs { Timing, Diagnostics } {
+    require_between_frames(mut window)
     Timing.set_target_fps(fps)
 }
 

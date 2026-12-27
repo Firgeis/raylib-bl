@@ -62,5 +62,6 @@ pub fn Window.monitor(window: Window, index: i32) -> Monitor
 /// Windowed placement is unsupported on Wayland. Leave borderless mode before switching.
 pub fn Window.set_monitor(mut window: Window, index: i32)
     needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error } {
+    require_between_frames(mut window)
     check_window(WindowHost.set_monitor(index))?
 }
