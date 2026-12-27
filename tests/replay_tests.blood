@@ -2,14 +2,14 @@ namespace raylib
 
 /// Supplies a scoped token for cached input only. No device is opened or polled.
 priv fn cached_input(read: |Window| -> () fails E) fails E {
-    let token = Window { frames: 0, textures: TextureDevice { anchor: 0 } }
+    let token = Window { slot: FrameSlot {}, textures: TextureDevice { anchor: 0 } }
     defer release_input_token(move token)
     read(token)?
 }
 
 /// Consumes the test token without invoking platform teardown.
 priv fn release_input_token(move token: Window) {
-    let Window { frames, textures } = move token
+    let Window { slot, textures } = move token
     let TextureDevice { anchor } = move textures
 }
 
@@ -134,7 +134,7 @@ priv fn record_sample(window: Window, mut player: InputReplay, mut recorder: Inp
 
 test "recording captures held keys and identical consecutive wheel deltas" {
     provide { Input } {
-        let window = Window { frames: 0, textures: TextureDevice { anchor: 0 } }
+        let window = Window { slot: FrameSlot {}, textures: TextureDevice { anchor: 0 } }
         defer release_input_token(move window)
         let track = InputRecording.decode("c 4\ne 0 2 65 0 0 0\ne 0 8 -3 5 0 0\ne 1 8 -3 5 0 0\ne 2 1 65 0 0 0")?
         let player = track.replay()

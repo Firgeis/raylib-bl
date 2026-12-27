@@ -55,7 +55,7 @@ priv fn decode_char(code: i32) -> Option<std.text.Char> fails { Window.InvalidCo
 /// GLFW codes outside raylib's Key enum are preserved as Unmapped.
 /// Each poll replaces the queue and retains only the first 16 presses.
 pub fn Window.next_key_press(mut window: Window) -> Option<KeyPress> needs { Input } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     decode_key_press(Input.next_key_press())
 }
 
@@ -64,6 +64,6 @@ pub fn Window.next_key_press(mut window: Window) -> Option<KeyPress> needs { Inp
 /// Returns None when empty. An invalid scalar is consumed and reported with its native code.
 pub fn Window.next_char(mut window: Window) -> Option<std.text.Char>
     needs { Input } fails { Window.InvalidCodepoint } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     decode_char(Input.next_char())?
 }

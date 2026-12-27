@@ -49,7 +49,7 @@ pub fn Window.has_flag(window: Window, flag: Window.Flag) -> bool needs { Window
 /// window must be restored before disabling Resizable. Driver and compositor requests are hints.
 pub fn Window.set_flag(mut window: Window, flag: Window.Flag, enabled: bool)
     needs { WindowHost, Diagnostics, Graphics, Input } fails { Window.Error } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     check_window(WindowHost.set_flag(window_flag(flag), enabled))?
 }
 
@@ -63,49 +63,49 @@ pub fn Window.mode(window: Window) -> Window.Mode needs { WindowHost } {
 /// the window there. Resize callbacks may adjust mouse scaling and viewport on a later poll.
 pub fn Window.set_mode(mut window: Window, mode: Window.Mode)
     needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     let code: i32 = match mode { .Windowed => 0, .Fullscreen => 1, .Borderless => 2 }
     check_window(WindowHost.set_mode(code))?
 }
 
 /// Requests maximization of a visible, resizable window in windowed mode.
 pub fn Window.maximize(mut window: Window) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     check_window(WindowHost.action(0))?
 }
 
 /// Requests minimization. Wayland does not report whether a window was minimized.
 /// Unless AlwaysRun is set, presentation can wait for events while iconified on X11.
 pub fn Window.minimize(mut window: Window) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     check_window(WindowHost.action(1))?
 }
 
 /// Restores a maximized window or an iconified X11 window in windowed mode.
 /// Only the compositor can unminimize on Wayland; there this only requests unmaximization.
 pub fn Window.restore(mut window: Window) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     check_window(WindowHost.action(2))?
 }
 
 /// Requests focus for a visible window. Wayland needs activation support and a seat serial.
 /// A successful request does not guarantee that the compositor grants focus.
 pub fn Window.focus(mut window: Window) needs { WindowHost, Diagnostics } fails { Window.Error } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     check_window(WindowHost.action(3))?
 }
 
 /// Chooses whether `Frame.finish` waits for an event instead of polling every frame.
 /// Waiting can block indefinitely. Minimized windows can still wait unless AlwaysRun is set.
 pub fn Window.set_event_waiting(mut window: Window, enabled: bool) needs { WindowHost } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     if enabled { WindowHost.wait_events() } else { WindowHost.poll_events() }
 }
 
 /// Replaces the retained title with a copy. Rejects embedded NULs or more than 4000 UTF-8 bytes.
 pub fn Window.set_title(mut window: Window, title: str)
     needs { WindowHost, Diagnostics } fails { Window.Error, std.Malformed } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     if title.len() > 4000 { fail .OutOfRange }
     provide { std.mem.Arena } {
         check_window(WindowHost.title(std.ffi.CStr.from_str(title)?))?
@@ -124,7 +124,7 @@ priv fn icon_words(raw: NativeImage, used: u64) -> u64 fails { Window.Error } {
 /// The image may be closed immediately. The X11 property limit is shared with `set_icons`.
 pub fn Window.set_icon(mut window: Window, icon: Image)
     needs { WindowHost, Images, Diagnostics } fails { Window.Error } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     let _words = icon_words(icon.raw, 0)?
     check_window(WindowHost.icons([icon.raw]))?
 }
@@ -133,7 +133,7 @@ pub fn Window.set_icon(mut window: Window, icon: Image)
 /// The combined pixel count plus two words per image may not exceed 65,520.
 pub fn Window.set_icons(mut window: Window, icons: [view Image])
     needs { WindowHost, Images, Diagnostics } fails { Window.Error } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     let raw = Vec.new<NativeImage>()
     let words = 0u64
     for icon in icons {
@@ -152,7 +152,7 @@ priv fn check_opacity(opacity: f32) fails { Window.Error } {
 /// Unsupported on Wayland and incompatible with a transparent framebuffer.
 pub fn Window.set_opacity(mut window: Window, opacity: f32)
     needs { WindowHost, Diagnostics } fails { Window.Error } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     check_opacity(opacity)?
     check_window(WindowHost.opacity(opacity))?
 }
@@ -173,7 +173,7 @@ priv fn check_window_position(x: i32, y: i32) fails { Window.Error } {
 /// Wayland leaves placement to the compositor and returns Unsupported.
 pub fn Window.set_position(mut window: Window, x: i32, y: i32)
     needs { WindowHost, Diagnostics } fails { Window.Error } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     check_window_position(x, y)?
     check_window(WindowHost.move_to(x, y))?
 }
@@ -196,7 +196,7 @@ priv fn check_window_size(width: i32, height: i32, limit: bool) fails { Window.E
 /// Both dimensions must be 1–65,535. Read the final size after polling events.
 pub fn Window.set_size(mut window: Window, width: i32, height: i32)
     needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     check_window_size(width, height, false)?
     check_window(WindowHost.resize(0, width, height))?
 }
@@ -205,7 +205,7 @@ pub fn Window.set_size(mut window: Window, width: i32, height: i32)
 /// Rejects partial limits or a minimum exceeding the current maximum on either axis.
 pub fn Window.set_min_size(mut window: Window, width: i32, height: i32)
     needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     check_window_size(width, height, true)?
     check_window(WindowHost.resize(1, width, height))?
 }
@@ -214,7 +214,7 @@ pub fn Window.set_min_size(mut window: Window, width: i32, height: i32)
 /// Rejects partial limits or a maximum below the current minimum on either axis.
 pub fn Window.set_max_size(mut window: Window, width: i32, height: i32)
     needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     check_window_size(width, height, true)?
     check_window(WindowHost.resize(2, width, height))?
 }

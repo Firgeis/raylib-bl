@@ -331,7 +331,7 @@ pub fn controller_without_input(window: raylib.Window) -> raylib.Camera3D
 }
 
 /// Consumers cannot create a scene without entering the scoped view.
-pub fn forge_scene(value: u64) -> raylib.Scene3D { raylib.Scene3D { number: value } }
+pub fn forge_scene(frame: raylib.Frame) -> raylib.Scene3D { raylib.Scene3D { slot: frame.slot } }
 
 /// A device cannot be closed before its uploaded meshes.
 pub fn close_with_mesh(move window: raylib.Window, move mesh: raylib.Mesh)

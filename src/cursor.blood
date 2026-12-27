@@ -19,21 +19,21 @@ priv fn mouse_cursor_code(shape: MouseCursor) -> i32 {
 /// GLFW owns each cached cursor until window close. Missing theme shapes can fail with `CursorUnavailable`.
 pub fn Window.set_mouse_cursor(mut window: Window, shape: MouseCursor)
     needs { WindowHost, Input, Diagnostics } fails { GlfwError } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     check_glfw(Input.set_mouse_cursor(mouse_cursor_code(shape)))?
 }
 
 /// Shows the pointer and releases any cursor lock without requesting recentering.
 /// Synchronous platform errors are reported as `GlfwError`.
 pub fn Window.show_cursor(mut window: Window) needs { WindowHost, Input, Diagnostics } fails { GlfwError } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     check_glfw(Input.cursor_mode(0))?
 }
 
 /// Hides the pointer without locking it. A previously disabled cursor is unlocked.
 /// Synchronous platform errors are reported as `GlfwError`.
 pub fn Window.hide_cursor(mut window: Window) needs { WindowHost, Input, Diagnostics } fails { GlfwError } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     check_glfw(Input.cursor_mode(1))?
 }
 
@@ -45,7 +45,7 @@ pub fn Window.is_cursor_hidden(window: Window) -> bool needs { Input } {
 /// Releases the cursor lock and shows the pointer. Recenters only on focused X11 windows.
 /// Wayland resumes the last physical position. Synchronous GLFW errors propagate.
 pub fn Window.enable_cursor(mut window: Window) needs { WindowHost, Input, Diagnostics } fails { GlfwError } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     check_glfw(Input.cursor_mode(2))?
 }
 
@@ -53,6 +53,6 @@ pub fn Window.enable_cursor(mut window: Window) needs { WindowHost, Input, Diagn
 /// Focus and pointer entry can delay capture. A Wayland compositor without relative
 /// pointer or pointer-constraint support reports `GlfwError.FeatureUnavailable`.
 pub fn Window.disable_cursor(mut window: Window) needs { WindowHost, Input, Diagnostics } fails { GlfwError } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     check_glfw(Input.cursor_mode(3))?
 }

@@ -1,10 +1,10 @@
 namespace raylib
 
-pub linear struct Scene3D { priv number: view u64 }
+pub linear struct Scene3D { priv slot: view FrameSlot }
 
 /// Ends the scoped borrow and restores the parent projection, depth state and modelview.
 priv fn finish_scene(move scene: Scene3D, previous: NativeView) needs { Graphics } {
-    let Scene3D { number } = move scene
+    let Scene3D { slot } = move scene
     Graphics.end_camera(previous)
 }
 
@@ -15,7 +15,7 @@ pub fn Frame.with_3d(frame: Frame, camera: Camera3D, draw: |Scene3D| -> () fails
     needs { Graphics, CameraMath } fails { Camera3D.Error, E } {
     let previous = NativeView {}
     if !Graphics.begin_space(checked_camera3(camera)?, mut previous) { fail .InvalidViewport }
-    let scene = Scene3D { number: frame.number }
+    let scene = Scene3D { slot: frame.slot }
     defer finish_scene(move scene, previous)
     draw(scene)?
 }

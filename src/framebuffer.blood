@@ -1,6 +1,6 @@
 namespace raylib
 
-pub linear struct Framebuffer { priv frames: u64, pub textures: TextureDevice }
+pub linear struct Framebuffer { priv slot: FrameSlot, pub textures: TextureDevice }
 
 @derive(Copy, Eq)
 pub enum Framebuffer.OpenError {
@@ -47,19 +47,19 @@ pub fn Framebuffer.open(width: i32, height: i32) -> Framebuffer
     let code = 0i32
     let status = FramebufferHost.open(width, height, mut code)
     if status != 0 { fail framebuffer_error(status, code) }
-    Framebuffer { frames: 0, textures: TextureDevice { anchor: 0 } }
+    Framebuffer { slot: FrameSlot {}, textures: TextureDevice { anchor: 0 } }
 }
 
 /// Releases the native pixel buffer, default font and software renderer.
 pub fn Framebuffer.close(move buffer: Framebuffer) needs { FramebufferHost, Graphics, Diagnostics } {
-    let Framebuffer { frames, textures } = move buffer
+    let Framebuffer { slot, textures } = move buffer
     let TextureDevice { anchor } = move textures
     FramebufferHost.close()
 }
 
 /// Consumes the borrowed drawing frame and publishes its pixels without polling input.
 priv fn finish_memory(move frame: Frame) needs { FramebufferHost, Graphics, Diagnostics } {
-    let Frame { number } = move frame
+    let Frame { slot } = move frame
     FramebufferHost.finish()
 }
 
@@ -67,9 +67,7 @@ priv fn finish_memory(move frame: Frame) needs { FramebufferHost, Graphics, Diag
 /// The callback borrows the frame. Its drawing is presented even if it fails.
 pub fn Framebuffer.draw(mut buffer: Framebuffer, draw: |Frame| -> () fails E)
     needs { FramebufferHost, Graphics, Timing, Diagnostics } fails E {
-    buffer.frames += 1
-    Graphics.begin()
-    let frame = Frame { number: buffer.frames }
+    let frame = start_frame(mut buffer.slot)
     defer finish_memory(move frame)
     draw(frame)?
 }

@@ -47,7 +47,7 @@ pub fn Window.has_dropped_files(window: Window) -> bool needs { Input } {
 /// are accepted, up to 16 MiB and 16,384 paths. Wayland reads time out after one second.
 pub fn Window.take_dropped_files(mut window: Window) -> Vec<std.path.OsPath>
     needs { Input } fails { Window.DropError } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     let size = Input.drop_size()
     match size {
         0 => return Vec.new<std.path.OsPath>(),

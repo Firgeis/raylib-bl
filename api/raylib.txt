@@ -150,7 +150,7 @@ pub fn FontAtlas.load(path: str, size: i32, points: [i32], raster: Font.Raster) 
 pub fn FontAtlas.measure(atlas: FontAtlas, text: str, style: TextStyle) -> Vector2 needs { Images } fails { Font.Error, std.Malformed }
 pub fn FontAtlas.measure_codepoints(atlas: FontAtlas, points: [i32], style: TextStyle) -> Vector2 needs { Images } fails { Font.Error }
 pub fn FontAtlas.text_image(atlas: FontAtlas, text: str, spacing: i32, color: Color) -> Image needs { Images } fails { Image.Error, std.Malformed }
-pub linear struct Frame { priv number: view u64 }
+pub linear struct Frame { priv slot: view FrameSlot }
 impl Eq for raylib.Frame.ScreenshotError
 impl Eq for raylib.Frame.TextError
 @derive(Copy, Eq) pub enum Frame.ScreenshotError { Open(std.os.Errno) Write(std.os.Errno) ShortWrite(std.os.Errno) Close(std.os.Errno) Export }
@@ -229,7 +229,7 @@ pub fn Frame.with_sampler(frame: Frame, uniform: Uniform, texture: Texture, draw
 pub fn Frame.with_shader(frame: Frame, shader: Shader, draw: |Frame| -> () fails E) needs { Graphics } fails E
 pub fn Frame.with_shapes_texture(frame: Frame, texture: Texture, area: ClipRect, draw: |Frame| -> () fails E) needs { Graphics } fails { Texture.Error, E }
 pub fn Frame.with_target(frame: Frame, mut target: RenderTexture, draw: |Frame| -> () fails E) needs { Graphics } fails E
-pub linear struct Framebuffer { priv frames: u64, pub textures: TextureDevice }
+pub linear struct Framebuffer { priv slot: FrameSlot, pub textures: TextureDevice }
 @derive(Copy, Eq) pub struct Framebuffer.BufferTooSmall {}
 impl Eq for raylib.Framebuffer.BufferTooSmall
 impl Eq for raylib.Framebuffer.OpenError
@@ -534,7 +534,7 @@ pub fn RenderTexture.set_filter(mut target: RenderTexture, filter: Texture.Filte
 pub fn RenderTexture.set_wrap(mut target: RenderTexture, wrap: Texture.Wrap) needs { Graphics, Diagnostics } fails { Texture.Error }
 pub fn RenderTexture.texture(target: RenderTexture) -> view Texture
 pub const SKYBLUE: Color = Color { r: 102, g: 191, b: 255 }
-pub linear struct Scene3D { priv number: view u64 }
+pub linear struct Scene3D { priv slot: view FrameSlot }
 pub fn Scene3D.draw_billboard(scene: Scene3D, texture: Texture, position: Vector3, height: f32, tint: Color) needs { Graphics }
 pub fn Scene3D.draw_billboard_pro(scene: Scene3D, texture: Texture, source: Rectangle, position: Vector3, up: Vector3, size: Vector2, origin: Vector2, rotation: f32, tint: Color) needs { Graphics }
 pub fn Scene3D.draw_billboard_region(scene: Scene3D, texture: Texture, source: Rectangle, position: Vector3, size: Vector2, tint: Color) needs { Graphics }
@@ -690,7 +690,7 @@ pub fn Wave.sample_rate(wave: Wave) -> u32
 pub fn Wave.samples(wave: Wave) -> Vec<f32> needs { Waves } fails { AudioError }
 pub fn Wave.save_wav(wave: Wave, path: str) needs { Waves, std.sys.Fs } fails { AudioError, std.sys.IoError }
 pub extern service Waves
-pub linear struct Window { priv frames: u64, pub textures: TextureDevice }
+pub linear struct Window { priv slot: FrameSlot, pub textures: TextureDevice }
 @derive(Copy, Eq) pub enum Window.Backend { X11, Wayland, Unknown(i32) }
 @derive(Copy, Eq) pub enum Window.DropError { Timeout, Transfer, TooLarge, Allocation, InvalidUri, NotLocal }
 impl Eq for raylib.Window.Backend

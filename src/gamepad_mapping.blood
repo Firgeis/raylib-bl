@@ -72,7 +72,7 @@ priv fn check_gamepad_mapping(line: str) fails { Window.GamepadMappingError } {
 /// The 1023-byte limit excludes the terminator. Device state refreshes on the next poll.
 pub fn Window.set_gamepad_mapping(mut window: Window, line: str)
     needs { Input, Diagnostics } fails { Window.GamepadMappingError } {
-    require_between_frames(mut window)
+    renew_frame_slot(mut window.slot)
     check_gamepad_mapping(line)?
     let status = provide { std.mem.Arena } {
         let mapping = try std.ffi.CStr.from_str(line)

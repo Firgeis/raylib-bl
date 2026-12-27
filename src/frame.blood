@@ -1,6 +1,22 @@
 namespace raylib
 
-pub linear struct Frame { priv number: view u64 }
+@derive(Copy)
+priv struct FrameSlot {}
+
+pub linear struct Frame { priv slot: view FrameSlot }
+
+/// Replaces the token borrowed by a live frame. Native window and input mutations
+/// must renew it too, so they require exclusive access without borrowing textures.
+@inline priv fn renew_frame_slot(mut slot: FrameSlot) {
+    slot = FrameSlot {}
+}
+
+/// Starts drawing with a fresh slot on either a window or a framebuffer.
+priv fn start_frame(mut slot: FrameSlot) -> Frame needs { Timing, Graphics, Diagnostics } {
+    renew_frame_slot(mut slot)
+    Graphics.begin()
+    Frame { slot }
+}
 
 @derive(Copy, Eq)
 pub enum Frame.TextError { TooLong, DefaultFontUnavailable }
@@ -18,9 +34,7 @@ pub enum Frame.ScreenshotError {
 /// Register `defer raylib.Frame.finish(move frame)?` before drawing.
 pub fn Window.begin_frame(mut window: Window) -> Frame
     needs { WindowHost, Timing, Graphics, Diagnostics } {
-    window.frames += 1
-    Graphics.begin()
-    Frame { number: window.frames }
+    start_frame(mut window.slot)
 }
 
 /// Clears color and depth inside the current clip or across the entire frame.
@@ -71,7 +85,7 @@ pub fn Frame.draw_text(frame: Frame, text: str, x: i32, y: i32, size: i32, color
 pub fn Frame.finish(move frame: Frame)
     needs { WindowHost, Graphics, Timing, Input, Screenshots, Diagnostics }
     fails { Frame.ScreenshotError } {
-    let Frame { number } = move frame
+    let Frame { slot } = move frame
     let code = 0i32
     let status = Graphics.finish(mut code)
     check_screenshot(status, code)?
