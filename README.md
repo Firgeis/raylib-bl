@@ -634,9 +634,13 @@ Use trusted mono or stereo WAV, Ogg Vorbis, MP3 or FLAC files at 8–192 kHz. Th
 
 ## Compatibility
 
-raylib-bl **1.0.0-rc.2** targets [raylib **6.2**](https://github.com/raysan5/raylib/tree/6.2). You can check both versions with `raylib.VERSION` and `raylib.UPSTREAM_VERSION`. This development checkout uses Blood 0.0.25 on x86-64 Linux with the four [backends](#backends) above. The [RC2 tag](https://github.com/Firgeis/raylib-bl/tree/v1.0.0-rc.2) pins Blood 0.0.23.
+raylib-bl **1.0.0-rc.3** targets [raylib **6.2**](https://github.com/raysan5/raylib/tree/6.2). You can check both versions with `raylib.VERSION` and `raylib.UPSTREAM_VERSION`. The tested platform is x86-64 Linux with Blood 0.0.25 and the four [backends](#backends) above.
 
 Before 1.0, patch releases contain compatible fixes and minor releases may break existing code. From 1.0 on, compatible fixes increment the patch version, compatible additions increment the minor version and breaking changes increment the major version. This covers the public Blood API and its documented behavior, including ownership, borrows, required effects, failures and input limits. Removing a method, adding an enum variant that breaks exhaustive matches or narrowing the accepted inputs is a breaking change. The private native ABI is not covered. Rebuild the archive when you change versions.
+
+### Upgrading from 1.0.0-rc.2
+
+Run `blood toolchain use 0.0.25` in your application workspace and [rebuild the native archive](#use-in-your-project) from the RC3 sources. No changes to application code are required.
 
 ### Upgrading from 0.23.0
 

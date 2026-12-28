@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-rc.3 — release candidate
 
-- Use [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25) for both the bindings and your application. Run `blood toolchain use 0.0.25` in your application workspace. The [raylib 6.2 source and compatibility patches](native/compat/6.2/README.md) are unchanged.
-- The compiler now checks which fields a `mut` call actually writes. Window and input changes still require finishing the current frame first, even when all the state changes happen in native code. Textures can still stay live across frames.
-- RC2 applications need no wrapper API changes. The [declaration baseline](api/raylib.txt) records the private frame slot that replaces the unused counters.
+RC3 upgrades the toolchain from Blood 0.0.23 to [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25). Applications using the RC2 public API need no source changes.
+
+- Run `blood toolchain use 0.0.25` in your application workspace and [rebuild the native archive](README.md#use-in-your-project) from the RC3 sources.
+- Finish the current frame before resizing the window, switching display modes or consuming input. A private frame slot preserves this rule under the new compiler without a runtime frame counter. Textures can still stay live across frames.
+- Only `raylib.VERSION` changes in the public API. The [raylib 6.2 source and compatibility patches](native/compat/6.2/README.md) are unchanged. RC3 targets x86-64 Linux with the [X11, Wayland, desktop and memory backends](README.md#backends).
 
 ## 1.0.0-rc.2 — release candidate
 

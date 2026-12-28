@@ -662,7 +662,7 @@ pub fn Uniform.set_ints(uniform: Uniform, values: [i32]) needs { Graphics } fail
 pub fn Uniform.set_matrix(uniform: Uniform, matrix: Matrix) needs { Graphics } fails { Shader.Error }
 pub fn Uniform.set_uint(uniform: Uniform, value: u32) needs { Graphics } fails { Shader.Error }
 pub fn Uniform.set_uints(uniform: Uniform, values: [u32]) needs { Graphics } fails { Shader.Error }
-pub const VERSION: str = "1.0.0-rc.2"
+pub const VERSION: str = "1.0.0-rc.3"
 pub const VIOLET: Color = Color { r: 135, g: 60, b: 190 }
 @repr(C) @derive(Copy) pub struct Vector2 { pub x: f32, pub y: f32 }
 pub fn Vector2.is_in_polygon(point: Vector2, points: [Vector2]) -> bool needs { Collision } fails { std.Overflow }

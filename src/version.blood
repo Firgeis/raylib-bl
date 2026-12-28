@@ -1,4 +1,4 @@
 namespace raylib
 
-pub const VERSION: str = "1.0.0-rc.2"
+pub const VERSION: str = "1.0.0-rc.3"
 pub const UPSTREAM_VERSION: str = "6.2"
