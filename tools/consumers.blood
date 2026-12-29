@@ -87,12 +87,13 @@ priv fn verify_consumers(archive: str, prefix: str, candidate: Candidate)
 /// Tests the checked-out commit as a source archive and a Git dependency, never the local build.
 priv fn check_consumers(repository: str) needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio }
     fails { std.sys.IoError, std.Malformed, std.json.Bad, Rejected } {
-    let source = msys_path(std.sys.Fs.resolve(".")?)?
+    let source = std.sys.Fs.resolve(".")?
     let upstream = msys_path(std.sys.Fs.resolve(repository)?)?
     let revision = run(["git", "rev-parse", "--verify", "HEAD"])?.trim()
     let temp = std.r#test.TempDir.with_prefix("raylib-archive")?
     defer std.r#test.TempDir.close(move temp)?
     let archive = temp.join("source.tar")?
     let _ = run(["git", "archive", "--prefix=raylib-bl/", "--output=${msys_path(archive)?}", revision.clone()])?
-    verify_consumers(archive, "raylib-bl", Candidate { source: "file://$source", revision, upstream })?
+    let url = if std.os.windows() { "file:///${source.replace("\\", "/")}" } else { "file://$source" }
+    verify_consumers(archive, "raylib-bl", Candidate { source: url, revision, upstream })?
 }

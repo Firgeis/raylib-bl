@@ -120,6 +120,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs_only != 'true'
     name: Workspace and locked Git consumers (${{ matrix.os }})
+    env:
+      BLOOD_GIT: ${{ matrix.os == 'windows-2025' && 'C:/Program Files/Git/cmd/git.exe' || '' }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
