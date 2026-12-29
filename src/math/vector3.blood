@@ -109,6 +109,7 @@ pub fn Vector3.transformed(point: Vector3, matrix: Matrix) -> Vector3 {
 }
 
 /// Rotates by a unit quaternion. A non-unit quaternion also scales by its squared norm.
+@inline(always)
 pub fn Vector3.rotated_by_quaternion(v: Vector3, q: Quaternion) -> Vector3 {
     let xx = q.x * q.x
     let yy = q.y * q.y

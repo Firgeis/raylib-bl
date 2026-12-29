@@ -1,0 +1,33 @@
+namespace benchmarks.runner
+
+test "assembly counts repeated math calls but ignores local jumps and indirect callbacks" {
+    let callee = r#"blood$raylib_raylib.Vector3.rotated_by_quaternion$abc"#
+    let code = "00 <qfnthunk_batch>:\n"
+    for i in 0..3 { code.push("  $i: call   100 <$callee>\n") }
+    code.push("  4: jmp   101 <$callee+0x1>\n  5: call   *%rax\n")
+    let functions = bodies(code)?
+    let batch = functions.get_view("qfnthunk_batch") ?? fail Invalid { message: "Expected loop" }
+    assert batch.calls.len() == 1 && batch.calls.lookup(callee) == .Some(3)
+}
+
+test "LLVM labels follow the copied name and batch slot, not the scoring closure" {
+    let ir = r#"@.qstr_id = private unnamed_addr constant [15 x i8] c"MatrixToFloatV\00"
+define internal void @caller() {
+  %areg_2 = getelementptr inbounds i8, ptr %slot_2, i64 0
+  %areg_3 = getelementptr inbounds i8, ptr %slot_3, i64 0
+  %name = insertvalue { ptr, i64, i64 } poison, ptr @.qstr_id, 0
+  store { ptr, i64, i64 } %name, ptr %areg_1, align 8
+arr_done:
+  %batch = insertvalue { ptr, ptr } poison, ptr @qfnthunk_batch, 0
+  store { ptr, ptr } %batch, ptr %areg_2, align 8
+  %score = insertvalue { ptr, ptr } poison, ptr @qfnthunk_score, 0
+  store { ptr, ptr } %score, ptr %areg_3, align 8
+  call void @llvm.memcpy.p0.p0.i64(ptr %slot_1, ptr %areg_1, i64 24, i1 false)
+  call fastcc void @blood$benchmarks_benchmarks.raymath.bench_abc(ptr %out, ptr %slot_1, ptr %init, ptr %slot_2, ptr %slot_3)
+}"#
+    let index = Index { batches: Map.new(), shards: Map.new(), imported: Set.new() }
+    let expected = Map.new<str, u64>()
+    expected.insert("MatrixToFloatV", 0)
+    index_shard(mut index, "shard.ll", ir, expected)?
+    assert index.batches.lookup("batch") == .Some("MatrixToFloatV") && !index.batches.contains("score")
+}

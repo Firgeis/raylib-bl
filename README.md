@@ -784,6 +784,30 @@ Run `make bench ARCS=1 BACKEND=memory` for [repeated quaternion interpolation](#
 
 See the [investigation of five raymath throughput gaps](benchmarks/raymath-investigation.md) for controlled inlining, vectorization and trigonometry comparisons.
 
+### Investigating performance regressions
+
+Each successful `make bench` keeps the preceding `latest.csv` as `previous.csv` in the same suite directory. Run on the same idle machine, with the same compiler, backend and CPU settings. For a longer investigation, save a known-good CSV outside `.native` before changing the code.
+
+```sh
+make bench RAYMATH=1 BACKEND=memory     # before the change
+# Edit, then measure the whole suite again.
+make bench RAYMATH=1 BACKEND=memory
+make bench-diff RAYMATH=1
+make bench-diff RAYMATH=1 BASELINE=/tmp/before.csv CURRENT=/tmp/after.csv
+```
+
+`bench-diff` works with the other suite selectors too. It checks both campaigns against the current raylib pin, workload inventory, sweep sizes and signatures or hit counts. It rejects missing or duplicate samples. It compares the medians for **every** workload, separately for Blood, direct C and the adapter. A timing flag requires a change greater than **both 10% and 0.25 ns/output**, in the same direction in at least 75% of corresponding rounds. Peak allocation, heap-byte and buffer-copy changes are always shown. The flags are advisory, not CI failures. Separate runs are not interleaved: look for shifts in the C controls and repeat suspicious results.
+
+```sh
+make bench-inlining RAYMATH=1 BACKEND=memory INLINE=list
+make bench-inlining RAYMATH=1 BACKEND=memory INLINE=Vector4.almost_equal
+make bench-inlining RAYMATH=1 BACKEND=memory  # all eligible callees, one hint per build
+```
+
+The [scanner](benchmarks/assembly.blood) uses the pinned Blood compiler's LLVM export to identify batch callbacks and shards, then GNU `objdump` on the optimized Linux x86-64 binary to find surviving direct math calls. It ranks candidates by cross-shard and total call sites, skipping existing annotations. `INLINE=list` stops there. These are **static** clues: a call may be cold, an apparent stack reference need not be a spill, and packed operations alone do not prove loop vectorization. Callbacks with no surviving separate symbol are reported as unavailable, not as call-free. Recheck the parser on compiler upgrades.
+
+The [experiment](benchmarks/inlining.blood) verifies a byte-identical unmodified build in a temporary workspace, tries `@inline(always)` on each selected declaration independently and reports `.text` bytes with GNU `size`. It interleaves the unchanged build, variants and both C controls over eight rounds. It validates **all** workloads, including those without standalone symbols, and reports caller timings even below the flag thresholds. Only the disposable source changes. Raw samples go to `.native/benchmarks/raymath/inlining.csv` (replaced by the next experiment; separate from `bench-diff`'s two three-program campaigns). Review the tradeoffs and apply worthwhile changes manually.
+
 ## License
 
 raylib-bl is available under the [MIT License](LICENSE). For the raymath port, raylib, the patched native dependencies and the example assets, see [Third-party notices](THIRD-PARTY-NOTICES.md).

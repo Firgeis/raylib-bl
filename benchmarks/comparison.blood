@@ -1,0 +1,130 @@
+namespace benchmarks.runner
+
+priv struct Change {
+    name: str
+    before: f64
+    after: f64
+    consistent: u64
+    counters: str
+}
+
+/// Reads the runner's fixed, unquoted format. Require one complete three-way campaign per file.
+priv fn read_rounds(mut run: Campaign, pin: str, path: str) -> Vec<Map<str, Sample>>
+    needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, Invalid } {
+    if !std.sys.Fs.exists(path)? { fail Invalid { message: "Missing $path; run make bench twice or specify BASELINE and CURRENT" } }
+    let lines = std.sys.Fs.read_text(path)?.lines()
+    if lines.len() != 1 + 12 * 3 * run.expected.len() || lines[0].trim() != run.csv.trim() {
+        fail Invalid { message: "$path: expected the matching header and 12 complete rounds" }
+    }
+    let result = Vec.new<Map<str, Sample>>()
+    for i in 0..12 { result.push(Map.new()) }
+    for i in 1..lines.len() {
+        let fields = lines[i].trim().split(",")
+        let bad = "$path:${i + 1}: invalid sample or mismatched raylib commit"
+        if fields.len() != 13 || fields[0] != pin { fail Invalid { message: bad } }
+        let number: Option<u64> = try std.num.parse_u64(fields[1])
+        let round = number ?? fail Invalid { message: bad }
+        let program = fields[2]
+        if round < 1 || round > result.len() || (program != "direct" && program != "adapter" && program != "blood") {
+            fail Invalid { message: bad }
+        }
+        let key = "$program:${fields[3]}"
+        if result[round - 1].contains(key) { fail Invalid { message: "$path: duplicate $key in round $round" } }
+        let values = Vec.new<u64>()
+        for j in 4..12 {
+            if j >= 9 && program != "blood" {
+                if !fields[j].is_empty() { fail Invalid { message: bad } }
+                values.push(0)
+            } else {
+                let value: Option<u64> = try std.num.parse_u64(fields[j])
+                values.push(value ?? fail Invalid { message: bad })
+            }
+        }
+        validate(mut run, fields[3], values)?
+        let time = values[4].to_f64() / run.calls.to_f64()
+        let recorded: Option<f64> = try std.num.parse_f64(fields[12])
+        if recorded != .Some(time) { fail Invalid { message: "$path:${i + 1}: inconsistent ns_per_call" } }
+        result[round - 1].insert(move key, Sample { time, allocations: values[5], bytes: values[6], copies: values[7] })
+    }
+    move result
+}
+
+/// Reports peak counters, not medians: a single new allocation is worth investigating.
+priv fn peaks(a: Sample, b: Sample) -> Sample {
+    Sample { time: 0.0, allocations: std.num.max(a.allocations, b.allocations), bytes: std.num.max(a.bytes, b.bytes),
+             copies: std.num.max(a.copies, b.copies) }
+}
+
+/// Pairs by round number and workload, independently of CSV or execution order.
+priv fn compare_samples(name: str, left: Vec<Map<str, Sample>>, a: str, right: Vec<Map<str, Sample>>, b: str)
+    -> Change fails { Invalid } {
+    let old = Vec.new<f64>()
+    let new = Vec.new<f64>()
+    let slow = 0u64
+    let fast = 0u64
+    let first = Sample { time: 0.0, allocations: 0, bytes: 0, copies: 0 }
+    let last = first
+    for i in 0..left.len() {
+        let x = left[i].lookup("$a:$name") ?? fail Invalid { message: "Missing $a:$name" }
+        let y = right[i].lookup("$b:$name") ?? fail Invalid { message: "Missing $b:$name" }
+        old.push(x.time)
+        new.push(y.time)
+        if y.time > x.time { slow += 1 }
+        if y.time < x.time { fast += 1 }
+        first = peaks(first, x)
+        last = peaks(last, y)
+    }
+    std.perf.stats.sort_f64(mut old)
+    std.perf.stats.sort_f64(mut new)
+    let before = std.perf.stats.median_sorted(old)
+    let after = std.perf.stats.median_sorted(new)
+    let counters = ""
+    if first.allocations != last.allocations { counters.push(" allocs ${first.allocations}->${last.allocations}") }
+    if first.bytes != last.bytes { counters.push(" bytes ${first.bytes}->${last.bytes}") }
+    if first.copies != last.copies { counters.push(" copies ${first.copies}->${last.copies}") }
+    Change { name: name.clone(), before, after, consistent: if after > before { slow } else { fast }, counters }
+}
+
+/// Require both a meaningful absolute cost and a relative change in a consistent direction.
+priv fn notable(change: Change, rounds: u64) -> bool {
+    let magnitude = (change.after - change.before).abs()
+    magnitude > 0.25 && magnitude > change.before * 0.10 && change.consistent * 4 >= rounds * 3
+}
+
+/// Ranks regressions first and improvements last. Keep controls, counter changes and watched rows visible.
+priv fn comparison(expected: Map<str, u64>, left: Vec<Map<str, Sample>>, a: str,
+                   right: Vec<Map<str, Sample>>, b: str, watch: Set<str>) -> str fails { Invalid } {
+    let rows = Vec.new<Change>()
+    for name in expected.keys_view() {
+        let delta = compare_samples(name, left, a, right, b)?
+        if notable(delta, left.len()) || !delta.counters.is_empty() || watch.contains(name) { rows.push(move delta) }
+    }
+    rows.sort_by({ x, y =>
+        let dx = x.after - x.before
+        let dy = y.after - y.before
+        if dx > dy { .Less } else if dx < dy { .Greater } else { std.text.cmp(x.name, y.name) }
+    })
+    let report = "$b: ${expected.len()} workloads checked"
+    if rows.is_empty() { return "$report, no flags\n" }
+    report.push("\n")
+    for change in rows {
+        let ns = change.after - change.before
+        let kind = if !notable(change, left.len()) { "observe" } else if ns > 0.0 { "slower" } else { "faster" }
+        let old = std.text.fmt_f64_fixed_ties_even(change.before, 3)
+        let new = std.text.fmt_f64_fixed_ties_even(change.after, 3)
+        let pct = std.text.fmt_f64_fixed_ties_even(ns / change.before * 100.0, 1)
+        report.push("  $kind ${change.name}: $old -> $new ns ($pct%, ${change.consistent}/${left.len()} rounds)${change.counters}\n")
+    }
+    move report
+}
+
+/// Validates both files against the same pin, workload inventory, sweep sizes and checksums.
+priv fn diff_runs(mut run: Campaign, pin: str, baseline: str, current: str)
+    needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, Invalid } {
+    let old = read_rounds(mut run, pin, baseline)?
+    let new = read_rounds(mut run, pin, current)?
+    std.sys.Stdio.write_out("$baseline -> $current; median ns/output, >10%, >0.25 ns, >=75% of rounds\n")?
+    for program in ["blood", "direct", "adapter"] {
+        std.sys.Stdio.write_out(comparison(run.expected, old, program, new, program, Set.new<str>())?)?
+    }
+}
