@@ -56,7 +56,8 @@ priv fn copy_details(window: raylib.Window, output: raylib.Monitor) -> str
 }
 
 /// Enters fullscreen on the selected display or returns to a regular window.
-priv fn toggle(mut window: raylib.Window, index: i32) -> str needs { raylib.Desktop } fails { raylib.Window.Error } {
+priv fn toggle(mut window: raylib.Window, index: i32) -> str
+    needs { raylib.WindowHost, raylib.Graphics, raylib.Input, raylib.Diagnostics } fails { raylib.Window.Error } {
     if window.is_maximized() { return "Restore the window first" }
     try {
         if window.mode() == .Windowed {

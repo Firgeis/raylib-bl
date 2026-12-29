@@ -1,0 +1,113 @@
+namespace renderercheck
+
+@derive(Copy)
+priv enum Failure { Target, Context, Compute, ComputeImage, Uniform, ShaderPixel, BlendPixel(i32) }
+
+priv const GLSL_330: str = r#"#version 330
+uniform vec3 tint;
+out vec4 color;
+void main() { color = vec4(tint, 1.0); }"#
+
+priv const GLSL_430: str = r#"#version 430 core
+layout(location = 7) uniform vec3 tint;
+out vec4 color;
+void main() { color = vec4(tint, 1.0); }"#
+
+/// Draws each mode over the same background on both the software and GL renderers.
+priv fn blends(frame: raylib.Frame, mut target: raylib.RenderTexture) needs { raylib.Graphics } {
+    frame.with_target(mut target) { layer =>
+        layer.clear(raylib.Color { r: 70, g: 0, b: 0 })
+        let modes: Vec<raylib.BlendMode> = [.Alpha, .Additive, .Multiplied, .AddColors, .SubtractColors, .Premultiplied]
+        for i in 0..modes.len() {
+            layer.with_blend(modes[i]) { pass =>
+                pass.draw_rectangle_at(i.to_i32() * 8, 0, 8, 8, raylib.Color { r: 120, g: 0, b: 0, a: 128 })
+            }
+        }
+    }
+}
+
+/// Checks red at each stripe center, allowing one byte for rounding during blending.
+priv fn check_blends(target: raylib.RenderTexture) needs { raylib.Graphics, raylib.Images, raylib.Diagnostics }
+    fails { raylib.Texture.Error, raylib.Image.Error, Failure } {
+    let image = target.texture().to_image()?
+    defer raylib.Image.close(move image)
+    let expected = [95i32, 130, 68, 190, 50, 155]
+    for i in 0..expected.len() {
+        let red = image.pixel(i.to_i32() * 8 + 4, 4)?.r.to_i32()
+        if (red - expected[i]).abs() > 1 { fail Failure.BlendPixel(i.to_i32()) }
+    }
+}
+
+/// Keeps raylib's default vertex stage and checks both reflection and actual fragment output.
+priv fn shader(frame: raylib.Frame, device: raylib.TextureDevice, mut target: raylib.RenderTexture, modern: bool)
+    needs { raylib.Graphics, raylib.Images, raylib.Diagnostics }
+    fails { raylib.Texture.Error, raylib.Image.Error, raylib.Shader.Error, std.Malformed, Failure } {
+    let program = device.shader("", if modern { GLSL_430 } else { GLSL_330 })?
+    defer raylib.Shader.close(move program)
+    let tint = program.uniform("tint")?
+    if modern && tint.location() != 7 { fail Failure.Uniform }
+    tint.set_floats([0.0, 1.0, 0.0])?
+    frame.with_target(mut target) { layer =>
+        layer.clear(raylib.BLACK)
+        layer.with_shader(program) { pass => pass.draw_rectangle_at(0, 0, 24, 8, raylib.WHITE) }
+        layer.draw_rectangle_at(24, 0, 24, 8, raylib.WHITE)
+    }
+    let image = target.texture().to_image()?
+    defer raylib.Image.close(move image)
+    if image.pixel(12, 4)? != (raylib.Color { r: 0, g: 255, b: 0 }) || image.pixel(36, 4)? != raylib.WHITE {
+        fail Failure.ShaderPixel
+    }
+}
+
+/// Runs explicitly on a private display, or without a display for the memory build.
+pub fn main() fails { raylib.Compute.Error, raylib.Framebuffer.OpenError, raylib.Window.OpenError, raylib.Frame.ScreenshotError,
+                      raylib.Texture.Error, raylib.Image.Error, raylib.Shader.Error, std.Malformed, Failure } {
+    let args = provide { std.sys.Host } { std.os.args() }
+    if args.len() != 1 { fail Failure.Target }
+    if args[0] == "memory" {
+        provide { raylib.Headless } {
+            let buffer = raylib.Framebuffer.open(64, 32)?
+            defer raylib.Framebuffer.close(move buffer)
+            if buffer.textures.supports_shaders() || buffer.textures.supports_opengl_43() { fail Failure.Context }
+            no_compute(buffer.textures)?
+            let target = buffer.textures.render_texture(48, 8)?
+            defer raylib.RenderTexture.close(move target)
+            buffer.draw { frame => blends(frame, mut target) }
+            check_blends(target)?
+        }
+        return
+    }
+    provide { raylib.Desktop } {
+        let unavailable = args[0] == "unavailable"
+        if !unavailable && args[0] != "3.3" && args[0] != "4.3" && args[0] != "newer" { fail Failure.Target }
+        let window = try {
+            raylib.Window.open_with(64, 32, "OpenGL check", raylib.Window.Options { hidden: true })?
+        } catch {
+            raylib.Window.OpenError.CreateWindow(.Some(.VersionUnavailable)) => {
+                if unavailable && !raylib.Window.is_ready() { return }
+                fail Failure.Context
+            },
+            _ => ?,
+        }
+        defer raylib.Window.close(move window)
+        if unavailable || !window.textures.supports_shaders() { fail Failure.Context }
+        let modern = window.textures.supports_opengl_43()
+        if (args[0] == "4.3" || args[0] == "newer") && !modern { fail Failure.Context }
+        let target = window.textures.render_texture(48, 8)?
+        defer raylib.RenderTexture.close(move target)
+        let frame = window.begin_frame()
+        defer raylib.Frame.finish(move frame)?
+        if args[0] == "4.3" {
+            storage(window.textures)?
+            parameters(window.textures)?
+            image_formats(window.textures)?
+            many_images(window.textures)?
+            float_upload(window.textures)?
+            compute_image(frame, window.textures, mut target)?
+        } else { no_compute(window.textures)? }
+        shader(frame, window.textures, mut target, false)?
+        if modern { shader(frame, window.textures, mut target, true)? }
+        blends(frame, mut target)
+        check_blends(target)?
+    }
+}

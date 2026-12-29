@@ -39,13 +39,19 @@ pub fn TextureDevice.supports_shaders(device: TextureDevice) -> bool needs { Gra
     Graphics.shaders_supported()
 }
 
+/// Reports whether the current context provides OpenGL 4.3 or newer.
+/// A 3.3 build can receive a newer context from the driver. Software always returns false.
+pub fn TextureDevice.supports_opengl_43(device: TextureDevice) -> bool needs { Graphics } {
+    Graphics.supports_opengl_43()
+}
+
 /// Checks source or location name length before creating a temporary NUL-terminated copy.
 priv fn shader_text(text: str) -> std.ffi.CStr needs { std.mem.Arena } fails { Shader.Error, std.Malformed } {
     if text.len() > 2147483647 { fail .TooLong }
     std.ffi.CStr.from_str(text)?
 }
 
-/// Compiles and links trusted GLSL 330 sources on a desktop graphics device.
+/// Compiles and links trusted desktop GLSL. Use 330 on either target or 430 with `supports_opengl_43`.
 /// An empty string selects raylib's default for that stage. Supply at least one stage.
 /// Embedded NULs are invalid. On compilation or link failure see `Diagnostic.next()` for details.
 /// The program borrows the device, not the source strings. Defer `Shader.close(move shader)`.
@@ -157,6 +163,12 @@ priv fn uniform_count(raw: NativeUniform, kind: Uniform.Kind, length: u64) -> i3
 /// Sets a float scalar. Queued draws keep their previous value, even inside `with_shader`.
 pub fn Uniform.set_float(uniform: Uniform, value: f32) needs { Graphics } fails { Shader.Error } {
     uniform.set_floats([value])?
+}
+
+/// Sets one GLSL bool using a Blood boolean. Integer uniforms require `set_int` instead.
+pub fn Uniform.set_bool(uniform: Uniform, value: bool) needs { Graphics } fails { Shader.Error } {
+    let count = uniform_count(uniform.raw, .Bool, 1)?
+    Graphics.shader_ints(uniform.shader.raw, uniform.raw, [if value { 1 } else { 0 }], count)
 }
 
 /// Sets an int or bool scalar. Zero means false and any nonzero value means true.

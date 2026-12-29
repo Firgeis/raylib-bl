@@ -55,8 +55,37 @@ PATCHES := $(call patches,$(BACKEND))
 EFFECTIVE := .native/effective/$(BACKEND)
 SRC := $(EFFECTIVE)/src
 BUILD := .native/build/$(BACKEND)
+OPENGL_DEBUG ?= 0
+ifneq ($(OPENGL_DEBUG),0)
+ifneq ($(OPENGL_DEBUG),1)
+$(error Set OPENGL_DEBUG to 0 or 1)
+endif
+ifneq ($(OPENGL),4.3)
+$(error OPENGL_DEBUG=1 requires OPENGL=4.3)
+endif
+endif
+ifeq ($(BACKEND),memory)
+ifneq ($(origin OPENGL),undefined)
+$(error OPENGL requires a GLFW backend; BACKEND=memory uses software rendering)
+endif
+GRAPHICS_API := -DGRAPHICS_API_OPENGL_SOFTWARE
+else
+OPENGL ?= 3.3
+ifeq ($(OPENGL),3.3)
+GRAPHICS_API := -DGRAPHICS_API_OPENGL_33
+else ifeq ($(OPENGL),4.3)
+GRAPHICS_API := -DGRAPHICS_API_OPENGL_43
+else
+$(error Set OPENGL to 3.3 or 4.3)
+endif
+BUILD := $(BUILD)/gl$(OPENGL)
+ifeq ($(OPENGL_DEBUG),1)
+BUILD := $(BUILD)-debug
+CPPFLAGS += -DRLGL_ENABLE_OPENGL_DEBUG_CONTEXT=1
+endif
+endif
 MODULES := bridge.o shapes.o views.o color.o pixels.o images.o image_draw.o textures.o rshapes.o rtextures.o rtext.o raudio.o rmodels.o spatial.o
-CPPFLAGS += -I$(abspath $(SRC)) -DSUPPORT_MODULE_RAUDIO=1 -DSUPPORT_MODULE_RMODELS=1 -DSUPPORT_CLIPBOARD_IMAGE=0
+CPPFLAGS += $(GRAPHICS_API) -I$(abspath $(SRC)) -DSUPPORT_MODULE_RAUDIO=1 -DSUPPORT_MODULE_RMODELS=1 -DSUPPORT_CLIPBOARD_IMAGE=0
 CFLAGS ?= -O2
 CFLAGS += -std=gnu11 -fno-strict-aliasing
 ifeq ($(OS),Windows_NT)
@@ -68,7 +97,7 @@ CFLAGS += -fPIC
 endif
 
 ifeq ($(BACKEND),memory)
-CPPFLAGS += -DPLATFORM_MEMORY -DGRAPHICS_API_OPENGL_SOFTWARE -DRLSW_FRAMEBUFFER_OUTPUT_BGRA=0 \
+CPPFLAGS += -DPLATFORM_MEMORY -DRLSW_FRAMEBUFFER_OUTPUT_BGRA=0 \
             -DSUPPORT_CUSTOM_FRAME_CONTROL=1 -DSUPPORT_SCREEN_CAPTURE=0
 ifeq ($(OS),Windows_NT)
 # The memory platform never calls timeEndPeriod, so don't let raylib call timeBeginPeriod.
@@ -76,7 +105,7 @@ CPPFLAGS += -DSUPPORT_WINMM_HIGHRES_TIMER=0
 endif
 else
 MODULES += rglfw.o
-CPPFLAGS += -I$(SRC)/external/glfw/include -DPLATFORM_DESKTOP -DGRAPHICS_API_OPENGL_33
+CPPFLAGS += -I$(SRC)/external/glfw/include -DPLATFORM_DESKTOP
 ifeq ($(BACKEND),win32)
 # Empty, to match the definition in rglfw.c.
 CPPFLAGS += -D_GLFW_WIN32=
@@ -138,7 +167,7 @@ endif
 BENCH_LIBS := $(BENCH_EXTRA) $(BUILD)/libraylib_bl.a -lm -ldl -lpthread
 export PATH := $(PATH):$(HOME)/.blood/bin
 
-.PHONY: all native check check-api update-api check-patches test test-raymath test-compiler test-consumers release-preview stress examples bench bench-diff bench-inlining clean
+.PHONY: all native check check-api update-api check-patches test test-renderer test-raymath test-compiler test-consumers release-preview stress examples bench bench-diff bench-inlining clean
 all: check test examples
 native: $(BUILD)/$(LIBRARY)
 	@rm -f .native/$(LIBRARY) && cp $< .native/$(LIBRARY)
@@ -185,7 +214,7 @@ $(BUILD)/bridge.o: $(COMPAT)/cursor.inc
 $(BUILD)/textures.o: $(COMPAT)/cubemap.h
 $(BUILD)/rmodels.o: $(COMPAT)/instances.inc
 endif
-$(BUILD)/bridge.o: $(addprefix $(NATIVE_DIR)/,bridge.c textures.h fonts.h window.h window.inc shaders.inc replay.inc platform.h)
+$(BUILD)/bridge.o: $(addprefix $(NATIVE_DIR)/,bridge.c textures.h fonts.h window.h window.inc shaders.inc compute.inc replay.inc platform.h)
 $(BUILD)/textures.o: $(addprefix $(NATIVE_DIR)/,textures.c textures.h images.h)
 $(BUILD)/shapes.o: $(addprefix $(NATIVE_DIR)/,shapes.c shapes.h)
 $(BUILD)/views.o: $(addprefix $(NATIVE_DIR)/,views.c views.h)
@@ -222,6 +251,9 @@ check-patches:
 	blood run tools.main -- patches "$(RAYLIB_REPO)" $(RAYLIB_COMMIT) $(foreach b,memory x11 wayland desktop win32,$(b) $(call patches,$(b)))
 test: native
 	blood test
+test-renderer: native
+	blood build renderercheck.main -o .native/renderer-check$(EXE)
+	./.native/renderer-check$(EXE) $(if $(OPENGL),$(OPENGL),memory)
 test-raymath test-compiler test-consumers release-preview: private export BLOOD_TOOLCHAIN ?= $(shell sed -n 's/^    toolchain: "\([0-9.]*\)"$$/\1/p' workspace.blood)
 test-raymath:
 	@set -eu; tmp=$$(mktemp -d); \
@@ -295,9 +327,12 @@ else
 	blood build examples.text_input.main -o .native/text-input$(EXE)
 endif
 
-.native/librlb_batch.a: benchmarks/drawing/batch.c benchmarks/drawing/batch.h $(EFFECTIVE)/.series $(RLB_MAKEFILE)
+.native/librlb_batch.a: $(BUILD)/librlb_batch.a FORCE
+	@cp $< $@
+
+$(BUILD)/librlb_batch.a: benchmarks/drawing/batch.c benchmarks/drawing/batch.h $(EFFECTIVE)/.series $(RLB_MAKEFILE)
 	@mkdir -p $(@D)
-	$(BENCH_CC) -O3 -std=gnu11 -I$(SRC) -DGRAPHICS_API_OPENGL_33 -c $< -o $(@D)/batch.o
+	$(BENCH_CC) -O3 -std=gnu11 -I$(SRC) $(GRAPHICS_API) -c $< -o $(@D)/batch.o
 	$(AR) rcs $@ $(@D)/batch.o
 
 .native/bench-pin: benchmarks/pin.c
@@ -322,8 +357,8 @@ bench-diff:
 .PHONY: bench-programs
 bench-programs: native $(BENCH_EXTRA) .native/bench-pin
 	@mkdir -p $(BENCH_DIR)
-	$(BENCH_CC) -O3 -std=gnu11 $(BENCH_CFLAGS) -I$(SRC) -I$(NATIVE_DIR) $(BENCH_SOURCE) $(BENCH_LIBS) -o $(BENCH_DIR)/direct
-	$(BENCH_CC) -O3 -std=gnu11 $(BENCH_CFLAGS) -I$(SRC) -I$(NATIVE_DIR) -DUSE_ADAPTER $(BENCH_SOURCE) $(BENCH_LIBS) -o $(BENCH_DIR)/adapter
+	$(BENCH_CC) -O3 -std=gnu11 $(BENCH_CFLAGS) $(GRAPHICS_API) -I$(SRC) -I$(NATIVE_DIR) $(BENCH_SOURCE) $(BENCH_LIBS) -o $(BENCH_DIR)/direct
+	$(BENCH_CC) -O3 -std=gnu11 $(BENCH_CFLAGS) $(GRAPHICS_API) -I$(SRC) -I$(NATIVE_DIR) -DUSE_ADAPTER $(BENCH_SOURCE) $(BENCH_LIBS) -o $(BENCH_DIR)/adapter
 	blood build $(BENCH_ENTRY) --release --opt 3 -o $(BENCH_DIR)/blood
 	blood build benchmarks.runner.main -o .native/bench-runner
 

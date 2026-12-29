@@ -13,6 +13,9 @@ runs:
           x11|desktop) set -- "$@" libx11-dev libxrandr-dev libxi-dev libxinerama-dev libxcursor-dev ;;
         esac
         case "${BACKEND:-memory}" in
+          x11) set -- "$@" xvfb xauth libgl1 libglx-mesa0 libgl1-mesa-dri ;;
+        esac
+        case "${BACKEND:-memory}" in
           wayland|desktop) set -- "$@" libwayland-dev libwayland-bin libxkbcommon-dev ;;
         esac
         sudo apt-get -q -o Acquire::Retries=3 update

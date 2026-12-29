@@ -562,3 +562,107 @@ pub fn pad_borrowed_image(image: raylib.Image) needs { raylib.Images } fails { r
 pub fn compatibility_without_meshes(clips: raylib.ModelAnimations, model: raylib.Model) -> bool {
     clips.is_compatible(model)
 }
+
+/// Cannot release a device while its compute program is live.
+pub fn close_with_compute(move window: raylib.Window) needs { raylib.Desktop }
+    fails { raylib.Compute.Error, std.Malformed } {
+    let program = window.textures.compute_shader("code")?
+    raylib.Window.close(move window)
+    raylib.ComputeShader.close(move program)
+}
+
+/// Cannot release a device while its storage buffer is live.
+pub fn close_with_storage(move window: raylib.Window) needs { raylib.Desktop } fails { raylib.Compute.Error } {
+    let buffer = window.textures.shader_buffer(16)?
+    raylib.Window.close(move window)
+    raylib.ShaderBuffer.close(move buffer)
+}
+
+/// A GPU copy may not read its own exclusive destination.
+pub fn storage_self_copy(mut buffer: raylib.ShaderBuffer) needs { raylib.GpuCompute } fails { raylib.Compute.Error } {
+    buffer.copy_from(buffer, bytes: 4)?
+}
+
+/// A live buffer binding excludes updates even when the callback does not dispatch.
+pub fn storage_feedback(bindings: raylib.Compute.Bindings, mut buffer: raylib.ShaderBuffer)
+    needs { raylib.GpuCompute } fails { raylib.Compute.Error } {
+    bindings.with_buffer(1, mut buffer) { _ => buffer.update(0, [1u8])? }?
+}
+
+/// An image bound for writing cannot also be queued for drawing.
+pub fn image_feedback(bindings: raylib.Compute.Bindings, frame: raylib.Frame, mut texture: raylib.Texture)
+    needs { raylib.Graphics } fails { raylib.Compute.Error } {
+    bindings.with_image(0, mut texture) { _ => frame.draw_texture_at(texture, 0, 0, raylib.WHITE) }?
+}
+
+/// A borrowed render attachment is not writable compute storage.
+pub fn compute_attachment(bindings: raylib.Compute.Bindings, target: raylib.RenderTexture)
+    fails { raylib.Compute.Error } {
+    let texture = target.texture()
+    bindings.with_image(0, mut texture) { _ => () }?
+}
+
+/// Graphics and diagnostics do not authorize a compute dispatch.
+pub fn dispatch_without_compute(bindings: raylib.Compute.Bindings)
+    needs { raylib.Graphics, raylib.Diagnostics } fails { raylib.Compute.Error } {
+    bindings.dispatch(x: 1)?
+}
+
+/// Copied uniform handles still borrow the linked compute program.
+pub fn stale_compute_uniform(move shader: raylib.ComputeShader) needs { raylib.Desktop }
+    fails { raylib.Shader.Error, std.Malformed } {
+    let value = shader.uniform("amount")?
+    let copy = value
+    raylib.ComputeShader.close(move shader)
+    copy.set_float(0.5)?
+}
+
+/// A shared image binding excludes pixel and mipmap changes in its callback.
+pub fn read_image_feedback(bindings: raylib.Compute.Bindings, mut texture: raylib.Texture)
+    needs { raylib.Desktop } fails { raylib.Compute.Error, raylib.Texture.Error } {
+    bindings.with_read_image(1, texture) { _ => texture.generate_mipmaps()? }?
+}
+
+/// Empty bindings still keep their shader alive.
+pub fn stale_compute_bindings(move shader: raylib.ComputeShader) needs { raylib.Desktop } fails { raylib.Compute.Error } {
+    let bindings = shader.bindings()
+    raylib.ComputeShader.close(move shader)
+    bindings.dispatch(x: 1)?
+}
+
+/// Scoped bindings cannot be returned as the owned callback result.
+pub fn escape_compute_binding(shader: raylib.ComputeShader, mut buffer: raylib.ShaderBuffer)
+    -> raylib.Compute.Bindings from { shader } fails { raylib.Compute.Error } {
+    shader.bindings().with_buffer(0, mut buffer) { ready => ready.clone() }?
+}
+
+/// A compute image cannot be created with an RGB pixel layout.
+pub fn rgb_compute_texture(device: raylib.TextureDevice) -> raylib.Texture from { device }
+    needs { raylib.Desktop } fails { raylib.Texture.Error } {
+    device.upload_compute_texture(1, 1, .Rgb8, [0u8; 3])?
+}
+
+/// Writing a scoped copy into an outer variable cannot prolong an image binding.
+pub fn save_compute_binding(shader: raylib.ComputeShader, texture: raylib.Texture)
+    needs { raylib.Desktop } fails { raylib.Compute.Error } {
+    let outer = shader.bindings()
+    shader.bindings().with_read_image(0, texture) { child => outer = child }?
+    outer.dispatch(x: 1)?
+}
+
+/// Compute alone does not grant permission to draw.
+pub fn draw_with_compute(frame: raylib.Frame) needs { raylib.GpuCompute, raylib.Diagnostics } {
+    frame.clear(raylib.BLACK)
+}
+
+/// Storage transfers need compute permission even on an open graphics device.
+pub fn storage_without_compute(buffer: raylib.ShaderBuffer, mut out: [u8])
+    needs { raylib.Graphics } fails { raylib.Compute.Error } {
+    buffer.read(0, mut out)?
+}
+
+/// A dispatch may flush a drawing batch and log driver diagnostics.
+pub fn dispatch_without_diagnostics(bindings: raylib.Compute.Bindings)
+    needs { raylib.GpuCompute } fails { raylib.Compute.Error } {
+    bindings.dispatch(x: 1)?
+}

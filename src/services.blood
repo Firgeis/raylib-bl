@@ -361,6 +361,31 @@ pub extern service Meshes {
     priv fn uvs(mut mesh: NativeMesh, first: i32, values: [Vector2]) -> i32 = "rlb_mesh_uvs";
 }
 
+pub extern service GpuCompute {
+    /// Requires a 4.3 build and live compute entry points.
+    priv fn supported() -> bool = "rlb_compute_supported";
+    /// Retrieves independent binding, active count, byte and workgroup limits.
+    priv fn limits(mut limits: Compute.Limits) -> i32 = "rlb_compute_limits";
+    /// Compiles and links GLSL and counts possible binding records.
+    priv fn link(source: std.ffi.CStr, mut out: NativeShader, mut count: u32) -> i32 = "rlb_compute_link";
+    /// Fills a compact list of active storage and image slots.
+    priv fn layout(id: u32, limits: Compute.Limits, mut bindings: [NativeBinding], mut count: u32) -> i32 = "rlb_compute_layout";
+    /// Releases the program after all scoped borrows end.
+    priv fn close(id: u32) = "rlb_compute_close";
+    /// Binds, dispatches, orders memory and restores the previous state.
+    priv fn dispatch(id: u32, bindings: [NativeBinding], x: u32, y: u32, z: u32) -> i32 = "rlb_dispatch_bound";
+    /// Allocates an initialized SSBO and checks its actual capacity.
+    priv fn storage_open(bytes: u32, data: [u8], mut out: NativeStorage) -> i32 = "rlb_storage_open";
+    /// Releases an unbound SSBO.
+    priv fn storage_close(id: u32) = "rlb_storage_close";
+    /// Uploads a checked byte range.
+    priv fn storage_update(mut buffer: NativeStorage, offset: u32, data: [u8]) -> i32 = "rlb_storage_update";
+    /// Reads a checked range into caller-owned storage.
+    priv fn storage_read(buffer: NativeStorage, offset: u32, mut out: [u8]) -> i32 = "rlb_storage_read";
+    /// Copies a checked range without a CPU round trip.
+    priv fn storage_copy(mut buffer: NativeStorage, offset: u32, source: NativeStorage, start: u32, bytes: u32) -> i32 = "rlb_storage_copy";
+}
+
 pub extern service Graphics {
     /// Updates device buffers before committing the staged CPU pose.
     priv fn pose_upload(mut skin: NativeSkin) -> bool = "rlb_pose_upload";
@@ -432,6 +457,10 @@ pub extern service Graphics {
     priv fn grid(slices: i32, spacing: f32) = "DrawGrid";
     /// Reports programmable rendering without trying to compile a program.
     priv fn shaders_supported() -> bool = "rlb_shaders_supported";
+    /// Reads GLAD’s live context version flag, not the build target.
+    priv fn supports_opengl_43() -> bool = "rlb_supports_opengl_43";
+    /// Uploads a checked image format without an intermediate CPU owner.
+    priv fn upload_texture_bytes(width: i32, height: i32, format: i32, data: [u8], mut out: NativeTexture) -> i32 = "rlb_compute_texture";
     /// Links the supplied stages and rejects the default fallback.
     priv fn shader_open(vertex: std.ffi.CStr, fragment: std.ffi.CStr, mut out: NativeShader) -> i32 = "rlb_shader_open";
     /// Flushes pending draws and deletes this shader program.
@@ -939,12 +968,12 @@ pub service Screenshots {}
 pub layer Screenshots.Live: Screenshots {}
 
 pub bundle Desktop = {
-    WindowHost, Clipboard, Timing, Input, Graphics, Collision, CameraMath, SplineMath, ColorMath, Images, Meshes, Diagnostics,
+    WindowHost, Clipboard, Timing, Input, Graphics, GpuCompute, Collision, CameraMath, SplineMath, ColorMath, Images, Meshes, Diagnostics,
     WorkingDirectory.Live, RandomSeed.Live, Screenshots.Live
 }
 
 pub bundle Headless = {
-    FramebufferHost, Timing, Graphics, Collision, CameraMath, SplineMath, ColorMath, Images, Meshes, Diagnostics,
+    FramebufferHost, Timing, Graphics, GpuCompute, Collision, CameraMath, SplineMath, ColorMath, Images, Meshes, Diagnostics,
     WorkingDirectory.Live, RandomSeed.Live
 }
 

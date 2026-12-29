@@ -63,3 +63,17 @@
          }
  
          glDeleteProgram(programId);
+@@ -4426,7 +4438,10 @@
+         {
+             int length = 0;
+             char *log = (char *)RL_CALLOC(maxLength, sizeof(char));
+-            glGetProgramInfoLog(programId, maxLength, &length, log);
+-            TRACELOG(RL_LOG_WARNING, "SHADER: [ID %i] Link error: %s", programId, log);
+-            RL_FREE(log);
++            if (log)
++            {
++                glGetProgramInfoLog(programId, maxLength, &length, log);
++                TRACELOG(RL_LOG_WARNING, "SHADER: [ID %i] Link error: %s", programId, log);
++                RL_FREE(log);
++            }
+         }
