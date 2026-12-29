@@ -83,35 +83,39 @@ make -C raylib-bl native RAYLIB_REPO=/path/to/raylib
 blood run game.main
 ```
 
-**As a Git dependency**, set `RAYLIB_BL_URL` to the bindings repository and `RAYLIB_BL_REV` to its full commit ID. Add the dependency once and commit your `package.lock`:
+**As a Git dependency**, add the native library directory to your application's `package.blood`. If you already have an `ffi` section, add `.native` to its `common.lib_dirs` instead of replacing it.
+
+```blood
+Package {
+    name: "game"
+    ffi: Ffi { common: Link { lib_dirs: [".native"] } }
+}
+```
+
+On Windows, use [Git for Windows](https://gitforwindows.org/) for Blood package commands and `make test-consumers`. In your MSYS2 UCRT64 shell, point Blood at the native executable (adjust the path if necessary). Keep MSYS2 Git on `PATH` for Make.
+
+```sh
+export BLOOD_GIT='C:/Program Files/Git/cmd/git.exe'
+```
+
+Set `RAYLIB_BL_URL` to the bindings repository and `RAYLIB_BL_REV` to its full commit ID. Add the dependency once and commit `package.blood` and `package.lock`:
 
 ```sh
 blood pkg add "$RAYLIB_BL_URL" --name raylib --rev "$RAYLIB_BL_REV" --allow-ffi --caps Fs
 ```
 
-Blood fetches the sources but doesn’t run Make. After fetching or changing the dependency, get the locked package directory from your project root:
+Blood fetches the sources but doesn’t run Make. From the directory containing your application's `package.blood`, use the fetched Makefile to write the native archive to your own `.native` directory, not the package cache. Repeat after changing the dependency:
 
 ```sh
 blood pkg fetch
 dep=$(blood --no-color pkg info raylib | sed -n 's/^  cached: //p')
-```
-
-Stay in your project directory. Use the fetched Makefile to write the archive to your own `.native` directory, not the package cache. On **Linux**:
-
-```sh
+# Only on Windows, convert the cache path for MSYS2 Make:
+if [ "${OS:-}" = Windows_NT ]; then dep=$(cygpath -u "${dep:?Missing package cache path}"); fi
 make -B -f "${dep:?Missing package cache path}/Makefile" native RAYLIB_REPO=/path/to/raylib
-LIBRARY_PATH="$PWD/.native" blood run game.main
+blood run game.main
 ```
 
-On **Windows** in an MSYS2 UCRT64 shell, convert the cache path for Make and prepend the archive directory to the MSVC library search path:
-
-```sh
-dep=$(cygpath -u "${dep:?Missing package cache path}")
-make -B -f "${dep:?Invalid cache path}/Makefile" native RAYLIB_REPO=/c/path/to/raylib
-LIB="$(cygpath -m "$PWD/.native")${LIB:+;$LIB}" blood run game.main
-```
-
-Replace `game.main` with your entry point. Set `LIBRARY_PATH` (Linux) or `LIB` (Windows) for each build or run that links the Git dependency. Add `BACKEND=memory` to the Make command for headless rendering.
+Use a path like `/c/src/raylib` on Windows. Replace `game.main` with your entry point. Add `BACKEND=memory` to the Make command for headless rendering. The manifest supplies the library directory on both platforms. Don’t set `LIB` to just `.native` on Windows: it disables automatic detection of the SDK and C runtime libraries.
 
 ## Examples
 

@@ -2,21 +2,13 @@ namespace tools
 
 priv struct Candidate { source: str, revision: str, upstream: str, tag: Option<str> = .None }
 
-/// Put the consumer archive first without hiding the Windows SDK and MSVC libraries.
-priv fn link_environment(root: str) -> str needs { std.sys.Env } {
-    if !std.os.windows() { return "LIBRARY_PATH=$root/.native" }
-    let dirs = std.sys.Env.var("LIB") ?? ""
-    if dirs.is_empty() { return "LIB=$root/.native" }
-    "LIB=$root/.native;$dirs"
-}
-
-/// Runs both profiles in the consumer's own workspace. Only Git dependencies need a link path.
-priv fn render_consumer(root: str, kind: str, digest: str) needs { std.sys.Env, std.sys.Process, std.sys.Stdio }
+/// Runs both profiles using the consumer’s own manifest and native library.
+priv fn render_consumer(root: str, kind: str, digest: str) needs { std.sys.Process, std.sys.Stdio }
     fails { std.sys.IoError, Rejected } {
     for profile in ["development", "release"] {
         let args: Vec<str> = ["blood", "run", "game.main"]
         if profile == "release" { args.push("--release") }
-        let cmd = tool_command(args, if kind == "Git" { link_environment(root) } else { "" })
+        let cmd = tool_command(args)
         cmd.stdout = .Capture
         cmd.cwd = root.clone()
         let result = std.sys.run_bytes(cmd, 1024 * 1024)?
@@ -30,7 +22,7 @@ priv fn render_consumer(root: str, kind: str, digest: str) needs { std.sys.Env, 
 
 /// Builds from the fetched Makefile outside the package cache, then checks the entire cache and lock.
 priv fn check_git_consumer(root: str, candidate: Candidate, digest: str)
-    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.json.Bad, Rejected } {
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.json.Bad, Rejected } {
     let selector = if candidate.tag.is_some() { "--tag" } else { "--rev" }
     let reference = candidate.tag ?? candidate.revision
     let _ = run_at(root, ["blood", "pkg", "add", candidate.source.clone(), "--name", "raylib", selector,
@@ -79,7 +71,8 @@ priv fn verify_consumers(archive: str, prefix: str, candidate: Candidate)
     let upstream = candidate.upstream
     let _ = run_at(workspace, ["make", "-s", "-j2", "-C", prefix.clone(), "native", "BACKEND=memory", "RAYLIB_REPO=$upstream"])?
     render_consumer(workspace, "Workspace", digest)?
-    std.sys.write_text("$locked/package.blood", "Package { name: \"game\" }\n")?
+    let manifest = "Package { name: \"game\", ffi: Ffi { common: Link { lib_dirs: [\".native\"] } } }\n"
+    std.sys.write_text("$locked/package.blood", manifest)?
     std.sys.write_text("$locked/src/main.blood", program)?
     check_git_consumer(locked, candidate, digest)?
 }

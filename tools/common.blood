@@ -9,10 +9,9 @@ priv fn require(ok: bool, message: str) fails { Rejected } {
 
 /// Allow nested Blood invocations to select the project toolchain. After switching
 /// versions the launcher leaves its recursion guard set in programs it runs.
-priv fn tool_command(argv: Vec<str>, link_env: str) -> std.sys.Command {
+priv fn tool_command(argv: Vec<str>) -> std.sys.Command {
     if argv[0] != "blood" { return std.sys.argv_command(argv) }
     let args: Vec<str> = ["env", "BLOOD_TOOLCHAIN_ACTIVE=0"]
-    if !link_env.is_empty() { args.push(link_env.clone()) }
     args.append_cloned(argv)
     std.sys.argv_command(args)
 }
@@ -20,7 +19,7 @@ priv fn tool_command(argv: Vec<str>, link_env: str) -> std.sys.Command {
 /// Runs an argument vector directly, keeping diagnostics on the caller's stderr.
 priv fn run_at(directory: str, argv: Vec<str>) -> str
     needs { std.sys.Process } fails { std.sys.IoError, Rejected } {
-    let cmd = tool_command(argv, "")
+    let cmd = tool_command(argv)
     cmd.cwd = directory.clone()
     cmd.stderr = .Inherit
     cmd.stdout = .Capture
