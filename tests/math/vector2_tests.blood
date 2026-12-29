@@ -1,0 +1,59 @@
+namespace raylib
+
+test "raymath 2D vector and line angles have opposite screen conventions" {
+    let right = Vector2 { x: 1.0, y: 0.0 }
+    let down = Vector2 { x: 0.0, y: 2.0 }
+    assert right.cross(down) == 2.0
+    assert float_equals(right.angle(down), std.f32.HALF_PI)
+    assert float_equals(right.line_angle(right.add(down)), -std.f32.HALF_PI)
+}
+
+test "raymath 2D rotation uses radians about the origin" {
+    let v = Vector2 { x: -2.0, y: 3.0 }.rotated(std.f32.HALF_PI)
+    assert v.almost_equal(Vector2 { x: -3.0, y: -2.0 })
+}
+
+test "raymath 2D point transform includes translation but ignores Z" {
+    let m = Matrix { rows: [[2.0, 3.0, 5.0, 7.0], [11.0, 13.0, 17.0, 19.0], [0.0; 4], [0.0; 4]] }
+    let p = Vector2 { x: 2.0, y: -1.0 }.transformed(m)
+    assert p.x == 8.0 && p.y == 28.0
+}
+
+test "raymath 2D steps can retreat and stop exactly on the target" {
+    let p = Vector2 { x: -2.0, y: 1.0 }
+    let target = Vector2 { x: 1.0, y: 5.0 }
+    assert p.move_towards(target, 6.0).almost_equal(target)
+    assert p.move_towards(target, -2.5).almost_equal(Vector2 { x: -3.5, y: -1.0 })
+    assert p.move_towards(p, -2.5).almost_equal(p)
+}
+
+test "raymath 2D magnitude clamp preserves direction rather than clipping coordinates" {
+    let v = Vector2 { x: -3.0, y: 4.0 }
+    assert v.clamp_length(0.0, 2.5).almost_equal(Vector2 { x: -1.5, y: 2.0 })
+    assert v.clamp(Vector2.zero(), Vector2.one()).almost_equal(Vector2 { x: 0.0, y: 1.0 })
+    assert Vector2.zero().clamp_length(1.0, 2.0).length() == 0.0
+}
+
+test "raymath 2D refraction returns zero on total internal reflection" {
+    let v = Vector2 { x: 0.8, y: -0.6 }
+    let n = Vector2 { x: 0.0, y: 1.0 }
+    assert v.refract(n, 1.5).length_squared() == 0.0
+    assert v.refract(n, 1.0).almost_equal(v)
+}
+
+test "raymath 2D reflection reverses only the normal component" {
+    let v = Vector2 { x: 3.0, y: -4.0 }.normalized_or_zero()
+    assert v.reflect(Vector2 { x: 0.0, y: 1.0 }).almost_equal(Vector2 { x: 0.6, y: 0.8 })
+}
+
+test "raymath 2D scalar offsets apply before component products" {
+    let v = Vector2 { x: 2.0, y: -4.0 }
+    let result = v.add_value(1.0).multiply(v.reciprocal()).subtract_value(0.5)
+    assert result.almost_equal(Vector2 { x: 1.0, y: 0.25 })
+}
+
+test "raymath 2D distance grows linearly on an extrapolated segment" {
+    let p = Vector2 { x: 3.0, y: 4.0 }
+    let q = p.negated().lerp(p, 1.5)
+    assert q.distance(p) == 5.0 && q.distance_squared(p) == 25.0
+}

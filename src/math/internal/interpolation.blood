@@ -1,0 +1,54 @@
+namespace raylib
+
+@derive(Copy)
+priv enum SlerpPlan {
+    Fixed(Quaternion)
+    Linear { start: Quaternion, target: Quaternion }
+    Spherical { start: Quaternion, target: Quaternion, cosine: f32, square: f64, scale: f64 }
+}
+
+/// Selects raymath's shortest arc and interpolation rule once per pair of orientations.
+@inline(always)
+priv fn prepare_slerp(start: Quaternion, end: Quaternion) -> SlerpPlan {
+    let dot = start.to_vector4().dot(end.to_vector4())
+    let cosine = dot.abs()
+    if cosine >= 1.0 { return .Fixed(start) }
+    let target = if dot < 0.0 { end.scale(-1.0) } else { end }
+    if cosine > 0.95 { return .Linear { start, target } }
+    let (square, scale) = arc_parameters(cosine)
+    .Spherical { start, target, cosine, square, scale }
+}
+
+/// Evaluates both weights using sin(tθ)/sin(θ) = t (θ/sin(θ)) sinc(tθ).
+@inline(always)
+priv fn arc_weights(square: f64, scale: f64, amount: f32) -> (f32, f32) {
+    let t = std.simd.f64x4.from_array([(1.0 - amount).to_f64(), amount.to_f64(), 0.0, 0.0])
+    let z = -(t * t) * quat_lanes(square)
+    let pair = std.simd.f64x4.to_array(t * quat_lanes(scale) * central_sinc(z))
+    (pair[0].to_f32(), pair[1].to_f32())
+}
+
+/// Retains the original f32 angle when extrapolating beyond the polynomial domain.
+@inline(never)
+priv fn extrapolated_weights(cosine: f32, amount: f32) -> (f32, f32) {
+    let angle = cosine.acos()
+    let sine = (1.0 - cosine * cosine).sqrt()
+    (((1.0 - amount) * angle).sin() / sine, (amount * angle).sin() / sine)
+}
+
+/// Samples a prepared interpolation without advancing any state.
+@inline(always)
+priv fn sample_slerp(plan: SlerpPlan, amount: f32) -> Quaternion {
+    match plan {
+        SlerpPlan.Fixed(start) => start,
+        SlerpPlan.Linear { start, target } => start.nlerp(target, amount),
+        SlerpPlan.Spherical { start, target, cosine, square, scale } => {
+            let (left, right) = if amount >= 0.0 && amount <= 1.0 {
+                arc_weights(square, scale, amount)
+            } else {
+                extrapolated_weights(cosine, amount)
+            }
+            start.scale(left).add(target.scale(right))
+        },
+    }
+}

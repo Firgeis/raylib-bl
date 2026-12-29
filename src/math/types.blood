@@ -1,0 +1,22 @@
+namespace raylib
+
+@repr(C) @derive(Copy)
+pub struct Vector2 { pub x: f32, pub y: f32 }
+
+@repr(C) @derive(Copy)
+pub struct Vector3 { pub x: f32 = 0.0, pub y: f32 = 0.0, pub z: f32 = 0.0 }
+
+@repr(C) @derive(Copy)
+pub struct Vector4 { pub x: f32 = 0.0, pub y: f32 = 0.0, pub z: f32 = 0.0, pub w: f32 = 0.0 }
+
+@repr(C) @derive(Copy)
+pub struct Quaternion { pub x: f32 = 0.0, pub y: f32 = 0.0, pub z: f32 = 0.0, pub w: f32 = 0.0 }
+
+@repr(C) @derive(Copy)
+pub struct Matrix { pub rows: [[f32; 4]; 4] }
+
+@derive(Copy)
+pub struct AxisAngle { pub axis: Vector3, pub radians: f32 }
+
+@derive(Copy)
+pub struct Transform { pub translation: Vector3, pub rotation: Quaternion, pub scale: Vector3 }

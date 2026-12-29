@@ -95,8 +95,8 @@ OBJECTS := $(addprefix $(BUILD)/,$(MODULES))
 
 BENCH_DIR := .native/benchmarks
 BENCH_CC ?= clang
-ifneq ($(word 2,$(filter 1,$(DRAWING) $(SPLINES) $(COLORS))),)
-$(error Select only one of DRAWING=1, SPLINES=1 or COLORS=1)
+ifneq ($(word 2,$(filter 1,$(DRAWING) $(SPLINES) $(COLORS) $(RAYMATH) $(ARCS))),)
+$(error Select only one of DRAWING=1, SPLINES=1, COLORS=1, RAYMATH=1 or ARCS=1)
 endif
 ifeq ($(DRAWING),1)
 ifeq ($(BACKEND),memory)
@@ -117,6 +117,20 @@ BENCH_DIR := .native/benchmarks/colors
 BENCH_SOURCE := benchmarks/colors.c
 BENCH_ENTRY := benchmarks.colors.main
 BENCH_FLAGS := --colors
+else ifneq ($(filter 1,$(RAYMATH) $(ARCS)),)
+BENCH_SOURCE := benchmarks/raymath.c
+BENCH_CFLAGS := -march=x86-64-v3 -ffp-contract=off -fno-math-errno
+ifeq ($(ARCS),1)
+BENCH_DIR := .native/benchmarks/arcs
+BENCH_ENTRY := benchmarks.arcs.main
+BENCH_FLAGS := --arcs
+BENCH_CFLAGS += -DBENCH_ARCS
+else
+BENCH_DIR := .native/benchmarks/raymath
+BENCH_ENTRY := benchmarks.raymath.main
+BENCH_FLAGS := --raymath
+endif
+bench: private export BLOOD_CPU := x86-64-v3
 else
 BENCH_SOURCE := benchmarks/collision.c
 BENCH_ENTRY := benchmarks.main
@@ -124,7 +138,7 @@ endif
 BENCH_LIBS := $(BENCH_EXTRA) $(BUILD)/libraylib_bl.a -lm -ldl -lpthread
 export PATH := $(PATH):$(HOME)/.blood/bin
 
-.PHONY: all native check check-api update-api check-patches test test-compiler test-consumers release-preview stress examples bench clean
+.PHONY: all native check check-api update-api check-patches test test-raymath test-compiler test-consumers release-preview stress examples bench clean
 all: check test examples
 native: $(BUILD)/$(LIBRARY)
 	@rm -f .native/$(LIBRARY) && cp $< .native/$(LIBRARY)
@@ -208,7 +222,15 @@ check-patches:
 	blood run tools.main -- patches "$(RAYLIB_REPO)" $(RAYLIB_COMMIT) $(foreach b,memory x11 wayland desktop win32,$(b) $(call patches,$(b)))
 test: native
 	blood test
-test-compiler test-consumers release-preview: private export BLOOD_TOOLCHAIN ?= $(shell sed -n 's/^    toolchain: "\([0-9.]*\)"$$/\1/p' workspace.blood)
+test-raymath test-compiler test-consumers release-preview: private export BLOOD_TOOLCHAIN ?= $(shell sed -n 's/^    toolchain: "\([0-9.]*\)"$$/\1/p' workspace.blood)
+test-raymath:
+	@set -eu; tmp=$$(mktemp -d); \
+	trap 'rm -rf "$$tmp"' EXIT; \
+	mkdir "$$tmp/src" "$$tmp/tests"; \
+	printf '%s\n' 'Package { name: "raylib" }' > "$$tmp/package.blood"; \
+	cp -R src/math "$$tmp/src/"; \
+	cp -R tests/math "$$tmp/tests/"; \
+	(cd "$$tmp" && blood test && blood test --release)
 test-compiler:
 	sh tests/compiler/run.sh
 test-consumers:
@@ -284,8 +306,8 @@ endif
 
 bench: native $(BENCH_EXTRA) .native/bench-pin
 	@mkdir -p $(BENCH_DIR)
-	$(BENCH_CC) -O3 -std=gnu11 -I$(SRC) -I$(NATIVE_DIR) $(BENCH_SOURCE) $(BENCH_LIBS) -o $(BENCH_DIR)/direct
-	$(BENCH_CC) -O3 -std=gnu11 -I$(SRC) -I$(NATIVE_DIR) -DUSE_ADAPTER $(BENCH_SOURCE) $(BENCH_LIBS) -o $(BENCH_DIR)/adapter
+	$(BENCH_CC) -O3 -std=gnu11 $(BENCH_CFLAGS) -I$(SRC) -I$(NATIVE_DIR) $(BENCH_SOURCE) $(BENCH_LIBS) -o $(BENCH_DIR)/direct
+	$(BENCH_CC) -O3 -std=gnu11 $(BENCH_CFLAGS) -I$(SRC) -I$(NATIVE_DIR) -DUSE_ADAPTER $(BENCH_SOURCE) $(BENCH_LIBS) -o $(BENCH_DIR)/adapter
 	blood build $(BENCH_ENTRY) --release --opt 3 -o $(BENCH_DIR)/blood
 	blood build benchmarks.runner.main -o .native/bench-runner
 	.native/bench-pin .native/bench-runner $(BENCH_DIR) $(RAYLIB_COMMIT) $(BENCH_FLAGS)

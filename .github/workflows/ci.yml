@@ -60,6 +60,8 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Require zero lint findings
         run: blood run tools.main -- lint
+      - name: Test the pure Blood raymath port without native libraries
+        run: make test-raymath
       - name: Review patch inventory and application order
         run: make check-patches
       - name: Check compiler rejections

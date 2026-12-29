@@ -56,8 +56,8 @@ priv fn wrapper_version(manifest: str) -> str fails { Rejected } {
 }
 
 /// Checks the public version constants against the manifest and pristine upstream header.
-priv fn check_versions(manifest: str) needs { std.sys.Fs, std.sys.Stdio }
-    fails { std.sys.IoError, std.Malformed, Rejected } {
+priv fn check_versions(manifest: str) needs { std.sys.Fs, std.sys.Process, std.sys.Stdio }
+    fails { std.sys.IoError, std.Malformed, std.json.Bad, Rejected } {
     let version = wrapper_version(manifest)?
     let makefile = std.sys.Fs.read_text("Makefile")?
     let pin = split_field(split_field(makefile, "\nRAYLIB_COMMIT := ")?.after, "\n")?.before
@@ -70,6 +70,7 @@ priv fn check_versions(manifest: str) needs { std.sys.Fs, std.sys.Stdio }
     let readme = std.sys.Fs.read_text("README.md")?
     require(readme.contains("raylib-bl **$version** targets [raylib **$upstream**]"), "Update README versions")?
     report("raylib-bl $version / raylib $upstream\n")?
+    check_raymath(pin, upstream)?
 }
 
 /// Compares private imports with the manifest allowlist and the selected archive.

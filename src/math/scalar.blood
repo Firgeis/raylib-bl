@@ -1,0 +1,40 @@
+namespace raylib
+
+pub const PI: f32 = std.f32.PI
+pub const EPSILON: f32 = 0.000001
+pub const DEG2RAD: f32 = PI / 180.0
+pub const RAD2DEG: f32 = 180.0 / PI
+
+/// Applies the lower bound first, then the upper bound. Leaves NaN unchanged.
+pub fn clamp(value: f32, low: f32, high: f32) -> f32 {
+    let bounded = if value < low { low } else { value }
+    if bounded > high { high } else { bounded }
+}
+
+/// Interpolates in single precision, extrapolating outside [0, 1].
+pub fn lerp(start: f32, end: f32, amount: f32) -> f32 { start + amount * (end - start) }
+
+/// Maps start to zero and end to one without clamping. Use distinct endpoints.
+pub fn normalize(value: f32, start: f32, end: f32) -> f32 { (value - start) / (end - start) }
+
+/// Maps between ranges without clamping. The input endpoints must differ.
+pub fn remap(value: f32, start: f32, end: f32, out_start: f32, out_end: f32) -> f32 {
+    normalize(value, start, end) * (out_end - out_start) + out_start
+}
+
+/// Wraps a value into [low, high) for low < high, including negative offsets.
+pub fn wrap(value: f32, low: f32, high: f32) -> f32 {
+    value - (high - low) * normalize(value, low, high).floor()
+}
+
+/// Compares finite values with raymath's relative tolerance and an absolute floor of EPSILON.
+pub fn float_equals(a: f32, b: f32) -> bool {
+    (a - b).abs() <= EPSILON * std.f32.max(1.0, std.f32.max(a.abs(), b.abs()))
+}
+
+/// Returns the start, outgoing tangent, end and incoming tangent weights for a cubic segment.
+priv fn hermite_weights(t: f32) -> [f32; 4] {
+    let t2 = t * t
+    let t3 = t2 * t
+    [2.0 * t3 - 3.0 * t2 + 1.0, t3 - 2.0 * t2 + t, -2.0 * t3 + 3.0 * t2, t3 - t2]
+}

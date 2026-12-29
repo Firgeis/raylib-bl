@@ -1,0 +1,102 @@
+namespace raylib
+
+test "raymath perpendicular chooses X first on a three-way tie" {
+    let v = Vector3.one().perpendicular()
+    assert v.x == 0.0 && v.y == 1.0 && v.z == -1.0
+}
+
+test "raymath coaxial directions enclose pi even when lengths differ" {
+    let v = Vector3 { x: 3.0, y: -1.0, z: -2.0 }
+    assert float_equals(v.angle(v.scale(-2.0)), PI)
+}
+
+test "raymath projection and rejection split a vector along a nonunit direction" {
+    let v = Vector3 { x: 3.0, y: 1.0, z: -2.0 }
+    let axis = Vector3 { x: 2.0, y: 2.0 }
+    assert v.project(axis).almost_equal(Vector3 { x: 2.0, y: 2.0 })
+    assert v.reject(axis).almost_equal(Vector3 { x: 1.0, y: -1.0, z: -2.0 })
+}
+
+test "raymath orthonormalization keeps the first direction and the second half-plane" {
+    let (a, b) = Vector3 { z: -2.0 }.orthonormalized(Vector3 { x: 3.0, y: -4.0, z: 6.0 })
+    assert a.almost_equal(Vector3 { z: -1.0 })
+    assert b.almost_equal(Vector3 { x: 0.6, y: -0.8 })
+}
+
+test "raymath parallel directions collapse the second basis vector" {
+    let (a, b) = Vector3 { x: 2.0 }.orthonormalized(Vector3 { x: -4.0 })
+    assert a.x == 1.0 && b.length_squared() == 0.0
+}
+
+test "raymath 3D axis rotation matches the 6.2 oblique reference" {
+    let v = Vector3 { x: 2.0, y: -3.0, z: 4.0 }
+    let result = v.rotated_by_axis_angle(Vector3 { x: -1.0, y: 2.0, z: 0.5 }, 0.8)
+    assert result.almost_equal(Vector3 { x: 4.71429253, y: -1.21796286, z: 2.30043674 })
+}
+
+test "raymath 3D movement stops on a non-axis-aligned target" {
+    let goal = Vector3 { x: 2.0, y: -1.0, z: 2.0 }
+    let step = Vector3.zero().move_towards(goal, 1.5)
+    assert step.almost_equal(Vector3.zero().lerp(goal, 0.5))
+    assert step.distance(goal) == 1.5 && step.distance_squared(goal) == 2.25
+    assert step.move_towards(goal, 2.0).almost_equal(goal)
+}
+
+test "raymath Hermite interpolation distinguishes outgoing and incoming tangents" {
+    let p = Vector3.zero().cubic_hermite(Vector3 { x: 8.0 }, Vector3 { z: 6.0 }, Vector3 { y: 16.0 }, 0.5)
+    assert p.almost_equal(Vector3 { x: 1.0, y: -2.0, z: 3.0 })
+}
+
+test "raymath barycentric weights follow triangle order on a vertical plane" {
+    let a = Vector3 { x: 1.0, y: 2.0, z: 3.0 }
+    let p = Vector3 { x: 1.0, y: 3.0, z: 7.0 }
+    let weights = p.barycenter(a, a.add(Vector3 { y: 5.0 }), a.add(Vector3 { z: 8.0 })).to_floats()
+    assert float_equals(weights[0], 0.3) && float_equals(weights[1], 0.2) && weights[2] == 0.5
+}
+
+test "raymath unprojection includes the oblique view and homogeneous divide" {
+    let eye = Vector3 { x: 2.0, y: -3.0, z: 4.0 }
+    let look = Matrix.look_at(eye, Vector3 { x: -1.0, y: 2.0, z: 0.5 }, Vector3 { y: 1.0 })
+    let projection = Matrix.frustum(-2.0, 3.0, -1.0, 2.0, 1.0, 11.0)
+    let p = Vector3 { x: 0.25, y: -0.33, z: 0.75 }.unproject(projection, look)
+    let reference = Vector3 { x: 4.03097868, y: 0.610951781, z: -2.08177447 }
+    assert p.distance(reference) < 0.00001
+}
+
+test "raymath 3D refraction scales the tangent by the index ratio" {
+    let v = Vector3 { x: 0.8, z: -0.6 }
+    let n = Vector3 { z: 1.0 }
+    assert v.refract(n, 0.5).almost_equal(Vector3 { x: 0.4, z: -0.9165151 })
+    assert v.refract(n, 1.5).length_squared() == 0.0
+}
+
+test "raymath 3D reflection reverses depth without changing the tangent" {
+    let v = Vector3 { x: 2.0, y: 3.0, z: 4.0 }
+    assert v.reflect(Vector3 { z: 1.0 }).almost_equal(Vector3 { x: 2.0, y: 3.0, z: -4.0 })
+}
+
+test "raymath 3D length clamp expands short vectors but not zero" {
+    let v = Vector3 { x: -2.0, y: 2.0, z: 1.0 }
+    assert v.clamp_length(6.0, 8.0).almost_equal(Vector3 { x: -4.0, y: 4.0, z: 2.0 })
+    assert Vector3.zero().clamp_length(6.0, 8.0).length() == 0.0
+}
+
+test "raymath 3D clamp bounds each coordinate separately" {
+    let v = Vector3 { x: -2.0, y: 2.0, z: 1.5 }
+    let r = v.clamp(Vector3.one(), Vector3 { x: 3.0, y: 1.25, z: 2.0 })
+    assert r.almost_equal(Vector3 { x: 1.0, y: 1.25, z: 1.5 })
+}
+
+test "raymath vector reciprocal is componentwise" {
+    let v = Vector3 { x: -2.0, y: 4.0, z: 8.0 }
+    let r = v.add_value(2.0).multiply(v.reciprocal()).subtract_value(1.0)
+    assert r.almost_equal(Vector3 { x: -1.0, y: 0.5, z: 0.25 })
+}
+
+test "raymath far-plane unprojection preserves the 6.2 cofactor order" {
+    let eye = Vector3 { x: 2.0, y: -3.0, z: 4.0 }
+    let look = Matrix.look_at(eye, Vector3 { x: -1.0, y: 2.0, z: 0.5 }, Vector3 { y: 1.0 })
+    let projection = Matrix.perspective(1.2, 1.6, 0.05, 4000.0)
+    let p = Vector3 { x: 0.25, y: -0.33, z: 1.0 }.unproject(projection, look)
+    assert p.distance(Vector3 { x: -1359.0647, y: 2318.16724, z: -3260.42578 }) < 0.01
+}

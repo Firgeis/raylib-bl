@@ -1,8 +1,31 @@
 # Third-party notices
 
-The [MIT license](LICENSE) covers the original raylib-bl code. The following notices cover the adapted examples, example assets and components used to build `libraylib_bl.a` on Linux and `raylib_bl.lib` on Windows. Keep the applicable notices with redistributions, including applications that statically link the library. Retain the original license headers when redistributing sources.
+The [MIT license](LICENSE) covers the original raylib-bl code. The following notices cover the raymath port, adapted examples, example assets and components used to build `libraylib_bl.a` on Linux and `raylib_bl.lib` on Windows. Keep the applicable notices with redistributions, including applications that statically link the library. Retain the original license headers when redistributing sources.
 
 The native build uses the `src` tree from [raylib 6.2](https://github.com/raysan5/raylib/tree/02566453880e06bec97f5b8160fa6fe1e98397ca) and applies [backend-specific patches](native/compat/6.2/README.md) to private build copies. This is a modified build, not an official raylib binary. The source checkout and compiled archive are not bundled here. Blood and system libraries are installed separately. For programs you distribute, also review the notices supplied with your toolchain, runtime and other dependencies.
+
+## raymath — zlib/libpng
+
+The [Blood math sources](src/math) include an altered port of [raymath v2.0 from raylib 6.2](https://github.com/raysan5/raylib/blob/02566453880e06bec97f5b8160fa6fe1e98397ca/src/raymath.h), not the original implementation.
+
+```text
+Copyright (c) 2015-2026 Ramon Santamaria (@raysan5)
+
+This software is provided "as-is", without any express or implied warranty. In no event
+will the authors be held liable for any damages arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose, including commercial
+applications, and to alter it and redistribute it freely, subject to the following restrictions:
+
+  1. The origin of this software must not be misrepresented; you must not claim that you
+  wrote the original software. If you use this software in a product, an acknowledgment
+  in the product documentation would be appreciated but is not required.
+
+  2. Altered source versions must be plainly marked as such, and must not be misrepresented
+  as being the original software.
+
+  3. This notice may not be removed or altered from any source distribution.
+```
 
 ## raylib and examples — zlib/libpng
 

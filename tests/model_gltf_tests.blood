@@ -51,7 +51,7 @@ test "glTF instances share an indexed mesh" {
 }
 
 test "glTF bounds compose parents and exclude the inactive scene" {
-    provide { Meshes, CameraMath } {
+    provide { Meshes } {
         let model = gltf_triangle_model()?
         defer Model.close(move model)
         let box = model.bounds(Matrix.identity())?

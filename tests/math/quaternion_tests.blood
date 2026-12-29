@@ -1,0 +1,130 @@
+namespace raylib
+
+test "raymath quaternion scalar arithmetic includes W" {
+    let q = Quaternion { x: 2.0, y: -4.0, z: 6.0, w: 8.0 }
+    let difference = q.add_value(3.0).subtract_value(1.0).subtract(q)
+    assert difference.divide(q).to_vector4().almost_equal(Vector4 { x: 1.0, y: -0.5, z: 1.0 / 3.0, w: 0.25 })
+}
+
+test "raymath quaternion inverse divides the conjugate by squared length" {
+    let q = Quaternion { x: 1.0, y: -2.0, z: 2.0, w: 4.0 }
+    assert q.multiply(q.inverse()).almost_equal(Quaternion.identity())
+    assert Quaternion {}.inverse().length() == 0.0
+}
+
+test "raymath Hamilton product applies the right rotation first" {
+    let a = Quaternion.from_axis_angle(Vector3 { x: 1.0 }, std.f32.HALF_PI)
+    let b = Quaternion.from_axis_angle(Vector3 { z: 1.0 }, std.f32.HALF_PI)
+    let p = Vector3 { x: 1.0 }.rotated_by_quaternion(a.multiply(b))
+    assert p.almost_equal(Vector3 { z: 1.0 })
+}
+
+test "raymath quaternion equality permits a global sign flip only" {
+    let q = Quaternion { x: 0.5, y: -0.5, z: 0.5, w: -0.5 }
+    assert q.almost_equal(q.scale(-1.0))
+    assert !q.almost_equal(Quaternion { w: 0.5, ..q })
+}
+
+test "raymath slerp takes the short arc even for antipodal representations" {
+    let q = Quaternion.identity()
+    let opposite = q.scale(-1.0)
+    assert q.slerp(opposite, 0.5).w == 1.0
+    assert q.nlerp(opposite, 0.5).length() == 0.0
+}
+
+test "raymath slerp traverses a large arc at constant angular speed" {
+    let end = Quaternion { z: 1.0 }
+    let q = Quaternion.identity().slerp(end, 0.25)
+    assert q.almost_equal(Quaternion { z: 0.38268343, w: 0.92387953 })
+}
+
+test "raymath close rotations fall back to normalized linear interpolation" {
+    let a = Quaternion.from_euler(Vector3 { x: 0.3, y: -0.7, z: 1.1 })
+    let b = Quaternion.from_axis_angle(Vector3 { x: 2.0, y: -3.0, z: 4.0 }, 1.23)
+    let q = a.slerp(b.scale(-1.0), 0.3)
+    assert q.almost_equal(Quaternion { x: 0.272991598, y: -0.248199418, z: 0.500606894, w: 0.783112586 })
+}
+
+test "raymath cubic quaternion interpolation normalizes after combining tangents" {
+    let a = Quaternion.from_euler(Vector3 { x: 0.3, y: -0.7, z: 1.1 })
+    let b = Quaternion.from_axis_angle(Vector3 { x: 2.0, y: -3.0, z: 4.0 }, 1.23)
+    let outgoing = Quaternion { x: 2.0, y: 3.0, z: 4.0, w: 1.0 }
+    let incoming = Quaternion { x: 4.0, y: -1.0, z: 2.0, w: 3.0 }
+    let q = a.cubic_hermite(outgoing, b, incoming, 0.25)
+    assert q.almost_equal(Quaternion { x: 0.284637749, y: 0.178254351, z: 0.7401281, w: 0.58259517 })
+}
+
+test "raymath opposite nonunit directions rotate about the 6.2 fallback axis" {
+    let x = Vector3 { x: 2.0 }
+    let z = Vector3 { z: -4.0 }
+    assert Quaternion.from_vectors(x, x.scale(-2.0)).y == 1.0
+    assert Quaternion.from_vectors(z, z.scale(-0.5)).y == 1.0
+}
+
+test "raymath from-vectors rotation is independent of the direction lengths" {
+    let x = Vector3 { x: 2.0 }
+    let q = Quaternion.from_vectors(x, Vector3 { y: 7.0 })
+    assert x.rotated_by_quaternion(q).almost_equal(Vector3 { y: 2.0 })
+    assert Quaternion.from_vectors(x, Vector3.zero()).length() == 0.0
+}
+
+test "raymath matrix extraction handles each dominant quaternion component" {
+    let rotations = [Quaternion { x: 0.9, y: 0.2, z: -0.1, w: 0.3 }, Quaternion { x: 0.3, y: -0.9, z: 0.2, w: 0.1 },
+                     Quaternion { x: -0.1, y: 0.3, z: 0.9, w: -0.2 }, Quaternion { x: 0.2, y: -0.1, z: 0.3, w: 0.9 }]
+    for rotation in rotations {
+        let q = rotation.normalized_or_zero()
+        assert Quaternion.from_matrix(q.to_matrix()).almost_equal(q)
+    }
+}
+
+test "raymath zero axis produces identity and the identity reports positive X" {
+    let q = Quaternion.from_axis_angle(Vector3.zero(), 2.0)
+    let result = q.to_axis_angle()
+    assert result.radians == 0.0 && result.axis.almost_equal(Vector3 { x: 1.0 })
+}
+
+test "raymath axis-angle extraction normalizes when W is outside the unit interval" {
+    let q = Quaternion.from_axis_angle(Vector3 { y: -3.0, z: 4.0 }, 1.2)
+    let result = q.scale(3.0).to_axis_angle()
+    assert result.axis.almost_equal(Vector3 { y: -0.6, z: 0.8 }) && float_equals(result.radians, 1.2)
+}
+
+test "raymath Euler angles agree with the ZYX matrix convention" {
+    let angles = Vector3 { x: 0.3, y: -0.7, z: 1.1 }
+    let q = Quaternion.from_euler(angles)
+    assert matrix_near(q.to_matrix(), Matrix.rotation_zyx(angles))
+    assert q.to_euler().almost_equal(angles)
+}
+
+test "raymath quaternion transform multiplies all four components as a column" {
+    let transformed = Quaternion { x: 2.0, y: -3.0, z: 4.0, w: 0.5 }.transformed(FULL_MATRIX)
+    assert transformed.to_vector4().almost_equal(Vector4 { x: 12.5, y: -6.5, z: 13.5, w: 5.5 })
+}
+
+test "raymath slerp uses the corrected target on both sides of the 0.95 cutoff" {
+    let start = Quaternion.identity()
+    for cosine in [0.95f32, 0.95000005] {
+        let end = Quaternion { x: (1.0 - cosine * cosine).sqrt(), w: cosine }
+        let q = start.slerp(end.scale(-1.0), 0.25)
+        if cosine == 0.95 {
+            let angle = cosine.acos() * 0.25
+            assert float_equals(q.x, angle.sin()) && float_equals(q.w, angle.cos())
+        } else {
+            let expected = start.nlerp(end, 0.25)
+            assert q.x == expected.x && q.w == expected.w
+        }
+    }
+}
+
+test "raymath slerp extrapolates with the original single-precision angle" {
+    let end = Quaternion { y: 0.8, w: -0.6 }
+    let angle = 0.6f32.acos()
+    let sine = (1.0f32 - 0.6 * 0.6).sqrt()
+    for t in [-10000.25f32, -0.5, 1.5, 10000.25] {
+        let q = Quaternion.identity().slerp(end, t)
+        let left = ((1.0 - t) * angle).sin() / sine
+        let right = (t * angle).sin() / sine
+        assert q.y == -0.8 * right && q.w == left + 0.6 * right
+    }
+    assert Quaternion.identity().slerp(end, std.f32.NAN).w.is_nan()
+}

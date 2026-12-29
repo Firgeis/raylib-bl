@@ -23,7 +23,7 @@ priv const SITES: [Site; 4] = [
 priv fn xyz(x: f32, y: f32, z: f32) -> raylib.Vector3 { raylib.Vector3 { x, y, z } }
 
 /// Orbits around the island while keeping its center at the middle of the screen.
-priv fn view_from(angle: f32, perspective: bool) -> raylib.Camera3D needs { raylib.CameraMath } {
+priv fn view_from(angle: f32, perspective: bool) -> raylib.Camera3D {
     let turn = raylib.Matrix.rotation(raylib.Vector3 { y: 1.0 }, angle) ?? raylib.Matrix.identity()
     raylib.Camera3D {
         position: xyz(9.0, 11.5, 17.0).transformed(turn)

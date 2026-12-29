@@ -81,7 +81,7 @@ test "model rejects projective local matrices" {
 }
 
 test "model bounds include all rotated corners" {
-    provide { Meshes, CameraMath } {
+    provide { Meshes } {
         let model = model_cube()?
         defer Model.close(move model)
         let rotate = Matrix.rotation(Vector3 { z: 1.0 }, 45.0).get()?
@@ -91,7 +91,7 @@ test "model bounds include all rotated corners" {
 }
 
 test "model bounds apply local translation before mirrored world scale" {
-    provide { Meshes, CameraMath } {
+    provide { Meshes } {
         let model = model_cube()?
         defer Model.close(move model)
         let offset = Matrix.translation(Vector3 { x: 4.0, y: -3.0 })
@@ -102,7 +102,7 @@ test "model bounds apply local translation before mirrored world scale" {
 }
 
 test "model bounds reject nonfinite world transforms" {
-    provide { Meshes, CameraMath } {
+    provide { Meshes } {
         let model = model_cube()?
         defer Model.close(move model)
         let result = try model.bounds(Matrix.translation(Vector3 { z: std.f32.INFINITY }))
@@ -111,7 +111,7 @@ test "model bounds reject nonfinite world transforms" {
 }
 
 test "model picking selects the closest part in world space" {
-    provide { Meshes, CameraMath, Collision } {
+    provide { Meshes, Collision } {
         let model = model_cube()?
         defer Model.close(move model)
         let shift = Matrix.translation(Vector3 { z: 3.0 })
@@ -123,7 +123,7 @@ test "model picking selects the closest part in world space" {
 }
 
 test "model picking returns none on a miss" {
-    provide { Meshes, CameraMath, Collision } {
+    provide { Meshes, Collision } {
         let model = model_cube()?
         defer Model.close(move model)
         let ray = Ray { position: Vector3 { x: 2.0 }, direction: Vector3 { z: 1.0 } }

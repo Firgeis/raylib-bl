@@ -220,18 +220,6 @@ pub extern service Input {
 }
 
 pub extern service CameraMath {
-    /// Normalizes only when the squared magnitude is a positive normal float.
-    priv fn normalize(v: Vector3, mut out: Vector3) -> bool = "rlb_vector_normalize";
-    /// Applies a matrix to a position with implicit homogeneous component one.
-    priv fn transform(point: Vector3, matrix: Matrix, mut out: Vector3) = "rlb_transform_point";
-    /// Creates a translation matrix.
-    priv fn translate(offset: Vector3, mut out: Matrix) = "rlb_translate";
-    /// Creates a nonuniform scale matrix.
-    priv fn scale(factors: Vector3, mut out: Matrix) = "rlb_scale";
-    /// Converts degrees to raymath radians and builds a rotation matrix.
-    priv fn rotate(axis: Vector3, degrees: f32, mut out: Matrix) = "rlb_rotate";
-    /// Composes transformations in application order.
-    priv fn compose(first: Matrix, second: Matrix, mut out: Matrix) = "rlb_then";
     /// Rejects a zero or parallel basis before calling MatrixLookAt.
     priv fn basis(camera: NativeCamera3D) -> bool = "rlb_camera_basis";
     /// Computes a look-at view matrix, without projection.

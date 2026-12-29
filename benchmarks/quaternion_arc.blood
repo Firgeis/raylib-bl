@@ -1,0 +1,42 @@
+namespace benchmarks.raymath
+
+/// Includes all four components and the sign of each returned orientation.
+priv fn rotation_score(q: raylib.Quaternion) -> f32 { score([q.x, q.y, q.z, q.w]) }
+
+/// Measures one time across many pairs, then many times along a single pair.
+/// Only the first cached case excludes the cost of preparing the arcs.
+pub fn arcs() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let rotations = Vec.with_capacity<raylib.Quaternion>(579)
+    for i in 0u64..579 { rotations.push(input(i & 255).q) }
+    let cached = Vec.with_capacity<raylib.QuaternionArc>(512)
+    for i in 0u64..512 {
+        cached.push(raylib.QuaternionArc.between(rotations[i], rotations[i + 67]))
+    }
+    bench("pairs_slerp", raylib.Quaternion {}, { offset, mut out =>
+        let t = offset.to_f32() / 256.0
+        let a = rotations[offset..offset + 256]
+        let b = rotations[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].slerp(b[i], t) }
+    }, rotation_score)?
+    bench("pairs_cached", raylib.Quaternion {}, { offset, mut out =>
+        let t = offset.to_f32() / 256.0
+        let plans = cached[offset..offset + 256]
+        for i in 0u64..256 { out[i] = plans[i].sample(t) }
+    }, rotation_score)?
+    bench("times_slerp", raylib.Quaternion {}, { offset, mut out =>
+        let a = rotations[offset]
+        let b = rotations[offset + 67]
+        for i in 0u64..256 { out[i] = a.slerp(b, ((i + offset) & 255).to_f32() / 256.0) }
+    }, rotation_score)?
+    bench("times_prepared", raylib.Quaternion {}, { offset, mut out =>
+        let arc = raylib.QuaternionArc.between(rotations[offset], rotations[offset + 67])
+        for i in 0u64..256 { out[i] = arc.sample(((i + offset) & 255).to_f32() / 256.0) }
+    }, rotation_score)?
+}
+
+namespace benchmarks.arcs
+
+/// Runs the headless quaternion arc comparison.
+pub fn main() fails { std.sys.IoError } {
+    provide { std.sys.Host } { benchmarks.raymath.arcs()? }
+}

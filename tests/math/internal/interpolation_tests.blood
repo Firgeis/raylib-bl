@@ -1,0 +1,16 @@
+namespace raylib
+
+test "raymath slerp weights track double precision over the full spherical branch" {
+    for i in 0u64..=256 {
+        let cosine = 0.95f32 * (i.to_f32() / 256.0)
+        let angle = cosine.to_f64().acos()
+        let (square, scale) = arc_parameters(cosine)
+        let denominator = angle.sin()
+        for j in 0u64..=128 {
+            let t = j.to_f32() / 128.0
+            let (left, right) = arc_weights(square, scale, t)
+            assert trig_near(left, (((1.0 - t.to_f64()) * angle).sin() / denominator).to_f32())
+            assert trig_near(right, ((t.to_f64() * angle).sin() / denominator).to_f32())
+        }
+    }
+}

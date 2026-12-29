@@ -62,9 +62,6 @@ pub fn Frame.with_camera(frame: Frame, camera: Camera2D, draw: |Frame| -> () fai
     draw(frame)?
 }
 
-@repr(C) @derive(Copy)
-pub struct Matrix { pub rows: [[f32; 4]; 4] }
-
 /// Returns the world-to-screen matrix as four rows, indexed by `rows[row][column]`.
 /// The first two rows' last column holds translation. No live window is required.
 /// Uses the same camera checks as `world_to_screen` and rejects non-finite results.

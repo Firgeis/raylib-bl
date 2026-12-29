@@ -1,0 +1,18 @@
+namespace raylib
+
+@derive(Copy)
+pub struct QuaternionArc { priv plan: SlerpPlan }
+
+/// Prepares the shortest arc between two unit quaternions for repeated sampling.
+/// Copies the orientations without normalizing them. No allocation or device is needed.
+pub fn QuaternionArc.between(start: Quaternion, end: Quaternion) -> QuaternionArc {
+    QuaternionArc { plan: prepare_slerp(start, end) }
+}
+
+/// Samples the same rotation as `start.slerp(end, amount)` in any order.
+/// Close orientations use normalized linear interpolation. Values outside [0, 1]
+/// extrapolate rather than clamp. The result may use the opposite sign from `end`.
+@inline(always)
+pub fn QuaternionArc.sample(arc: QuaternionArc, amount: f32) -> Quaternion {
+    sample_slerp(arc.plan, amount)
+}

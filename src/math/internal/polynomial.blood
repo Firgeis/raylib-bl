@@ -1,0 +1,65 @@
+namespace raylib
+
+/// Broadcasts a polynomial coefficient to all four double-precision lanes.
+@inline(always)
+priv fn quat_lanes(c: f64) -> simd<f64, 4> { std.simd.f64x4.splat(c) }
+
+/// Evaluates the degree-16 series for sin(x)/x at |x| <= π/2 with z = -x² and fourth = x⁴.
+@inline(always)
+priv fn central_sinc(z: simd<f64, 4>) -> simd<f64, 4> {
+    let fourth = z * z
+    let p = quat_lanes(1.0 / 1307674368000.0) + z * quat_lanes(1.0 / 355687428096000.0)
+    let q = quat_lanes(1.0 / 39916800.0) + z * quat_lanes(1.0 / 6227020800.0)
+    let r = quat_lanes(1.0 / 5040.0) + z * quat_lanes(1.0 / 362880.0)
+    let s = quat_lanes(1.0 / 6.0) + z * quat_lanes(1.0 / 120.0)
+    quat_lanes(1.0) + z * (s + fourth * (r + fourth * (q + fourth * p)))
+}
+
+/// Pairs the coefficients of θ² and θ/sin(θ) for the same power of x.
+@inline(always)
+priv fn arc_pair(a: f64, b: f64) -> simd<f64, 2> { std.simd.f64x2.from_array([a, b]) }
+
+/// Evaluates θ² and θ/sin(θ) by degree-11 Chebyshev truncation on 0 <= cos(θ) <= 1.
+@inline(always)
+priv fn arc_parameters(cosine: f32) -> (f64, f64) {
+    let x = std.simd.f64x2.splat(1.0 - 2.0 * cosine.to_f64())
+    let a = arc_pair(1.09662271113929, 1.2091995757804441)
+          + x * arc_pair(1.2091995759734318, 0.2636001404780442)
+    let b = arc_pair(0.131800077271911, 0.06973321884367326)
+          + x * arc_pair(0.023244402421476604, 0.019837169183608654)
+    let c = arc_pair(0.00495921024552989, 0.005861320559752047)
+          + x * arc_pair(0.0011722857265381713, 0.0017727528961038006)
+    let d = arc_pair(0.0002958088976056601, 0.0005460639278850624)
+          + x * arc_pair(7.795972778298522e-5, 0.0001698992222689104)
+    let e = arc_pair(2.0562245434634205e-5, 5.0666721266322396e-5)
+          + x * arc_pair(5.67904046828175e-6, 1.580099240919797e-5)
+    let f = arc_pair(2.1802391066794366e-6, 7.31716759586995e-6)
+          + x * arc_pair(6.472316825250106e-7, 2.400559463038581e-6)
+    let z = x * x
+    let fourth = z * z
+    let pair = std.simd.f64x2.to_array(a + z * b + fourth * ((c + z * d) + fourth * (e + z * f)))
+    (pair[0], pair[1])
+}
+
+/// Evaluates up to three rotation half-angles in parallel. For large or nonfinite
+/// inputs leave range reduction to the standard library.
+@inline(always)
+priv fn rotation_sin_cos(half: Vector3) -> (Vector3, Vector3) {
+    if half.x.abs() <= std.f32.HALF_PI && half.y.abs() <= std.f32.HALF_PI && half.z.abs() <= std.f32.HALF_PI {
+        let x = std.simd.f64x4.from_array([half.x.to_f64(), half.y.to_f64(), half.z.to_f64(), 0.0])
+        let z = -(x * x)
+        let fourth = z * z
+        let sine = x * central_sinc(z)
+        let a = quat_lanes(1.0 / 20922789888000.0) + z * quat_lanes(1.0 / 6402373705728000.0)
+        let b = quat_lanes(1.0 / 479001600.0) + z * quat_lanes(1.0 / 87178291200.0)
+        let c = quat_lanes(1.0 / 40320.0) + z * quat_lanes(1.0 / 3628800.0)
+        let d = quat_lanes(1.0 / 24.0) + z * quat_lanes(1.0 / 720.0)
+        let cosine = quat_lanes(1.0) + z * quat_lanes(0.5) + fourth * (d + fourth * (c + fourth * (b + fourth * a)))
+        let sn = std.simd.f64x4.to_array(sine)
+        let cs = std.simd.f64x4.to_array(cosine)
+        return (Vector3 { x: sn[0].to_f32(), y: sn[1].to_f32(), z: sn[2].to_f32() },
+                Vector3 { x: cs[0].to_f32(), y: cs[1].to_f32(), z: cs[2].to_f32() })
+    }
+    (Vector3 { x: half.x.sin(), y: half.y.sin(), z: half.z.sin() },
+     Vector3 { x: half.x.cos(), y: half.y.cos(), z: half.z.cos() })
+}

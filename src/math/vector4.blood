@@ -1,0 +1,110 @@
+namespace raylib
+
+/// Returns zero in every component.
+pub fn Vector4.zero() -> Vector4 { Vector4 {} }
+
+/// Returns one in every component.
+pub fn Vector4.one() -> Vector4 { Vector4 { x: 1.0, y: 1.0, z: 1.0, w: 1.0 } }
+
+/// Adds corresponding components.
+pub fn Vector4.add(a: Vector4, b: Vector4) -> Vector4 {
+    Vector4 { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z, w: a.w + b.w }
+}
+
+/// Adds the same value to every component.
+pub fn Vector4.add_value(v: Vector4, value: f32) -> Vector4 {
+    Vector4 { x: v.x + value, y: v.y + value, z: v.z + value, w: v.w + value }
+}
+
+/// Subtracts corresponding components.
+pub fn Vector4.subtract(a: Vector4, b: Vector4) -> Vector4 {
+    Vector4 { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z, w: a.w - b.w }
+}
+
+/// Subtracts the same value from every component.
+pub fn Vector4.subtract_value(v: Vector4, value: f32) -> Vector4 { v.add_value(-value) }
+
+/// Returns the Euclidean length in four dimensions.
+@inline(always)
+pub fn Vector4.length(v: Vector4) -> f32 { v.length_squared().sqrt() }
+
+/// Returns the squared length without a square root.
+@inline(always)
+pub fn Vector4.length_squared(v: Vector4) -> f32 { v.dot(v) }
+
+/// Returns the dot product including W.
+@inline(always)
+pub fn Vector4.dot(a: Vector4, b: Vector4) -> f32 { a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w }
+
+/// Returns the distance between two points.
+pub fn Vector4.distance(a: Vector4, b: Vector4) -> f32 { a.subtract(b).length() }
+
+/// Returns the squared distance between two points.
+pub fn Vector4.distance_squared(a: Vector4, b: Vector4) -> f32 { a.subtract(b).length_squared() }
+
+/// Multiplies every component by a scalar.
+pub fn Vector4.scale(v: Vector4, factor: f32) -> Vector4 {
+    Vector4 { x: v.x * factor, y: v.y * factor, z: v.z * factor, w: v.w * factor }
+}
+
+/// Multiplies corresponding components, not a quaternion product.
+pub fn Vector4.multiply(a: Vector4, b: Vector4) -> Vector4 {
+    Vector4 { x: a.x * b.x, y: a.y * b.y, z: a.z * b.z, w: a.w * b.w }
+}
+
+/// Reverses direction.
+pub fn Vector4.negated(v: Vector4) -> Vector4 { Vector4 { x: -v.x, y: -v.y, z: -v.z, w: -v.w } }
+
+/// Divides corresponding components, using floating-point division even for zero divisors.
+pub fn Vector4.divide(a: Vector4, b: Vector4) -> Vector4 {
+    Vector4 { x: a.x / b.x, y: a.y / b.y, z: a.z / b.z, w: a.w / b.w }
+}
+
+/// Returns the unit direction, or zero if the computed length isn't positive.
+pub fn Vector4.normalized_or_zero(v: Vector4) -> Vector4 {
+    let length = v.length()
+    if length > 0.0 { v.scale(1.0 / length) } else { Vector4.zero() }
+}
+
+/// Takes the lesser value along each axis.
+pub fn Vector4.min(a: Vector4, b: Vector4) -> Vector4 {
+    Vector4 { x: std.f32.min(a.x, b.x), y: std.f32.min(a.y, b.y), z: std.f32.min(a.z, b.z), w: std.f32.min(a.w, b.w) }
+}
+
+/// Takes the greater value along each axis.
+pub fn Vector4.max(a: Vector4, b: Vector4) -> Vector4 {
+    Vector4 { x: std.f32.max(a.x, b.x), y: std.f32.max(a.y, b.y), z: std.f32.max(a.z, b.z), w: std.f32.max(a.w, b.w) }
+}
+
+/// Interpolates each component without clamping the amount.
+@inline(always)
+pub fn Vector4.lerp(a: Vector4, b: Vector4, amount: f32) -> Vector4 { a.add(b.subtract(a).scale(amount)) }
+
+/// Steps toward the target without overshooting. A negative distance moves away.
+pub fn Vector4.move_towards(v: Vector4, target: Vector4, distance: f32) -> Vector4 {
+    let delta = target.subtract(v)
+    let square = delta.length_squared()
+    if square == 0.0 || (distance >= 0.0 && square <= distance * distance) { return target }
+    let length = square.sqrt()
+    Vector4 { x: v.x + delta.x / length * distance, y: v.y + delta.y / length * distance,
+              z: v.z + delta.z / length * distance, w: v.w + delta.w / length * distance }
+}
+
+/// Returns the reciprocal of each component.
+pub fn Vector4.reciprocal(v: Vector4) -> Vector4 { Vector4.one().divide(v) }
+
+/// Compares each component using raymath's tolerance.
+pub fn Vector4.almost_equal(a: Vector4, b: Vector4) -> bool {
+    float_equals(a.x, b.x) && float_equals(a.y, b.y) && float_equals(a.z, b.z) && float_equals(a.w, b.w)
+}
+
+/// Multiplies a homogeneous column by a matrix, retaining W without division.
+pub fn Vector4.transformed(v: Vector4, matrix: Matrix) -> Vector4 {
+    Vector4 { x: row_dot(matrix.rows[0], v), y: row_dot(matrix.rows[1], v),
+              z: row_dot(matrix.rows[2], v), w: row_dot(matrix.rows[3], v) }
+}
+
+/// Multiplies one matrix row by a homogeneous column.
+priv fn row_dot(row: [f32; 4], v: Vector4) -> f32 {
+    row[0] * v.x + row[1] * v.y + row[2] * v.z + row[3] * v.w
+}

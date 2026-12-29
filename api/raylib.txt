@@ -36,6 +36,7 @@ pub fn AudioStream.set_pitch(stream: AudioStream, value: f32) needs { Playback }
 pub fn AudioStream.set_volume(stream: AudioStream, value: f32) needs { Playback } fails { AudioError }
 pub fn AudioStream.stop(stream: AudioStream) needs { Playback }
 pub fn AudioStream.update(stream: AudioStream, samples: [f32]) needs { Playback } fails { AudioError }
+@derive(Copy) pub struct AxisAngle { pub axis: Vector3, pub radians: f32 }
 pub const BEIGE: Color = Color { r: 211, g: 176, b: 131 }
 pub const BLACK: Color = Color { r: 0, g: 0, b: 0 }
 pub const BLANK: Color = Color { r: 0, g: 0, b: 0, a: 0 }
@@ -99,12 +100,14 @@ pub const DARKBROWN: Color = Color { r: 76, g: 63, b: 47 }
 pub const DARKGRAY: Color = Color { r: 80, g: 80, b: 80 }
 pub const DARKGREEN: Color = Color { r: 0, g: 117, b: 44 }
 pub const DARKPURPLE: Color = Color { r: 112, g: 31, b: 126 }
+pub const DEG2RAD: f32 = PI / 180.0
 pub bundle Desktop = { WindowHost, Clipboard, Timing, Input, Graphics, Collision, CameraMath, SplineMath, ColorMath, Images, Meshes, Diagnostics, WorkingDirectory.Live, RandomSeed.Live, Screenshots.Live }
 pub struct Diagnostic { pub level: Diagnostic.Level pub glfw_error: Option<GlfwError> pub message: Vec<u8> pub truncated: bool pub dropped_before: u32 }
 impl Eq for raylib.Diagnostic.Level
 @derive(Copy, Eq) pub enum Diagnostic.Level { Trace, Debug, Info, Warning, Error, Fatal, Unknown(i32) }
 pub fn Diagnostic.next() -> Option<Diagnostic> needs { Diagnostics }
 pub extern service Diagnostics
+pub const EPSILON: f32 = 0.000001
 impl Eq for raylib.AudioError
 impl Eq for raylib.BlendMode
 impl Eq for raylib.ClipRect
@@ -392,11 +395,31 @@ pub struct Material { pub tint: Color = WHITE pub shader: Option<view Shader> = 
 impl Eq for raylib.Material.Error
 @derive(Copy, Eq) pub enum Material.Error { RenderAttachment, UnsupportedMap, SamplerConflict, InvalidShader, InvalidTransform, TooLarge, Allocation, Device, Unknown(i32) }
 @repr(C) @derive(Copy) pub struct Matrix { pub rows: [[f32; 4]; 4] }
+pub fn Matrix.add(a: Matrix, b: Matrix) -> Matrix
+pub fn Matrix.compose(translation: Vector3, rotation: Quaternion, scale: Vector3) -> Matrix
+pub fn Matrix.decompose(matrix: Matrix) -> Transform
+pub fn Matrix.determinant(matrix: Matrix) -> f32
+pub fn Matrix.frustum(left: f64, right: f64, bottom: f64, top: f64, near: f64, far: f64) -> Matrix
 pub fn Matrix.identity() -> Matrix
-pub fn Matrix.rotation(axis: Vector3, degrees: f32) -> Option<Matrix> needs { CameraMath }
-pub fn Matrix.scaling(factors: Vector3) -> Matrix needs { CameraMath }
-pub fn Matrix.then(first: Matrix, second: Matrix) -> Matrix needs { CameraMath }
-pub fn Matrix.translation(offset: Vector3) -> Matrix needs { CameraMath }
+pub fn Matrix.inverse(matrix: Matrix) -> Matrix
+pub fn Matrix.look_at(eye: Vector3, target: Vector3, up: Vector3) -> Matrix
+pub fn Matrix.multiply_value(matrix: Matrix, value: f32) -> Matrix
+pub fn Matrix.orthographic(left: f64, right: f64, bottom: f64, top: f64, near: f64, far: f64) -> Matrix
+pub fn Matrix.perspective(fovy: f64, aspect: f64, near: f64, far: f64) -> Matrix
+pub fn Matrix.rotation(axis: Vector3, degrees: f32) -> Option<Matrix>
+pub fn Matrix.rotation_axis_angle(axis: Vector3, radians: f32) -> Matrix
+pub fn Matrix.rotation_x(radians: f32) -> Matrix
+pub fn Matrix.rotation_xyz(radians: Vector3) -> Matrix
+pub fn Matrix.rotation_y(radians: f32) -> Matrix
+pub fn Matrix.rotation_z(radians: f32) -> Matrix
+pub fn Matrix.rotation_zyx(radians: Vector3) -> Matrix
+pub fn Matrix.scaling(factors: Vector3) -> Matrix
+pub fn Matrix.subtract(a: Matrix, b: Matrix) -> Matrix
+pub fn Matrix.then(first: Matrix, second: Matrix) -> Matrix
+pub fn Matrix.to_floats(matrix: Matrix) -> [f32; 16]
+pub fn Matrix.trace(matrix: Matrix) -> f32
+pub fn Matrix.translation(offset: Vector3) -> Matrix
+pub fn Matrix.transposed(matrix: Matrix) -> Matrix
 pub linear struct Mesh { priv raw: NativeMesh }
 impl Eq for raylib.Mesh.Error
 impl Eq for raylib.Mesh.Usage
@@ -443,7 +466,7 @@ pub fn Model.add_part(mut model: Model, part: ModelPart) -> u64 fails { Model.Er
 pub fn Model.animations(model: Model) -> view ModelAnimations
 pub fn Model.bone(model: Model, index: u64) -> Option<ModelBone> needs { Meshes } fails { std.Malformed }
 pub fn Model.bone_count(model: Model) -> u64
-pub fn Model.bounds(model: Model, transform: Matrix) -> BoundingBox needs { Meshes, CameraMath } fails { Model.Error }
+pub fn Model.bounds(model: Model, transform: Matrix) -> BoundingBox needs { Meshes } fails { Model.Error }
 pub fn Model.close(move model: Model) needs { Meshes }
 pub fn Model.decode_gltf(bytes: [u8]) -> Model needs { Meshes } fails { Model.Error, Mesh.Error }
 pub fn Model.from_mesh(move mesh: Mesh) -> Model
@@ -496,6 +519,7 @@ pub fn Music.stop(music: Music) needs { Playback }
 pub fn Music.update(music: Music) needs { Playback } fails { AudioError }
 @repr(C) @derive(Copy) pub struct NormalizedColor { pub r: f32, pub g: f32, pub b: f32, pub a: f32 = 1.0 }
 pub const ORANGE: Color = Color { r: 255, g: 161, b: 0 }
+pub const PI: f32 = std.f32.PI
 pub const PINK: Color = Color { r: 255, g: 109, b: 194 }
 pub const PURPLE: Color = Color { r: 200, g: 122, b: 255 }
 @derive(Copy) pub struct Patch { pub source: ClipRect pub left: i32 = 0 pub top: i32 = 0 pub right: i32 = 0 pub bottom: i32 = 0 pub layout: PatchLayout = .Nine }
@@ -510,6 +534,37 @@ pub fn PixelFormat.read_pixel(format: PixelFormat, data: [u8]) -> Color needs { 
 pub fn PixelFormat.write_pixel(format: PixelFormat, mut data: [u8], color: Color) needs { ColorMath } fails { PixelFormat.Error }
 pub extern service Playback
 @derive(Copy, Eq) pub enum Projection { Perspective, Orthographic }
+@repr(C) @derive(Copy) pub struct Quaternion { pub x: f32 = 0.0, pub y: f32 = 0.0, pub z: f32 = 0.0, pub w: f32 = 0.0 }
+pub fn Quaternion.add(a: Quaternion, b: Quaternion) -> Quaternion
+pub fn Quaternion.add_value(q: Quaternion, value: f32) -> Quaternion
+pub fn Quaternion.almost_equal(a: Quaternion, b: Quaternion) -> bool
+pub fn Quaternion.cubic_hermite(a: Quaternion, outgoing: Quaternion, b: Quaternion, incoming: Quaternion, amount: f32) -> Quaternion
+pub fn Quaternion.divide(a: Quaternion, b: Quaternion) -> Quaternion
+pub fn Quaternion.from_axis_angle(axis: Vector3, radians: f32) -> Quaternion
+pub fn Quaternion.from_euler(radians: Vector3) -> Quaternion
+pub fn Quaternion.from_matrix(matrix: Matrix) -> Quaternion
+pub fn Quaternion.from_vector4(v: Vector4) -> Quaternion
+pub fn Quaternion.from_vectors(start: Vector3, end: Vector3) -> Quaternion
+pub fn Quaternion.identity() -> Quaternion
+pub fn Quaternion.inverse(q: Quaternion) -> Quaternion
+pub fn Quaternion.length(q: Quaternion) -> f32
+pub fn Quaternion.lerp(a: Quaternion, b: Quaternion, amount: f32) -> Quaternion
+pub fn Quaternion.multiply(a: Quaternion, b: Quaternion) -> Quaternion
+pub fn Quaternion.nlerp(a: Quaternion, b: Quaternion, amount: f32) -> Quaternion
+pub fn Quaternion.normalized_or_zero(q: Quaternion) -> Quaternion
+pub fn Quaternion.scale(q: Quaternion, factor: f32) -> Quaternion
+pub fn Quaternion.slerp(a: Quaternion, b: Quaternion, amount: f32) -> Quaternion
+pub fn Quaternion.subtract(a: Quaternion, b: Quaternion) -> Quaternion
+pub fn Quaternion.subtract_value(q: Quaternion, value: f32) -> Quaternion
+pub fn Quaternion.to_axis_angle(q: Quaternion) -> AxisAngle
+pub fn Quaternion.to_euler(q: Quaternion) -> Vector3
+pub fn Quaternion.to_matrix(q: Quaternion) -> Matrix
+pub fn Quaternion.to_vector4(q: Quaternion) -> Vector4
+pub fn Quaternion.transformed(q: Quaternion, matrix: Matrix) -> Quaternion
+@derive(Copy) pub struct QuaternionArc { priv plan: SlerpPlan }
+pub fn QuaternionArc.between(start: Quaternion, end: Quaternion) -> QuaternionArc
+pub fn QuaternionArc.sample(arc: QuaternionArc, amount: f32) -> Quaternion
+pub const RAD2DEG: f32 = 180.0 / PI
 pub const RAYWHITE: Color = Color { r: 245, g: 245, b: 245 }
 pub const RED: Color = Color { r: 230, g: 41, b: 55 }
 pub service RandomSeed
@@ -517,7 +572,7 @@ pub layer RandomSeed.Live: RandomSeed
 @repr(C) @derive(Copy) pub struct Ray { pub position: Vector3, pub direction: Vector3 }
 pub fn Ray.hit_box(ray: Ray, box: BoundingBox) -> Option<RayHit> needs { Collision }
 pub fn Ray.hit_mesh(ray: Ray, mesh: Mesh, transform: Matrix) -> Option<RayHit> needs { Collision }
-pub fn Ray.hit_model(ray: Ray, model: Model, transform: Matrix) -> Option<ModelHit> needs { CameraMath, Collision }
+pub fn Ray.hit_model(ray: Ray, model: Model, transform: Matrix) -> Option<ModelHit> needs { Collision }
 pub fn Ray.hit_quad(ray: Ray, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> Option<RayHit> needs { Collision }
 pub fn Ray.hit_sphere(ray: Ray, sphere: Sphere) -> Option<RayHit> needs { Collision }
 pub fn Ray.hit_triangle(ray: Ray, triangle: Triangle3D) -> Option<RayHit> needs { Collision }
@@ -553,9 +608,9 @@ pub fn Scene3D.draw_instances(scene: Scene3D, uploaded: GpuMesh, transforms: [Ma
 pub fn Scene3D.draw_line(scene: Scene3D, start: Vector3, end: Vector3, color: Color) needs { Graphics }
 pub fn Scene3D.draw_material(scene: Scene3D, uploaded: GpuMesh, transform: Matrix, material: Material) needs { Graphics, Diagnostics } fails { Material.Error }
 pub fn Scene3D.draw_mesh(scene: Scene3D, uploaded: GpuMesh, transform: Matrix, tint: Color) needs { Graphics }
-pub fn Scene3D.draw_model(scene: Scene3D, uploaded: GpuModel, transform: Matrix, tint: Color) needs { CameraMath, ColorMath, Graphics, Diagnostics } fails { Material.Error }
-pub fn Scene3D.draw_model_materials(scene: Scene3D, uploaded: GpuModel, transform: Matrix, overrides: [Material]) needs { CameraMath, ColorMath, Graphics, Diagnostics } fails { Material.Error }
-pub fn Scene3D.draw_model_wires(scene: Scene3D, uploaded: GpuModel, transform: Matrix, tint: Color) needs { CameraMath, ColorMath, Graphics, Diagnostics } fails { Material.Error }
+pub fn Scene3D.draw_model(scene: Scene3D, uploaded: GpuModel, transform: Matrix, tint: Color) needs { ColorMath, Graphics, Diagnostics } fails { Material.Error }
+pub fn Scene3D.draw_model_materials(scene: Scene3D, uploaded: GpuModel, transform: Matrix, overrides: [Material]) needs { ColorMath, Graphics, Diagnostics } fails { Material.Error }
+pub fn Scene3D.draw_model_wires(scene: Scene3D, uploaded: GpuModel, transform: Matrix, tint: Color) needs { ColorMath, Graphics, Diagnostics } fails { Material.Error }
 pub fn Scene3D.draw_plane(scene: Scene3D, center: Vector3, size: Vector2, color: Color) needs { Graphics }
 pub fn Scene3D.draw_point(scene: Scene3D, position: Vector3, color: Color) needs { Graphics }
 pub fn Scene3D.draw_ray(scene: Scene3D, ray: Ray, color: Color) needs { Graphics }
@@ -644,6 +699,7 @@ pub fn TextureDevice.take_model(device: TextureDevice, move model: Model) -> Gpu
 pub fn TextureDevice.upload(device: TextureDevice, image: Image) -> Texture from { device } needs { Graphics, Diagnostics } fails { Texture.Error }
 pub extern service Timing
 @derive(Copy) pub struct TouchPoint { pub id: i32, pub position: Vector2 }
+@derive(Copy) pub struct Transform { pub translation: Vector3, pub rotation: Quaternion, pub scale: Vector3 }
 @derive(Copy) pub struct Triangle { pub a: Vector2, pub b: Vector2, pub c: Vector2 }
 pub fn Triangle.contains(triangle: Triangle, point: Vector2) -> bool needs { Collision }
 @derive(Copy) pub struct Triangle3D { pub a: Vector3, pub b: Vector3, pub c: Vector3 }
@@ -662,13 +718,106 @@ pub fn Uniform.set_ints(uniform: Uniform, values: [i32]) needs { Graphics } fail
 pub fn Uniform.set_matrix(uniform: Uniform, matrix: Matrix) needs { Graphics } fails { Shader.Error }
 pub fn Uniform.set_uint(uniform: Uniform, value: u32) needs { Graphics } fails { Shader.Error }
 pub fn Uniform.set_uints(uniform: Uniform, values: [u32]) needs { Graphics } fails { Shader.Error }
-pub const VERSION: str = "1.0.0-rc.4"
+pub const VERSION: str = "1.0.0-rc.5"
 pub const VIOLET: Color = Color { r: 135, g: 60, b: 190 }
 @repr(C) @derive(Copy) pub struct Vector2 { pub x: f32, pub y: f32 }
+pub fn Vector2.add(a: Vector2, b: Vector2) -> Vector2
+pub fn Vector2.add_value(v: Vector2, value: f32) -> Vector2
+pub fn Vector2.almost_equal(a: Vector2, b: Vector2) -> bool
+pub fn Vector2.angle(a: Vector2, b: Vector2) -> f32
+pub fn Vector2.clamp(v: Vector2, low: Vector2, high: Vector2) -> Vector2
+pub fn Vector2.clamp_length(v: Vector2, low: f32, high: f32) -> Vector2
+pub fn Vector2.cross(a: Vector2, b: Vector2) -> f32
+pub fn Vector2.distance(a: Vector2, b: Vector2) -> f32
+pub fn Vector2.distance_squared(a: Vector2, b: Vector2) -> f32
+pub fn Vector2.divide(a: Vector2, b: Vector2) -> Vector2
+pub fn Vector2.dot(a: Vector2, b: Vector2) -> f32
 pub fn Vector2.is_in_polygon(point: Vector2, points: [Vector2]) -> bool needs { Collision } fails { std.Overflow }
+pub fn Vector2.length(v: Vector2) -> f32
+pub fn Vector2.length_squared(v: Vector2) -> f32
+pub fn Vector2.lerp(a: Vector2, b: Vector2, amount: f32) -> Vector2
+pub fn Vector2.line_angle(start: Vector2, end: Vector2) -> f32
+pub fn Vector2.max(a: Vector2, b: Vector2) -> Vector2
+pub fn Vector2.min(a: Vector2, b: Vector2) -> Vector2
+pub fn Vector2.move_towards(v: Vector2, target: Vector2, distance: f32) -> Vector2
+pub fn Vector2.multiply(a: Vector2, b: Vector2) -> Vector2
+pub fn Vector2.negated(v: Vector2) -> Vector2
+pub fn Vector2.normalized_or_zero(v: Vector2) -> Vector2
+pub fn Vector2.one() -> Vector2
+pub fn Vector2.reciprocal(v: Vector2) -> Vector2
+pub fn Vector2.reflect(v: Vector2, normal: Vector2) -> Vector2
+pub fn Vector2.refract(v: Vector2, normal: Vector2, ratio: f32) -> Vector2
+pub fn Vector2.rotated(v: Vector2, radians: f32) -> Vector2
+pub fn Vector2.scale(v: Vector2, factor: f32) -> Vector2
+pub fn Vector2.subtract(a: Vector2, b: Vector2) -> Vector2
+pub fn Vector2.subtract_value(v: Vector2, value: f32) -> Vector2
+pub fn Vector2.transformed(point: Vector2, matrix: Matrix) -> Vector2
+pub fn Vector2.zero() -> Vector2
 @repr(C) @derive(Copy) pub struct Vector3 { pub x: f32 = 0.0, pub y: f32 = 0.0, pub z: f32 = 0.0 }
-pub fn Vector3.normalized(v: Vector3) -> Option<Vector3> needs { CameraMath }
-pub fn Vector3.transformed(point: Vector3, matrix: Matrix) -> Vector3 needs { CameraMath }
+pub fn Vector3.add(a: Vector3, b: Vector3) -> Vector3
+pub fn Vector3.add_value(v: Vector3, value: f32) -> Vector3
+pub fn Vector3.almost_equal(a: Vector3, b: Vector3) -> bool
+pub fn Vector3.angle(a: Vector3, b: Vector3) -> f32
+pub fn Vector3.barycenter(point: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3
+pub fn Vector3.clamp(v: Vector3, low: Vector3, high: Vector3) -> Vector3
+pub fn Vector3.clamp_length(v: Vector3, low: f32, high: f32) -> Vector3
+pub fn Vector3.cross(a: Vector3, b: Vector3) -> Vector3
+pub fn Vector3.cubic_hermite(a: Vector3, outgoing: Vector3, b: Vector3, incoming: Vector3, amount: f32) -> Vector3
+pub fn Vector3.distance(a: Vector3, b: Vector3) -> f32
+pub fn Vector3.distance_squared(a: Vector3, b: Vector3) -> f32
+pub fn Vector3.divide(a: Vector3, b: Vector3) -> Vector3
+pub fn Vector3.dot(a: Vector3, b: Vector3) -> f32
+pub fn Vector3.length(v: Vector3) -> f32
+pub fn Vector3.length_squared(v: Vector3) -> f32
+pub fn Vector3.lerp(a: Vector3, b: Vector3, amount: f32) -> Vector3
+pub fn Vector3.max(a: Vector3, b: Vector3) -> Vector3
+pub fn Vector3.min(a: Vector3, b: Vector3) -> Vector3
+pub fn Vector3.move_towards(v: Vector3, target: Vector3, distance: f32) -> Vector3
+pub fn Vector3.multiply(a: Vector3, b: Vector3) -> Vector3
+pub fn Vector3.negated(v: Vector3) -> Vector3
+pub fn Vector3.normalized(v: Vector3) -> Option<Vector3>
+pub fn Vector3.normalized_or_zero(v: Vector3) -> Vector3
+pub fn Vector3.one() -> Vector3
+pub fn Vector3.orthonormalized(a: Vector3, b: Vector3) -> (Vector3, Vector3)
+pub fn Vector3.perpendicular(v: Vector3) -> Vector3
+pub fn Vector3.project(v: Vector3, direction: Vector3) -> Vector3
+pub fn Vector3.reciprocal(v: Vector3) -> Vector3
+pub fn Vector3.reflect(v: Vector3, normal: Vector3) -> Vector3
+pub fn Vector3.refract(v: Vector3, normal: Vector3, ratio: f32) -> Vector3
+pub fn Vector3.reject(v: Vector3, direction: Vector3) -> Vector3
+pub fn Vector3.rotated_by_axis_angle(v: Vector3, axis: Vector3, radians: f32) -> Vector3
+pub fn Vector3.rotated_by_quaternion(v: Vector3, q: Quaternion) -> Vector3
+pub fn Vector3.scale(v: Vector3, factor: f32) -> Vector3
+pub fn Vector3.subtract(a: Vector3, b: Vector3) -> Vector3
+pub fn Vector3.subtract_value(v: Vector3, value: f32) -> Vector3
+pub fn Vector3.to_floats(v: Vector3) -> [f32; 3]
+pub fn Vector3.transformed(point: Vector3, matrix: Matrix) -> Vector3
+pub fn Vector3.unproject(source: Vector3, projection: Matrix, view_matrix: Matrix) -> Vector3
+pub fn Vector3.zero() -> Vector3
+@repr(C) @derive(Copy) pub struct Vector4 { pub x: f32 = 0.0, pub y: f32 = 0.0, pub z: f32 = 0.0, pub w: f32 = 0.0 }
+pub fn Vector4.add(a: Vector4, b: Vector4) -> Vector4
+pub fn Vector4.add_value(v: Vector4, value: f32) -> Vector4
+pub fn Vector4.almost_equal(a: Vector4, b: Vector4) -> bool
+pub fn Vector4.distance(a: Vector4, b: Vector4) -> f32
+pub fn Vector4.distance_squared(a: Vector4, b: Vector4) -> f32
+pub fn Vector4.divide(a: Vector4, b: Vector4) -> Vector4
+pub fn Vector4.dot(a: Vector4, b: Vector4) -> f32
+pub fn Vector4.length(v: Vector4) -> f32
+pub fn Vector4.length_squared(v: Vector4) -> f32
+pub fn Vector4.lerp(a: Vector4, b: Vector4, amount: f32) -> Vector4
+pub fn Vector4.max(a: Vector4, b: Vector4) -> Vector4
+pub fn Vector4.min(a: Vector4, b: Vector4) -> Vector4
+pub fn Vector4.move_towards(v: Vector4, target: Vector4, distance: f32) -> Vector4
+pub fn Vector4.multiply(a: Vector4, b: Vector4) -> Vector4
+pub fn Vector4.negated(v: Vector4) -> Vector4
+pub fn Vector4.normalized_or_zero(v: Vector4) -> Vector4
+pub fn Vector4.one() -> Vector4
+pub fn Vector4.reciprocal(v: Vector4) -> Vector4
+pub fn Vector4.scale(v: Vector4, factor: f32) -> Vector4
+pub fn Vector4.subtract(a: Vector4, b: Vector4) -> Vector4
+pub fn Vector4.subtract_value(v: Vector4, value: f32) -> Vector4
+pub fn Vector4.transformed(v: Vector4, matrix: Matrix) -> Vector4
+pub fn Vector4.zero() -> Vector4
 pub const WHITE: Color = Color { r: 255, g: 255, b: 255 }
 pub linear struct Wave { priv raw: NativeWave }
 impl Eq for raylib.Wave.Format
@@ -820,3 +969,9 @@ pub extern service WindowHost
 pub service WorkingDirectory
 pub layer WorkingDirectory.Live: WorkingDirectory
 pub const YELLOW: Color = Color { r: 253, g: 249, b: 0 }
+pub fn clamp(value: f32, low: f32, high: f32) -> f32
+pub fn float_equals(a: f32, b: f32) -> bool
+pub fn lerp(start: f32, end: f32, amount: f32) -> f32
+pub fn normalize(value: f32, start: f32, end: f32) -> f32
+pub fn remap(value: f32, start: f32, end: f32, out_start: f32, out_end: f32) -> f32
+pub fn wrap(value: f32, low: f32, high: f32) -> f32

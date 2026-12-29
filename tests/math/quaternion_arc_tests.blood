@@ -1,0 +1,52 @@
+namespace raylib
+
+/// Compares components rather than accepting a different quaternion sign for the same rotation.
+priv fn same_components(a: Quaternion, b: Quaternion) -> bool {
+    a.x == b.x && a.y == b.y && a.z == b.z && a.w == b.w
+}
+
+test "quaternion arc snapshots both orientations for random access" {
+    let a = Quaternion.from_euler(Vector3 { x: 0.3, y: -0.7, z: 1.1 })
+    let b = Quaternion.from_euler(Vector3 { x: -1.2, y: 0.4, z: 0.2 })
+    let arc = QuaternionArc.between(a, b)
+    let first = arc.sample(0.75)
+    for t in [1.0f32, 0.125, 0.0, 0.5, 0.75] {
+        assert same_components(arc.sample(t), a.slerp(b, t))
+    }
+    assert same_components(arc.sample(0.75), first)
+}
+
+test "quaternion arc preserves shortest-path sign and angular speed" {
+    let q = QuaternionArc.between(Quaternion.identity(), Quaternion { y: -0.8, w: -0.6 }).sample(0.25)
+    let angle = 0.6f32.acos() * 0.25
+    assert float_equals(q.y, angle.sin()) && float_equals(q.w, angle.cos())
+}
+
+test "quaternion arc returns the original orientation for antipodal inputs" {
+    let start = Quaternion { x: 0.5, y: -0.5, z: 0.5, w: -0.5 }
+    let arc = QuaternionArc.between(start, start.scale(-1.0))
+    assert same_components(arc.sample(0.5), start)
+    assert same_components(arc.sample(std.f32.NAN), start)
+}
+
+test "quaternion arc selects nlerp only above the strict cosine cutoff" {
+    let a = Quaternion.identity()
+    for cosine in [0.95f32, 0.95000005] {
+        let b = Quaternion { z: (1.0 - cosine * cosine).sqrt(), w: cosine }
+        let arc = QuaternionArc.between(a, b.scale(-1.0))
+        let linear = a.nlerp(b, 0.25)
+        assert same_components(arc.sample(0.25), linear) == (cosine > 0.95)
+        assert same_components(arc.sample(0.25), a.slerp(b, 0.25))
+    }
+}
+
+test "quaternion arc extrapolates without clamping or changing later samples" {
+    let a = Quaternion.identity()
+    let b = Quaternion { z: 1.0 }
+    let arc = QuaternionArc.between(a, b)
+    for amount in [-1.25f32, 2.5, 10000.25] {
+        assert same_components(arc.sample(amount), a.slerp(b, amount))
+    }
+    assert arc.sample(std.f32.NAN).w.is_nan()
+    assert arc.sample(0.5).almost_equal(Quaternion { z: 0.70710678, w: 0.70710678 })
+}

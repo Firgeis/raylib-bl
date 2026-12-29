@@ -1,0 +1,222 @@
+namespace raylib
+
+/// Returns the origin.
+pub fn Vector3.zero() -> Vector3 { Vector3 {} }
+
+/// Returns one in every component.
+pub fn Vector3.one() -> Vector3 { Vector3 { x: 1.0, y: 1.0, z: 1.0 } }
+
+/// Adds corresponding components.
+pub fn Vector3.add(a: Vector3, b: Vector3) -> Vector3 {
+    Vector3 { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z }
+}
+
+/// Adds the same value to every component.
+pub fn Vector3.add_value(v: Vector3, value: f32) -> Vector3 {
+    Vector3 { x: v.x + value, y: v.y + value, z: v.z + value }
+}
+
+/// Subtracts corresponding components.
+pub fn Vector3.subtract(a: Vector3, b: Vector3) -> Vector3 {
+    Vector3 { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }
+}
+
+/// Subtracts the same value from every component.
+pub fn Vector3.subtract_value(v: Vector3, value: f32) -> Vector3 { v.add_value(-value) }
+
+/// Multiplies every component by a scalar.
+pub fn Vector3.scale(v: Vector3, factor: f32) -> Vector3 {
+    Vector3 { x: v.x * factor, y: v.y * factor, z: v.z * factor }
+}
+
+/// Multiplies corresponding components.
+pub fn Vector3.multiply(a: Vector3, b: Vector3) -> Vector3 {
+    Vector3 { x: a.x * b.x, y: a.y * b.y, z: a.z * b.z }
+}
+
+/// Returns the right-handed cross product.
+@inline(always)
+pub fn Vector3.cross(a: Vector3, b: Vector3) -> Vector3 {
+    Vector3 { x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x }
+}
+
+/// Crosses with the least aligned coordinate axis, preferring X then Y on ties.
+pub fn Vector3.perpendicular(v: Vector3) -> Vector3 {
+    let axis = Vector3 { x: 1.0 }
+    let smallest = v.x.abs()
+    if v.y.abs() < smallest {
+        smallest = v.y.abs()
+        axis = Vector3 { y: 1.0 }
+    }
+    if v.z.abs() < smallest { axis = Vector3 { z: 1.0 } }
+    v.cross(axis)
+}
+
+/// Returns the Euclidean length.
+pub fn Vector3.length(v: Vector3) -> f32 { v.length_squared().sqrt() }
+
+/// Returns the squared length without a square root.
+pub fn Vector3.length_squared(v: Vector3) -> f32 { v.dot(v) }
+
+/// Returns the dot product.
+pub fn Vector3.dot(a: Vector3, b: Vector3) -> f32 { a.x * b.x + a.y * b.y + a.z * b.z }
+
+/// Returns the distance between two points.
+pub fn Vector3.distance(a: Vector3, b: Vector3) -> f32 { b.subtract(a).length() }
+
+/// Returns the squared distance between two points.
+pub fn Vector3.distance_squared(a: Vector3, b: Vector3) -> f32 { b.subtract(a).length_squared() }
+
+/// Returns the unsigned angle between directions in radians.
+pub fn Vector3.angle(a: Vector3, b: Vector3) -> f32 { std.f32.atan2(a.cross(b).length(), a.dot(b)) }
+
+/// Reverses direction.
+pub fn Vector3.negated(v: Vector3) -> Vector3 { Vector3 { x: -v.x, y: -v.y, z: -v.z } }
+
+/// Divides corresponding components, using floating-point division even for zero divisors.
+pub fn Vector3.divide(a: Vector3, b: Vector3) -> Vector3 {
+    Vector3 { x: a.x / b.x, y: a.y / b.y, z: a.z / b.z }
+}
+
+/// Returns the unit direction, leaving the input unchanged if its length rounds to zero.
+/// Use `normalized` instead to reject unusable directions.
+@inline(always)
+pub fn Vector3.normalized_or_zero(v: Vector3) -> Vector3 {
+    let length = v.length()
+    if length == 0.0 { v } else { v.scale(1.0 / length) }
+}
+
+/// Projects onto a nonzero direction, which need not be a unit vector.
+pub fn Vector3.project(v: Vector3, direction: Vector3) -> Vector3 {
+    direction.scale(v.dot(direction) / direction.length_squared())
+}
+
+/// Returns the component perpendicular to a nonzero direction.
+pub fn Vector3.reject(v: Vector3, direction: Vector3) -> Vector3 { v.subtract(v.project(direction)) }
+
+/// Returns orthogonal unit directions preserving the first heading and the pair's plane.
+/// Parallel inputs can leave the second direction zero.
+pub fn Vector3.orthonormalized(a: Vector3, b: Vector3) -> (Vector3, Vector3) {
+    let first = a.normalized_or_zero()
+    let normal = first.cross(b).normalized_or_zero()
+    (first, normal.cross(first))
+}
+
+/// Applies an affine matrix to a point, including translation but no perspective divide.
+pub fn Vector3.transformed(point: Vector3, matrix: Matrix) -> Vector3 {
+    let v = Vector4 { x: point.x, y: point.y, z: point.z, w: 1.0 }
+    Vector3 { x: row_dot(matrix.rows[0], v), y: row_dot(matrix.rows[1], v), z: row_dot(matrix.rows[2], v) }
+}
+
+/// Rotates by a unit quaternion. A non-unit quaternion also scales by its squared norm.
+pub fn Vector3.rotated_by_quaternion(v: Vector3, q: Quaternion) -> Vector3 {
+    let xx = q.x * q.x
+    let yy = q.y * q.y
+    let zz = q.z * q.z
+    let ww = q.w * q.w
+    Vector3 {
+        x: v.x * (xx + ww - yy - zz) + v.y * (2.0 * q.x * q.y - 2.0 * q.w * q.z) + v.z * (2.0 * q.x * q.z + 2.0 * q.w * q.y)
+        y: v.x * (2.0 * q.w * q.z + 2.0 * q.x * q.y) + v.y * (ww - xx + yy - zz) + v.z * (-2.0 * q.w * q.x + 2.0 * q.y * q.z)
+        z: v.x * (-2.0 * q.w * q.y + 2.0 * q.x * q.z) + v.y * (2.0 * q.w * q.x + 2.0 * q.y * q.z) + v.z * (ww - xx - yy + zz)
+    }
+}
+
+/// Rotates about an axis in radians by the right-hand rule. A zero axis leaves v unchanged.
+pub fn Vector3.rotated_by_axis_angle(v: Vector3, axis: Vector3, radians: f32) -> Vector3 {
+    let half = radians * 0.5
+    let w = axis.normalized_or_zero().scale(half.sin())
+    let cross = w.cross(v)
+    v.add(cross.scale(2.0 * half.cos())).add(w.cross(cross).scale(2.0))
+}
+
+/// Steps toward the target without overshooting. A negative distance moves away.
+pub fn Vector3.move_towards(v: Vector3, target: Vector3, distance: f32) -> Vector3 {
+    let delta = target.subtract(v)
+    let square = delta.length_squared()
+    if square == 0.0 || (distance >= 0.0 && square <= distance * distance) { return target }
+    let length = square.sqrt()
+    Vector3 { x: v.x + delta.x / length * distance, y: v.y + delta.y / length * distance,
+              z: v.z + delta.z / length * distance }
+}
+
+/// Interpolates each component without clamping the amount.
+pub fn Vector3.lerp(a: Vector3, b: Vector3, amount: f32) -> Vector3 { a.add(b.subtract(a).scale(amount)) }
+
+/// Interpolates endpoints and their outgoing and incoming tangents on a cubic Hermite segment.
+pub fn Vector3.cubic_hermite(a: Vector3, outgoing: Vector3, b: Vector3, incoming: Vector3, amount: f32) -> Vector3 {
+    let h = hermite_weights(amount)
+    a.scale(h[0]).add(outgoing.scale(h[1])).add(b.scale(h[2])).add(incoming.scale(h[3]))
+}
+
+/// Reflects an incident vector across a surface with the given unit normal.
+pub fn Vector3.reflect(v: Vector3, normal: Vector3) -> Vector3 {
+    v.subtract(normal.scale(2.0).scale(v.dot(normal)))
+}
+
+/// Takes the lesser value along each axis.
+pub fn Vector3.min(a: Vector3, b: Vector3) -> Vector3 {
+    Vector3 { x: std.f32.min(a.x, b.x), y: std.f32.min(a.y, b.y), z: std.f32.min(a.z, b.z) }
+}
+
+/// Takes the greater value along each axis.
+pub fn Vector3.max(a: Vector3, b: Vector3) -> Vector3 {
+    Vector3 { x: std.f32.max(a.x, b.x), y: std.f32.max(a.y, b.y), z: std.f32.max(a.z, b.z) }
+}
+
+/// Returns weights for a, b and c in XYZ order. Supply a nondegenerate triangle and a point on its plane.
+pub fn Vector3.barycenter(point: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3 {
+    let ab = b.subtract(a)
+    let ac = c.subtract(a)
+    let ap = point.subtract(a)
+    let bb = ab.dot(ab)
+    let bc = ab.dot(ac)
+    let cc = ac.dot(ac)
+    let pb = ap.dot(ab)
+    let pc = ap.dot(ac)
+    let denominator = bb * cc - bc * bc
+    let y = (cc * pb - bc * pc) / denominator
+    let z = (bb * pc - bc * pb) / denominator
+    Vector3 { x: 1.0 - (z + y), y, z }
+}
+
+/// Maps normalized device coordinates (not pixels) back to world space. Requires an
+/// invertible view-projection matrix and a nonzero homogeneous W after transformation.
+pub fn Vector3.unproject(source: Vector3, projection: Matrix, view_matrix: Matrix) -> Vector3 {
+    // Raymath 6.2 fills both temporaries in column order. Inverting without the transposes
+    // changes cofactor rounding enough to move points near the far plane.
+    let inverse = view_matrix.then(projection).transposed().inverse().transposed()
+    let p = Vector4 { x: source.x, y: source.y, z: source.z, w: 1.0 }.transformed(inverse)
+    Vector3 { x: p.x / p.w, y: p.y / p.w, z: p.z / p.w }
+}
+
+/// Copies the coordinates into a fixed-size array in XYZ order.
+pub fn Vector3.to_floats(v: Vector3) -> [f32; 3] { [v.x, v.y, v.z] }
+
+/// Returns the reciprocal of each component.
+pub fn Vector3.reciprocal(v: Vector3) -> Vector3 { Vector3.one().divide(v) }
+
+/// Clamps each component independently.
+pub fn Vector3.clamp(v: Vector3, low: Vector3, high: Vector3) -> Vector3 { v.max(low).min(high) }
+
+/// Clamps the magnitude without changing direction. Zero stays zero.
+pub fn Vector3.clamp_length(v: Vector3, low: f32, high: f32) -> Vector3 {
+    let length = v.length()
+    if length > 0.0 {
+        if length < low { return v.scale(low / length) }
+        if length > high { return v.scale(high / length) }
+    }
+    v
+}
+
+/// Compares each component using raymath's tolerance.
+pub fn Vector3.almost_equal(a: Vector3, b: Vector3) -> bool {
+    float_equals(a.x, b.x) && float_equals(a.y, b.y) && float_equals(a.z, b.z)
+}
+
+/// Refracts a unit incident direction across a unit normal. Use the incident/transmitted
+/// index ratio. Total internal reflection returns zero.
+pub fn Vector3.refract(v: Vector3, normal: Vector3, ratio: f32) -> Vector3 {
+    let dot = v.dot(normal)
+    let d = 1.0 - ratio * ratio * (1.0 - dot * dot)
+    if d >= 0.0 { v.scale(ratio).subtract(normal.scale(ratio * dot + d.sqrt())) } else { Vector3.zero() }
+}

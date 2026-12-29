@@ -1,0 +1,257 @@
+namespace raylib
+
+/// Expands the determinant along the first row using minors of the last two rows.
+pub fn Matrix.determinant(matrix: Matrix) -> f32 {
+    let a = matrix.rows[0]
+    let b = matrix.rows[1]
+    let c = matrix.rows[2]
+    let d = matrix.rows[3]
+    let m01 = c[0] * d[1] - d[0] * c[1]
+    let m02 = c[0] * d[2] - d[0] * c[2]
+    let m03 = c[0] * d[3] - d[0] * c[3]
+    let m12 = c[1] * d[2] - d[1] * c[2]
+    let m13 = c[1] * d[3] - d[1] * c[3]
+    let m23 = c[2] * d[3] - d[2] * c[3]
+    a[0] * (b[1] * m23 - b[2] * m13 + b[3] * m12) -
+    a[1] * (b[0] * m23 - b[2] * m03 + b[3] * m02) +
+    a[2] * (b[0] * m13 - b[1] * m03 + b[3] * m01) -
+    a[3] * (b[0] * m12 - b[1] * m02 + b[2] * m01)
+}
+
+/// Sums the four diagonal entries.
+pub fn Matrix.trace(matrix: Matrix) -> f32 {
+    matrix.rows[0][0] + matrix.rows[1][1] + matrix.rows[2][2] + matrix.rows[3][3]
+}
+
+/// Returns a matrix with rows and columns exchanged.
+@inline(always)
+pub fn Matrix.transposed(matrix: Matrix) -> Matrix {
+    let result = Matrix { rows: [[0.0f32; 4]; 4] }
+    for i in 0u64..4 {
+        for j in 0u64..4 { result.rows[i][j] = matrix.rows[j][i] }
+    }
+    result
+}
+
+/// Inverts a general 4×4 matrix. As in raymath, singular matrices produce non-finite entries.
+@inline(always)
+pub fn Matrix.inverse(matrix: Matrix) -> Matrix {
+    let columns = matrix.transposed().rows
+    let a = columns[0]
+    let b = columns[1]
+    let c = columns[2]
+    let d = columns[3]
+    let ab01 = a[0] * b[1] - a[1] * b[0]
+    let ab02 = a[0] * b[2] - a[2] * b[0]
+    let ab03 = a[0] * b[3] - a[3] * b[0]
+    let ab12 = a[1] * b[2] - a[2] * b[1]
+    let ab13 = a[1] * b[3] - a[3] * b[1]
+    let ab23 = a[2] * b[3] - a[3] * b[2]
+    let cd01 = c[0] * d[1] - c[1] * d[0]
+    let cd02 = c[0] * d[2] - c[2] * d[0]
+    let cd03 = c[0] * d[3] - c[3] * d[0]
+    let cd12 = c[1] * d[2] - c[2] * d[1]
+    let cd13 = c[1] * d[3] - c[3] * d[1]
+    let cd23 = c[2] * d[3] - c[3] * d[2]
+    let det = ab01 * cd23 - ab02 * cd13 + ab03 * cd12 + ab12 * cd03 - ab13 * cd02 + ab23 * cd01
+    Matrix { rows: [
+        [ b[1] * cd23 - b[2] * cd13 + b[3] * cd12, -b[0] * cd23 + b[2] * cd03 - b[3] * cd02,
+          b[0] * cd13 - b[1] * cd03 + b[3] * cd01, -b[0] * cd12 + b[1] * cd02 - b[2] * cd01],
+        [-a[1] * cd23 + a[2] * cd13 - a[3] * cd12,  a[0] * cd23 - a[2] * cd03 + a[3] * cd02,
+         -a[0] * cd13 + a[1] * cd03 - a[3] * cd01,  a[0] * cd12 - a[1] * cd02 + a[2] * cd01],
+        [ d[1] * ab23 - d[2] * ab13 + d[3] * ab12, -d[0] * ab23 + d[2] * ab03 - d[3] * ab02,
+          d[0] * ab13 - d[1] * ab03 + d[3] * ab01, -d[0] * ab12 + d[1] * ab02 - d[2] * ab01],
+        [-c[1] * ab23 + c[2] * ab13 - c[3] * ab12,  c[0] * ab23 - c[2] * ab03 + c[3] * ab02,
+         -c[0] * ab13 + c[1] * ab03 - c[3] * ab01,  c[0] * ab12 - c[1] * ab02 + c[2] * ab01]
+    ] }.multiply_value(1.0 / det)
+}
+
+/// Creates a matrix that leaves every point unchanged.
+pub fn Matrix.identity() -> Matrix {
+    Matrix { rows: [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0],
+                    [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]] }
+}
+
+/// Adds corresponding entries.
+pub fn Matrix.add(a: Matrix, b: Matrix) -> Matrix {
+    let result = a
+    for i in 0u64..4 {
+        for j in 0u64..4 { result.rows[i][j] += b.rows[i][j] }
+    }
+    result
+}
+
+/// Subtracts corresponding entries.
+pub fn Matrix.subtract(a: Matrix, b: Matrix) -> Matrix {
+    let result = a
+    for i in 0u64..4 {
+        for j in 0u64..4 { result.rows[i][j] -= b.rows[i][j] }
+    }
+    result
+}
+
+/// Composes matrices in application order: a.then(b) applies a first and b second.
+/// For column vectors the resulting matrix is b × a, as in raymath's MatrixMultiply(a, b).
+@inline(always)
+pub fn Matrix.then(first: Matrix, second: Matrix) -> Matrix {
+    let result = Matrix { rows: [[0.0f32; 4]; 4] }
+    for i in 0u64..4 {
+        let row = second.rows[i]
+        for j in 0u64..4 {
+            result.rows[i][j] = first.rows[0][j] * row[0] + first.rows[1][j] * row[1] +
+                                first.rows[2][j] * row[2] + first.rows[3][j] * row[3]
+        }
+    }
+    result
+}
+
+/// Multiplies all sixteen entries by a scalar, including the homogeneous row.
+@inline(always)
+pub fn Matrix.multiply_value(matrix: Matrix, value: f32) -> Matrix {
+    let result = matrix
+    for row in mut result.rows {
+        for cell in mut row { cell *= value }
+    }
+    result
+}
+
+/// Creates a translation by the given world-space offset.
+pub fn Matrix.translation(offset: Vector3) -> Matrix {
+    let result = Matrix.identity()
+    result.rows[0][3] = offset.x
+    result.rows[1][3] = offset.y
+    result.rows[2][3] = offset.z
+    result
+}
+
+/// Rotates around a nonzero axis in radians. Raymath scales XYZ by cosine for a zero axis.
+/// Use `Matrix.rotation` for a checked rotation in degrees.
+pub fn Matrix.rotation_axis_angle(axis: Vector3, radians: f32) -> Matrix {
+    let square = axis.length_squared()
+    let unit = if square == 0.0 || square == 1.0 { axis } else { axis.scale(1.0 / square.sqrt()) }
+    let Vector3 { x, y, z } = unit
+    let s = radians.sin()
+    let c = radians.cos()
+    let t = 1.0 - c
+    Matrix { rows: [
+        [x * x * t + c,     x * y * t - z * s, x * z * t + y * s, 0.0],
+        [y * x * t + z * s, y * y * t + c,     y * z * t - x * s, 0.0],
+        [z * x * t - y * s, z * y * t + x * s, z * z * t + c,     0.0],
+        [0.0, 0.0, 0.0, 1.0]
+    ] }
+}
+
+/// Rotates about positive X in radians.
+pub fn Matrix.rotation_x(radians: f32) -> Matrix {
+    let c = radians.cos()
+    let s = radians.sin()
+    Matrix { rows: [[1.0, 0.0, 0.0, 0.0], [0.0, c, -s, 0.0], [0.0, s, c, 0.0], [0.0, 0.0, 0.0, 1.0]] }
+}
+
+/// Rotates about positive Y in radians.
+pub fn Matrix.rotation_y(radians: f32) -> Matrix {
+    let c = radians.cos()
+    let s = radians.sin()
+    Matrix { rows: [[c, 0.0, s, 0.0], [0.0, 1.0, 0.0, 0.0], [-s, 0.0, c, 0.0], [0.0, 0.0, 0.0, 1.0]] }
+}
+
+/// Rotates about positive Z in radians.
+pub fn Matrix.rotation_z(radians: f32) -> Matrix {
+    let c = radians.cos()
+    let s = radians.sin()
+    Matrix { rows: [[c, -s, 0.0, 0.0], [s, c, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]] }
+}
+
+/// Builds Rx × Ry × Rz from radians, applying Z to the point first.
+pub fn Matrix.rotation_xyz(radians: Vector3) -> Matrix {
+    let cx = radians.x.cos()
+    let sx = radians.x.sin()
+    let cy = radians.y.cos()
+    let sy = radians.y.sin()
+    let cz = radians.z.cos()
+    let sz = radians.z.sin()
+    Matrix { rows: [
+        [cz * cy, -sz * cy, sy, 0.0],
+        [cz * sy * sx + sz * cx, cz * cx - sz * sy * sx, -cy * sx, 0.0],
+        [sz * sx - cz * sy * cx, sz * sy * cx + cz * sx, cy * cx, 0.0],
+        [0.0, 0.0, 0.0, 1.0]
+    ] }
+}
+
+/// Builds Rz × Ry × Rx from radians, applying X to the point first.
+pub fn Matrix.rotation_zyx(radians: Vector3) -> Matrix {
+    let cx = radians.x.cos()
+    let sx = radians.x.sin()
+    let cy = radians.y.cos()
+    let sy = radians.y.sin()
+    let cz = radians.z.cos()
+    let sz = radians.z.sin()
+    Matrix { rows: [
+        [cz * cy, cz * sy * sx - cx * sz, sz * sx + cz * cx * sy, 0.0],
+        [cy * sz, cz * cx + sz * sy * sx, cx * sz * sy - cz * sx, 0.0],
+        [-sy, cy * sx, cy * cx, 0.0],
+        [0.0, 0.0, 0.0, 1.0]
+    ] }
+}
+
+/// Scales each axis independently about the origin.
+pub fn Matrix.scaling(factors: Vector3) -> Matrix {
+    Matrix { rows: [[factors.x, 0.0, 0.0, 0.0], [0.0, factors.y, 0.0, 0.0],
+                    [0.0, 0.0, factors.z, 0.0], [0.0, 0.0, 0.0, 1.0]] }
+}
+
+/// Builds an off-center perspective projection from the extents at the near plane.
+/// Use nonzero spans and positive near and far distances with near < far.
+pub fn Matrix.frustum(left: f64, right: f64, bottom: f64, top: f64, near: f64, far: f64) -> Matrix {
+    let width = (right - left).to_f32()
+    let height = (top - bottom).to_f32()
+    let depth = (far - near).to_f32()
+    let n = near.to_f32()
+    let f = far.to_f32()
+    Matrix { rows: [
+        [n * 2.0 / width, 0.0, (right.to_f32() + left.to_f32()) / width, 0.0],
+        [0.0, n * 2.0 / height, (top.to_f32() + bottom.to_f32()) / height, 0.0],
+        [0.0, 0.0, -(f + n) / depth, -(f * n * 2.0) / depth],
+        [0.0, 0.0, -1.0, 0.0]
+    ] }
+}
+
+/// Builds a symmetric perspective projection from vertical radians and width/height.
+/// Use a field of view between zero and π and 0 < near < far.
+pub fn Matrix.perspective(fovy: f64, aspect: f64, near: f64, far: f64) -> Matrix {
+    let top = near * (fovy * 0.5).tan()
+    let right = top * aspect
+    Matrix.frustum(-right, right, -top, top, near, far)
+}
+
+/// Maps a view volume with nonzero spans to the OpenGL clip cube. The camera faces negative Z.
+pub fn Matrix.orthographic(left: f64, right: f64, bottom: f64, top: f64, near: f64, far: f64) -> Matrix {
+    let width = (right - left).to_f32()
+    let height = (top - bottom).to_f32()
+    let depth = (far - near).to_f32()
+    Matrix { rows: [
+        [2.0 / width, 0.0, 0.0, -(left.to_f32() + right.to_f32()) / width],
+        [0.0, 2.0 / height, 0.0, -(top.to_f32() + bottom.to_f32()) / height],
+        [0.0, 0.0, -2.0 / depth, -(far.to_f32() + near.to_f32()) / depth],
+        [0.0, 0.0, 0.0, 1.0]
+    ] }
+}
+
+/// Creates a right-handed view looking down negative Z. Coincident eye and target or a
+/// parallel up direction yield a degenerate basis rather than a camera validation error.
+pub fn Matrix.look_at(eye: Vector3, target: Vector3, up: Vector3) -> Matrix {
+    let z = eye.subtract(target).normalized_or_zero()
+    let x = up.cross(z).normalized_or_zero()
+    let y = z.cross(x)
+    Matrix { rows: [[x.x, x.y, x.z, -x.dot(eye)], [y.x, y.y, y.z, -y.dot(eye)],
+                    [z.x, z.y, z.z, -z.dot(eye)], [0.0, 0.0, 0.0, 1.0]] }
+}
+
+/// Copies columns in OpenGL order (m0 through m15), not the memory order of `rows`.
+pub fn Matrix.to_floats(matrix: Matrix) -> [f32; 16] {
+    let values = [0.0f32; 16]
+    for i in 0u64..4 {
+        for j in 0u64..4 { values[i * 4 + j] = matrix.rows[j][i] }
+    }
+    values
+}
