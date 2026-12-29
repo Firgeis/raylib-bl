@@ -6,7 +6,7 @@ Prefer a direct upstream call. Validate or compose public operations before writ
 
 ### Selection and review
 
-- `all` is common. `memory` adds software-only fixes. Window builds add `glfw` and their protocol directory (`x11` or `wayland`); combined builds include both, plus `desktop` for dual-protocol fixes. `FIXES_*` in the Makefile lists the files explicitly. The `.series` stamp records the pin and ordered names and full hashes. Changing, adding or removing a selected patch regenerates the copy from scratch. Never edit a generated tree.
+- `all` is common. `memory` adds software-only fixes. Window builds add `glfw` and their protocol directory (`x11`, `wayland` or `win32`); combined Linux builds include X11 and Wayland, plus `desktop` for dual-protocol fixes. `FIXES_*` in the Makefile lists the files explicitly. The `.series` stamp records the pin and ordered names and full hashes. Changing, adding or removing a selected patch regenerates the copy from scratch. Never edit a generated tree.
 - Run `make check-patches` (Blood, Git and tar; set `RAYLIB_REPO` if needed). It checks the pin, selection, ordering, fingerprints, helper inventory and hunk coverage. It checks each patch alone on a fresh archive and compares the touched files after forward and reverse application for each backend. This checks **application independence**, not whether it is safe to remove a patch without its callers. It does not use `.native` or run the retirement tests.
 - Hunk keys are unique source basenames and comma-separated **pristine** starts from `@@ -…`. `fix` is a defect in the pinned code; `contract` is a wrapper requirement. `patch` corrects internal behavior, `hook` connects an internal path to wrapper policy or state. An ID such as RL-43 is a local reference, not a claim of an upstream ticket. Some defects are identified by inspection; retirement checks are acceptance criteria, not test results.
 - On upgrade, compare the exact pin, flags, callees and bundled dependencies. Remove the workaround **and its hook or call site** in a disposable build. Run the named checks on the affected backends against the old wrapper and candidate. Keep the regression tests. Update the Makefile and this inventory only after review, including the first 12 hex digits of `sha256sum` for each changed patch. Use private displays, a virtual controller and silent audio. Isolate failure injection, bounds checking and timeout probes in separate processes.
@@ -393,6 +393,12 @@ The tables below cover every selected hunk. Each patch is authored against prist
 | Source:starts | Scope | Class | Route | Change | Retirement check |
 |---|---|---|---|---|---|
 | rcore_desktop_glfw.c:1041,1970 | Wayland | fix | patch | Keep fullscreen DPI scaling on Wayland, including dual builds. Exclude zero window dimensions during callbacks. | Compare logical size, framebuffer and pointer coordinates when switching fullscreen outputs at scale 2. |
+
+## [win32/drop-transfer.patch](patches/win32/drop-transfer.patch) `cef981f27ca7`
+
+| Source:starts | Scope | Class | Route | Change | Retirement check |
+|---|---|---|---|---|---|
+| win32_window.c:1234 | Win32 | contract | hook | Give `rlb_win32_drop` the borrowed `HDROP` before GLFW substitutes U+FFFD for unpaired surrogates and raylib truncates paths. GLFW still updates the cursor and calls `DragFinish`. | Send `WM_DROPFILES` on an isolated desktop. Reject a whole batch with either unpaired surrogate once. Preserve literal U+FFFD, valid pairs and long paths; check count and byte limits, cursor position and handle release. |
 
 ## [x11/clipboard-close.patch](patches/x11/clipboard-close.patch) `c1132eadf6d2`
 

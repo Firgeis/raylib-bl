@@ -56,7 +56,7 @@ priv fn coordinates(text: str, mut audit: Audit) -> Set<str> fails { Rejected } 
 priv fn label(scope: str) -> str fails { Rejected } {
     match scope {
         "all" => "all", "memory" => "memory", "glfw" => "GLFW", "x11" => "X11",
-        "wayland" => "Wayland", "desktop" => "dual",
+        "wayland" => "Wayland", "win32" => "Win32", "desktop" => "dual",
         _ => fail Rejected { message: "Unexpected patch scope: $scope" },
     }
 }
@@ -116,7 +116,7 @@ priv fn apply_series(archive: str, paths: Vec<str>, reverse: bool, audit: Audit)
 priv fn selected(backend: str, scope: str) -> bool {
     if scope == "all" || backend == scope { return true }
     if backend == "memory" || scope == "memory" { return false }
-    backend == "desktop" || scope == "glfw"
+    scope == "glfw" || (backend == "desktop" && (scope == "x11" || scope == "wayland"))
 }
 
 /// Validates the manifest, independent applicability, backend selection and order invariance.

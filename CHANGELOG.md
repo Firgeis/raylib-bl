@@ -4,6 +4,7 @@
 
 - Added experimental [Windows support](README.md#windows-experimental) for `x86_64-pc-windows-msvc`, with `win32` and `memory` backends.
 - Added `Window.Backend.Win32`. An exhaustive `match` on `Window.Backend` needs a new arm.
+- Windows file drops now fail with `Window.DropError.Transfer` instead of silently replacing unpaired UTF-16 surrogates with U+FFFD.
 
 ## 1.0.0-rc.3 — release candidate
 
