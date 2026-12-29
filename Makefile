@@ -36,7 +36,7 @@ AR := llvm-ar
 endif
 BENCH_CC ?= $(CC)
 NM ?= llvm-nm
-UNSUPPORTED := $(filter check-api update-api stress bench test-consumers release-preview,$(MAKECMDGOALS))
+UNSUPPORTED := $(filter check-api update-api stress bench release-preview,$(MAKECMDGOALS))
 ifneq ($(UNSUPPORTED),)
 $(error Not supported on Windows: $(UNSUPPORTED). Run it on Linux)
 endif

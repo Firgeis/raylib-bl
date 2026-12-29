@@ -25,7 +25,7 @@ runs:
         msystem: UCRT64
         path-type: inherit
         cache: false
-        install: git make unzip
+        install: git make tar unzip
 
     - name: Install pinned Blood for ${{ runner.os }} x86-64
       shell: ${{ runner.os == 'Windows' && 'msys2 {0}' || 'sh' }}

@@ -2,13 +2,21 @@ namespace tools
 
 priv struct Candidate { source: str, revision: str, upstream: str, tag: Option<str> = .None }
 
+/// Put the consumer archive first without hiding the Windows SDK and MSVC libraries.
+priv fn link_environment(root: str) -> str needs { std.sys.Env } {
+    if !std.os.windows() { return "LIBRARY_PATH=$root/.native" }
+    let dirs = std.sys.Env.var("LIB") ?? ""
+    if dirs.is_empty() { return "LIB=$root/.native" }
+    "LIB=$root/.native;$dirs"
+}
+
 /// Runs both profiles in the consumer's own workspace. Only Git dependencies need a link path.
-priv fn render_consumer(root: str, kind: str, digest: str) needs { std.sys.Process, std.sys.Stdio }
+priv fn render_consumer(root: str, kind: str, digest: str) needs { std.sys.Env, std.sys.Process, std.sys.Stdio }
     fails { std.sys.IoError, Rejected } {
     for profile in ["development", "release"] {
         let args: Vec<str> = ["blood", "run", "game.main"]
         if profile == "release" { args.push("--release") }
-        let cmd = tool_command(args, if kind == "Git" { "$root/.native" } else { "" })
+        let cmd = tool_command(args, if kind == "Git" { link_environment(root) } else { "" })
         cmd.stdout = .Capture
         cmd.cwd = root.clone()
         let result = std.sys.run_bytes(cmd, 1024 * 1024)?
@@ -22,7 +30,7 @@ priv fn render_consumer(root: str, kind: str, digest: str) needs { std.sys.Proce
 
 /// Builds from the fetched Makefile outside the package cache, then checks the entire cache and lock.
 priv fn check_git_consumer(root: str, candidate: Candidate, digest: str)
-    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.json.Bad, Rejected } {
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.json.Bad, Rejected } {
     let selector = if candidate.tag.is_some() { "--tag" } else { "--rev" }
     let reference = candidate.tag ?? candidate.revision
     let _ = run_at(root, ["blood", "pkg", "add", candidate.source.clone(), "--name", "raylib", selector,
@@ -35,6 +43,7 @@ priv fn check_git_consumer(root: str, candidate: Candidate, digest: str)
     let info = run_at(root, ["blood", "--no-color", "pkg", "info", "raylib"])?
     let dep = package_info.field("cache_path")?.as_str()?
     require(!dep.is_empty() && info.lines().contains("  cached: $dep"), "Missing locked package path: $dep")?
+    let dep = msys_path(dep)?
     let lock = std.sys.Fs.read("$root/package.lock")?
     let _ = run_at(root, ["cp", "-R", dep.clone(), "../cache-before"])?
     let _ = run_at(root, ["make", "-s", "-j2", "-B", "-f", "$dep/Makefile",
@@ -79,11 +88,12 @@ priv fn verify_consumers(archive: str, prefix: str, candidate: Candidate)
 priv fn check_consumers(repository: str) needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio }
     fails { std.sys.IoError, std.Malformed, std.json.Bad, Rejected } {
     let source = std.sys.Fs.resolve(".")?
-    let upstream = std.sys.Fs.resolve(repository)?
+    let upstream = msys_path(std.sys.Fs.resolve(repository)?)?
     let revision = run(["git", "rev-parse", "--verify", "HEAD"])?.trim()
     let temp = std.r#test.TempDir.with_prefix("raylib-archive")?
     defer std.r#test.TempDir.close(move temp)?
     let archive = temp.join("source.tar")?
-    let _ = run(["git", "archive", "--prefix=raylib-bl/", "--output=$archive", revision.clone()])?
-    verify_consumers(archive, "raylib-bl", Candidate { source: "file://$source", revision, upstream })?
+    let _ = run(["git", "archive", "--prefix=raylib-bl/", "--output=${msys_path(archive)?}", revision.clone()])?
+    let url = if std.os.windows() { "file:///${source.replace("\\", "/")}" } else { "file://$source" }
+    verify_consumers(archive, "raylib-bl", Candidate { source: url, revision, upstream })?
 }
