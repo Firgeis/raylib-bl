@@ -5,7 +5,7 @@ Run `blood check` and `blood test` after edits (both auto-sync disk).
 ## Versioning
 
 - Version the wrapper independently according to the compatibility policy in `README.md`. Keep `raylib.VERSION` in sync with `package.blood`.
-- Target one stable raylib release at a time. When upgrading, compare the pinned source against the new release, including transitive calls, backends and build flags. Re-audit affected types, effects, failures and ownership before updating bindings and unit tests.
+- Target one stable raylib release at a time. When upgrading, compare the pinned source against the new release, including transitive calls, backends and build flags. Re-audit affected types, effects, failures and ownership before updating the wrapper and its unit tests.
 - Update the Makefile commit, native version assertion, `raylib.UPSTREAM_VERSION` and compatibility documentation together. Leave the local upstream checkout untouched.
 - Run `make check-api BACKEND=...` for release reviews (requires `nm`). Check the diff against `api/raylib.txt`, including public fields, defaults, enum variants, borrows, effects and failures. Only after reviewing compatibility, refresh intentional changes with `make update-api BACKEND=...`. Keep this check separate from unit tests.
 - Run `make test-consumers` against a committed checkout to rehearse the memory backend from a source archive and a locked local Git dependency. It tests `HEAD`, not the working tree. Review the rendered postcard before any intentional change to `.github/framebuffer.sha256`; never regenerate it in CI.

@@ -10,7 +10,9 @@
 
 </div>
 
-raylib-bl is a set of "handwritten" bindings for raylib 6.2 for the blood language. See the [release notes](CHANGELOG.md) for changes and known limits.
+raylib-bl is a Blood wrapper for raylib 6.2. It uses Blood’s ownership rules to catch mistakes at compile time, such as closing a window while a frame still borrows it.
+
+See the [release notes](CHANGELOG.md) for changes and known limits.
 
 ## Get started
 
@@ -76,7 +78,7 @@ Differences from Linux:
 
 The Blood package is called `raylib`. Run `blood --version` in your application to check that it uses 0.0.25. To pin it there, run `blood toolchain use 0.0.25` from your application root. The native archive is built from source, not shipped in Git. Use the same revision for the Blood package and the C code.
 
-**In a workspace**, put a checkout of these bindings next to your program. For example, if the two directories are `game` and `raylib-bl`, use `Workspace { members: ["game", "raylib-bl"] }` in `workspace.blood`. Add `Dep { name: "raylib", allow_ffi: true }` to `game/package.blood`. From the workspace root:
+**In a workspace**, clone `raylib-bl` next to your program. For example, if the two directories are `game` and `raylib-bl`, use `Workspace { members: ["game", "raylib-bl"] }` in `workspace.blood`. Add `Dep { name: "raylib", allow_ffi: true }` to `game/package.blood`. From the workspace root:
 
 ```sh
 make -C raylib-bl native RAYLIB_REPO=/path/to/raylib
@@ -98,7 +100,7 @@ On Windows, use [Git for Windows](https://gitforwindows.org/) for Blood package 
 export BLOOD_GIT='C:/Program Files/Git/cmd/git.exe'
 ```
 
-Set `RAYLIB_BL_URL` to the bindings repository and `RAYLIB_BL_REV` to its full commit ID. Add the dependency once and commit `package.blood` and `package.lock`:
+Set `RAYLIB_BL_URL` to the `raylib-bl` repository URL and `RAYLIB_BL_REV` to its full commit ID. Add the dependency once and commit `package.blood` and `package.lock`:
 
 ```sh
 blood pkg add "$RAYLIB_BL_URL" --name raylib --rev "$RAYLIB_BL_REV" --allow-ffi --caps Fs
@@ -331,7 +333,7 @@ Read input before you start drawing. A frame borrows the window until `Frame.fin
 
 ## API reference
 
-Run these commands to browse the bindings or look up a single function:
+Run these commands to browse the wrapper’s API or look up a single function:
 
 ```sh
 blood map --sig --docs 'raylib.*'
@@ -732,7 +734,7 @@ Run `make bench`, `make bench SPLINES=1` or `make bench COLORS=1` without a disp
 
 ## License
 
-The raylib-bl bindings are available under the [MIT License](LICENSE). For raylib, the patched native dependencies and the example assets, see [Third-party notices](THIRD-PARTY-NOTICES.md).
+raylib-bl is available under the [MIT License](LICENSE). For raylib, the patched native dependencies and the example assets, see [Third-party notices](THIRD-PARTY-NOTICES.md).
 
 ## Credits
 
