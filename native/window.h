@@ -12,7 +12,7 @@ enum WindowStatus {
 
 typedef struct { unsigned char *data; size_t length; } Selection;
 
-#if defined(_GLFW_WAYLAND) || defined(_GLFW_X11)
+#if defined(_GLFW_WAYLAND) || defined(_GLFW_X11) || defined(_GLFW_WIN32)
 int rlb_wayland_output(GLFWwindow *handle);
 bool rlb_can_activate(void);
 int rlb_can_copy(size_t length);

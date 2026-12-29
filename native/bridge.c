@@ -13,8 +13,7 @@ static bool rlb_keep_samplers;
 #include "window.h"
 #include <errno.h>
 #include <stddef.h>
-#include <sys/syscall.h>
-#include <unistd.h>
+#include "platform.h"
 
 _Static_assert(RAYLIB_VERSION_MAJOR == 6 && RAYLIB_VERSION_MINOR == 2 &&
                RAYLIB_VERSION_PATCH == 0, "requires raylib 6.2");
@@ -25,8 +24,8 @@ _Static_assert(sizeof(Color) == 4 && _Alignof(Color) == 1 &&
 _Static_assert(sizeof(Vector2) == 8 && _Alignof(Vector2) == 4 &&
                offsetof(Vector2, x) == 0 && offsetof(Vector2, y) == 4, "unexpected Vector2");
 #if defined(PLATFORM_DESKTOP_GLFW)
-_Static_assert(GLFW_PLATFORM_WAYLAND == 0x00060003 && GLFW_PLATFORM_X11 == 0x00060004,
-               "check window_backend");
+_Static_assert(GLFW_PLATFORM_WIN32 == 0x00060001 && GLFW_PLATFORM_WAYLAND == 0x00060003 &&
+               GLFW_PLATFORM_X11 == 0x00060004, "check window_backend");
 _Static_assert(MOUSE_CURSOR_DEFAULT == 0 && MOUSE_CURSOR_ARROW == 1 && MOUSE_CURSOR_IBEAM == 2 &&
                MOUSE_CURSOR_CROSSHAIR == 3 && MOUSE_CURSOR_POINTING_HAND == 4 &&
                MOUSE_CURSOR_RESIZE_EW == 5 && MOUSE_CURSOR_RESIZE_NS == 6 && MOUSE_CURSOR_RESIZE_NWSE == 7 &&
@@ -146,6 +145,19 @@ void rlb_store_drop(Selection data, int status)
     drop_status = status;
 }
 
+#if defined(_GLFW_WIN32)
+#include "drops_win32.inc"
+#endif
+
+bool rlb_is_windows(void)
+{
+#if defined(_WIN32)
+    return true;
+#else
+    return false;
+#endif
+}
+
 bool rlb_drop_pending(void)
 {
     return drop_status || pending_drop.length;
@@ -193,7 +205,7 @@ void rlb_close(void)
 
 static int open_target(int width, int height, const char *title, unsigned flags, int *code)
 {
-    if (syscall(SYS_gettid) != getpid()) return WRONG_THREAD;
+    if (!rlb_main_thread()) return WRONG_THREAD;
     if (IsWindowReady()) return ALREADY_OPEN;
     // raylib 6.2 passes a null path to printf if getcwd fails.
     if (!GetWorkingDirectory()) {
@@ -230,7 +242,12 @@ static int open_target(int width, int height, const char *title, unsigned flags,
     if (open_failure) rlb_close();
 #if defined(PLATFORM_DESKTOP_GLFW)
     // raylib 6.2 only resets GetFPS's static history when called before the first frame.
-    else (void)GetFPS();
+    else {
+        (void)GetFPS();
+#if defined(_GLFW_WIN32)
+        glfwSetDropCallback(platform.handle, drop_callback);
+#endif
+    }
 #endif
     return open_failure;
 }

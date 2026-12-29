@@ -3,7 +3,7 @@ Package {
     version: "1.0.0-rc.3"
     ffi: Ffi {
         symbols: [
-            "rlb_drop_pending", "rlb_drop_size", "rlb_drop_take"
+            "rlb_is_windows", "rlb_drop_pending", "rlb_drop_size", "rlb_drop_take"
             "rlb_input_record", "rlb_input_replay", "rlb_input_restore"
             "rlb_gltf_open", "rlb_gltf_close", "rlb_gltf_size", "rlb_gltf_copy", "rlb_gltf_supply"
             "rlb_gltf_validate", "rlb_gltf_animations", "rlb_gltf_skin", "rlb_animations_close"
@@ -126,6 +126,10 @@ Package {
         linux: Link {
             lib_dirs: [".native"]
             libs: ["raylib_bl", "m", "dl", "pthread"]
+        }
+        windows: Link {
+            lib_dirs: [".native"]
+            libs: ["raylib_bl", "opengl32", "gdi32", "user32", "shell32", "winmm"]
         }
     }
 }

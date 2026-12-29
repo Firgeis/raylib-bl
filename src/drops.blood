@@ -36,15 +36,44 @@ priv fn dropped_files(data: [u8]) -> Vec<std.path.OsPath> fails { Window.DropErr
     files
 }
 
+/// Accepts a drive-qualified Windows path and converts its separators to forward slashes.
+/// Network shares, `\\localhost` included, and device namespaces are not local drives.
+priv fn windows_path(path: [u8]) -> std.path.OsPath fails { Window.DropError } {
+    if path.len() < 3 || path[1] != ':' || (path[2] != '\\' && path[2] != '/') { fail .NotLocal }
+    if !((path[0] >= 'a' && path[0] <= 'z') || (path[0] >= 'A' && path[0] <= 'Z')) { fail .NotLocal }
+    let raw = Vec.new<u8>()
+    for byte in path {
+        if byte < 32 || byte == 127 { fail .InvalidUri }
+        raw.push(if byte == '\\' { '/' } else { byte })
+    }
+    std.path.OsPath.from_owned_bytes(std.bytes.Bytes.from_vec(move raw))
+}
+
+/// Reads NUL-terminated native paths or rejects the batch without exposing a prefix.
+priv fn windows_files(data: [u8]) -> Vec<std.path.OsPath> fails { Window.DropError } {
+    let files = Vec.new<std.path.OsPath>()
+    let at = 0u64
+    while at < data.len() {
+        let end = std.bytes.find_byte(data, at, data.len(), 0)
+        if end == data.len() { fail .InvalidUri }
+        if files.len() == 16384 { fail .TooLarge }
+        let path = windows_path(data[at..end])?
+        files.push(move path)
+        at = end + 1
+    }
+    files
+}
+
 /// Returns whether a file drop or transfer error is waiting. Does not consume it.
 pub fn Window.has_dropped_files(window: Window) -> bool needs { Input } {
     Input.drop_pending()
 }
 
 /// Takes the latest desktop drop once, returning an empty vector if none is pending.
-/// Paths own their original Linux bytes, including non-UTF-8 names. No file is opened.
-/// A new drop replaces any unread batch. Errors consume the batch too. Only local file URIs
-/// are accepted, up to 16 MiB and 16,384 paths. Wayland reads time out after one second.
+/// Linux paths own their original bytes, including non-UTF-8 names. Windows paths are UTF-8
+/// with forward slashes. No file is opened.
+/// A new drop replaces any unread batch. Errors consume the batch too. Only local files are
+/// accepted, up to 16 MiB and 16,384 paths. Wayland reads time out after one second.
 pub fn Window.take_dropped_files(mut window: Window) -> Vec<std.path.OsPath>
     needs { Input } fails { Window.DropError } {
     renew_frame_slot(mut window.slot)
@@ -58,5 +87,5 @@ pub fn Window.take_dropped_files(mut window: Window) -> Vec<std.path.OsPath>
     }
     let data = Vec.filled(size.to_u64(), 0u8)
     Input.drop_take(mut data)
-    dropped_files(data)?
+    if Input.is_windows() { windows_files(data)? } else { dropped_files(data)? }
 }

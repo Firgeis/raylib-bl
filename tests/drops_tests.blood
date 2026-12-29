@@ -63,3 +63,50 @@ test "drop rejects too many paths without delivering a partial batch" {
     let result = try dropped_files(data)
     assert result is .Err(.TooLarge)
 }
+
+test "Windows drops keep drive paths and use forward slashes" {
+    let files = windows_files("C:\\a b\\50%#?.txt\0d:/x\0")?
+    assert files.len() == 2
+    assert files[0].eq_bytes("C:/a b/50%#?.txt")
+    assert files[1].eq_bytes("d:/x")
+}
+
+test "Windows drops reject remote and localhost shares" {
+    for path in ["\\\\server\\share\\a", "\\\\localhost\\C$$\\a", "//127.0.0.1/share/a", "\\\\?\\C:\\a"] {
+        let result = try windows_path(path)
+        assert result is .Err(.NotLocal)
+    }
+}
+
+test "Windows drops reject paths without a drive root" {
+    for path in ["", "a.txt", "C:a.txt", "\\a.txt", "1:\\a"] {
+        let result = try windows_path(path)
+        assert result is .Err(.NotLocal)
+    }
+}
+
+test "one bad Windows path rejects the whole drop" {
+    let result = try windows_files("C:\\good\0\\\\server\\share\\bad\0C:\\also-good\0")
+    assert result is .Err(.NotLocal)
+}
+
+test "Windows drops reject an unterminated path" {
+    let result = try windows_files("C:\\a\0C:\\b")
+    assert result is .Err(.InvalidUri)
+}
+
+test "Windows drops keep Unicode paths longer than 260 bytes" {
+    let name = ""
+    for i in 0u64..200 { name.push("é") }
+    let files = windows_files("C:\\$name\0")?
+    assert files[0].eq_bytes("C:/$name")
+}
+
+test "Windows drops reject too many paths" {
+    let data = std.bytes.Bytes.new()
+    for i in 0..16385 {
+        data.push_str("C:/a\0")
+    }
+    let result = try windows_files(data)
+    assert result is .Err(.TooLarge)
+}

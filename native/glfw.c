@@ -1,5 +1,8 @@
 #include "rglfw.c"
 #include "window.h"
+#if defined(_GLFW_WIN32)
+#include "glfw_win32.inc"
+#else
 #include <signal.h>
 #include <poll.h>
 #include <unistd.h>
@@ -253,3 +256,4 @@ int rlb_selection(bool png, Selection *out)
     }
     return status;
 }
+#endif

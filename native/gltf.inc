@@ -1,4 +1,4 @@
-#include <locale.h>
+#include "exports.h"
 #define CGLTF_IMPLEMENTATION
 #define CGLTF_MALLOC(n) RL_MALLOC(n)
 #define CGLTF_FREE(p) RL_FREE(p)
@@ -116,12 +116,10 @@ int rlb_gltf_open(const unsigned char *bytes, size_t length, NativeGltf *out)
 {
     if (length < 12) return GLTF_INVALID;
     if (length > IMG_BYTES) return GLTF_SIZE;
-    locale_t locale = newlocale(LC_NUMERIC_MASK, "C", NULL);
-    if (!locale) return GLTF_MEMORY;
-    locale_t prior = uselocale(locale);
+    ExportLocale locale;
+    if (!rlb_export_begin(&locale)) return GLTF_MEMORY;
     int status = gltf_parse_guarded(bytes, length, out);
-    uselocale(prior);
-    freelocale(locale);
+    rlb_export_end(locale);
     return status;
 }
 

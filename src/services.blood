@@ -107,8 +107,10 @@ pub extern service Input {
     priv fn replay(mut history: NativeInputState, mut saved: NativeInputState, events: [NativeInputEvent]) = "rlb_input_replay";
     /// Reinstates the surrounding input snapshot.
     priv fn restore(saved: NativeInputState) = "rlb_input_restore";
-    /// Checks for an undelivered desktop URI list or failure.
+    /// Checks for an undelivered desktop drop or failure.
     priv fn drop_pending() -> bool = "rlb_drop_pending";
+    /// Tells whether drops hold native Windows paths and which controller mappings apply.
+    priv fn is_windows() -> bool = "rlb_is_windows";
     /// Returns the transfer size or consumes an error.
     priv fn drop_size() -> i32 = "rlb_drop_size";
     /// Copies the latest drop before releasing native storage.

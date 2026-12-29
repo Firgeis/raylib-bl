@@ -20,9 +20,33 @@ SCOPES_x11 := all glfw x11
 SCOPES_wayland := all glfw wayland
 SCOPES_desktop := all desktop glfw wayland x11
 patches = $(foreach scope,$(SCOPES_$(1)),$(addprefix $(COMPAT)/patches/$(scope)/,$(addsuffix .patch,$(FIXES_$(scope)))))
+SCOPES_win32 := all glfw
+ifeq ($(OS),Windows_NT)
+BACKEND ?= win32
+BACKENDS := win32 memory
+WINDOWS_TARGET ?= x86_64-pc-windows-msvc
+ifneq ($(origin CC),command line)
+CC := clang --target=$(WINDOWS_TARGET)
+endif
+ifneq ($(origin AR),command line)
+AR := llvm-ar
+endif
+BENCH_CC ?= $(CC)
+NM ?= llvm-nm
+UNSUPPORTED := $(filter check-api update-api stress bench test-consumers release-preview,$(MAKECMDGOALS))
+ifneq ($(UNSUPPORTED),)
+$(error Not supported on Windows: $(UNSUPPORTED). Run it on Linux)
+endif
+EXE := .exe
+LIBRARY := raylib_bl.lib
+else
 BACKEND ?= x11
-ifneq ($(and $(filter x11 wayland desktop memory,$(BACKEND)),$(words $(BACKEND))),1)
-$(error Set BACKEND to x11, wayland, desktop or memory)
+BACKENDS := x11 wayland desktop memory
+EXE :=
+LIBRARY := libraylib_bl.a
+endif
+ifneq ($(and $(filter $(BACKENDS),$(BACKEND)),$(words $(BACKEND))),1)
+$(error Set BACKEND to one of: $(BACKENDS))
 endif
 PATCHES := $(call patches,$(BACKEND))
 EFFECTIVE := .native/effective/$(BACKEND)
@@ -31,14 +55,29 @@ BUILD := .native/build/$(BACKEND)
 MODULES := bridge.o shapes.o views.o color.o pixels.o images.o image_draw.o textures.o rshapes.o rtextures.o rtext.o raudio.o rmodels.o spatial.o
 CPPFLAGS += -I$(abspath $(SRC)) -DSUPPORT_MODULE_RAUDIO=1 -DSUPPORT_MODULE_RMODELS=1 -DSUPPORT_CLIPBOARD_IMAGE=0
 CFLAGS ?= -O2
-CFLAGS += -std=gnu11 -fno-strict-aliasing -fPIC
+CFLAGS += -std=gnu11 -fno-strict-aliasing
+ifeq ($(OS),Windows_NT)
+# Blood links the dynamic UCRT.
+CFLAGS += -fms-runtime-lib=dll
+CPPFLAGS += -D_CRT_SECURE_NO_WARNINGS -D_CRT_NONSTDC_NO_WARNINGS
+else
+CFLAGS += -fPIC
+endif
 
 ifeq ($(BACKEND),memory)
 CPPFLAGS += -DPLATFORM_MEMORY -DGRAPHICS_API_OPENGL_SOFTWARE -DRLSW_FRAMEBUFFER_OUTPUT_BGRA=0 \
             -DSUPPORT_CUSTOM_FRAME_CONTROL=1 -DSUPPORT_SCREEN_CAPTURE=0
+ifeq ($(OS),Windows_NT)
+# The memory platform never calls timeEndPeriod, so don't let raylib call timeBeginPeriod.
+CPPFLAGS += -DSUPPORT_WINMM_HIGHRES_TIMER=0
+endif
 else
 MODULES += rglfw.o
 CPPFLAGS += -I$(SRC)/external/glfw/include -DPLATFORM_DESKTOP -DGRAPHICS_API_OPENGL_33
+ifeq ($(BACKEND),win32)
+# Empty, to match the definition in rglfw.c.
+CPPFLAGS += -D_GLFW_WIN32=
+endif
 ifneq ($(filter x11 desktop,$(BACKEND)),)
 CPPFLAGS += -D_GLFW_X11
 endif
@@ -82,16 +121,16 @@ endif
 BENCH_LIBS := $(BENCH_EXTRA) $(BUILD)/libraylib_bl.a -lm -ldl -lpthread
 export PATH := $(PATH):$(HOME)/.blood/bin
 
-.PHONY: all native check check-api update-api check-patches test test-compiler test-consumers release-preview stress examples bench clean
+.PHONY: all native check check-api update-api check-patches test test-compiler test-consumers release-preview stress examples bench clean test-windows
 all: check test examples
-native: $(BUILD)/libraylib_bl.a
-	@ln -f $< .native/libraylib_bl.a
+native: $(BUILD)/$(LIBRARY)
+	@rm -f .native/$(LIBRARY) && cp $< .native/$(LIBRARY)
 
 $(PRISTINE)/.extracted:
 	@mkdir -p .native/upstream
 	@set -eu; tmp=$$(mktemp -d .native/upstream/tmp.XXXXXXXX); \
 	trap 'rm -rf "$$tmp"' EXIT; \
-	git -C "$(RAYLIB_REPO)" archive $(RAYLIB_COMMIT) src > "$$tmp/source.tar"; \
+	git -c core.autocrlf=false -c core.eol=lf -C "$(RAYLIB_REPO)" archive $(RAYLIB_COMMIT) src > "$$tmp/source.tar"; \
 	tar -xf "$$tmp/source.tar" -C "$$tmp"; rm "$$tmp/source.tar"; \
 	touch "$$tmp/.extracted"; rm -rf $(PRISTINE); mv "$$tmp" $(PRISTINE)
 
@@ -129,21 +168,21 @@ $(BUILD)/bridge.o: $(COMPAT)/cursor.inc
 $(BUILD)/textures.o: $(COMPAT)/cubemap.h
 $(BUILD)/rmodels.o: $(COMPAT)/instances.inc
 endif
-$(BUILD)/bridge.o: $(addprefix $(NATIVE_DIR)/,bridge.c textures.h fonts.h window.h window.inc shaders.inc replay.inc)
+$(BUILD)/bridge.o: $(addprefix $(NATIVE_DIR)/,bridge.c textures.h fonts.h window.h window.inc shaders.inc replay.inc platform.h drops_win32.inc)
 $(BUILD)/textures.o: $(addprefix $(NATIVE_DIR)/,textures.c textures.h images.h)
 $(BUILD)/shapes.o: $(addprefix $(NATIVE_DIR)/,shapes.c shapes.h)
 $(BUILD)/views.o: $(addprefix $(NATIVE_DIR)/,views.c views.h)
 $(BUILD)/spatial.o: $(COMPAT)/ray_box.h $(addprefix $(NATIVE_DIR)/,spatial.c spatial.h)
-$(BUILD)/rmodels.o: $(COMPAT)/skinning.inc $(addprefix $(NATIVE_DIR)/,mesh_module.c gltf.inc animation.inc materials.inc images.h textures.h spatial.h)
+$(BUILD)/rmodels.o: $(COMPAT)/skinning.inc $(addprefix $(NATIVE_DIR)/,mesh_module.c gltf.inc animation.inc materials.inc images.h textures.h spatial.h exports.h)
 $(BUILD)/rmodels.o: CPPFLAGS += -DSUPPORT_FILEFORMAT_OBJ=0 -DSUPPORT_FILEFORMAT_MTL=0 -DSUPPORT_FILEFORMAT_IQM=0 \
                                -DSUPPORT_FILEFORMAT_GLTF=0 -DSUPPORT_FILEFORMAT_VOX=0 -DSUPPORT_FILEFORMAT_M3D=0
 $(BUILD)/color.o: $(addprefix $(NATIVE_DIR)/,color.c color.h)
 $(BUILD)/pixels.o: $(NATIVE_DIR)/pixels.c
-$(BUILD)/rglfw.o: $(addprefix $(NATIVE_DIR)/,glfw.c window.h)
+$(BUILD)/rglfw.o: $(addprefix $(NATIVE_DIR)/,glfw.c glfw_win32.inc window.h)
 ifdef PROTOCOLS
 $(BUILD)/rglfw.o: $(PROTOCOLS)/.generated
 endif
-$(BUILD)/raudio.o: $(COMPAT)/wave.inc $(addprefix $(NATIVE_DIR)/,audio.c exports.h)
+$(BUILD)/raudio.o: $(COMPAT)/wave.inc $(addprefix $(NATIVE_DIR)/,audio.c exports.h platform.h)
 $(BUILD)/rtext.o: $(COMPAT)/bitmap.inc $(COMPAT)/text.inc $(addprefix $(NATIVE_DIR)/,font_module.c images.h fonts.h)
 $(BUILD)/rtextures.o: $(addprefix $(NATIVE_DIR)/,image_module.c fonts.h images.h spatial.h exports.h)
 $(BUILD)/images.o: $(COMPAT)/alpha.h $(addprefix $(NATIVE_DIR)/,images.c images.h)
@@ -152,7 +191,7 @@ $(OBJECTS): $(EFFECTIVE)/.series $(RLB_MAKEFILE)
 	@mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $(SOURCE) -o $@
 
-$(BUILD)/libraylib_bl.a: $(OBJECTS)
+$(BUILD)/$(LIBRARY): $(OBJECTS)
 	$(AR) rcs $@ $^
 
 check: native
@@ -163,7 +202,7 @@ check-api: native
 update-api: native
 	blood run tools.main -- api --update
 check-patches:
-	blood run tools.main -- patches "$(RAYLIB_REPO)" $(RAYLIB_COMMIT) $(foreach b,memory x11 wayland desktop,$(b) $(call patches,$(b)))
+	blood run tools.main -- patches "$(RAYLIB_REPO)" $(RAYLIB_COMMIT) $(foreach b,memory x11 wayland desktop win32,$(b) $(call patches,$(b)))
 test: native
 	blood test
 test-compiler test-consumers release-preview: private export BLOOD_TOOLCHAIN ?= $(shell sed -n 's/^    toolchain: "\([0-9.]*\)"$$/\1/p' workspace.blood)
@@ -173,6 +212,18 @@ test-consumers:
 	blood run tools.main -- consumers "$(RAYLIB_REPO)"
 release-preview: check-api
 	blood run tools.main -- release "$(RAYLIB_REPO)"
+test-windows: native
+ifneq ($(OS),Windows_NT)
+	@echo 'test-windows runs on Windows only.' >&2; exit 1
+else
+	$(CC) $(CPPFLAGS) -I$(NATIVE_DIR) $(CFLAGS) tests/windows/native.c $(BUILD)/$(LIBRARY) \
+		-lopengl32 -lgdi32 -luser32 -lshell32 -lwinmm -o .native/windows-tests$(EXE)
+	./.native/windows-tests$(EXE)
+ifeq ($(BACKEND),memory)
+	@symbols=$$($(NM) -u $(BUILD)/bridge.o) || exit 1; \
+	case "$$symbols" in *timeBeginPeriod*) echo 'The memory backend raises the timer resolution.' >&2; exit 1;; esac
+endif
+endif
 .native/stress-limits: stress/limits.c
 	@mkdir -p $(@D)
 	$(CC) -std=c11 $< -o $@
@@ -180,30 +231,30 @@ stress: native .native/stress-limits
 	blood build stress.main --release -o .native/asset-stress
 	blood run stress.runner.main
 examples: native
-	blood build examples.image_lab.main -o .native/image-lab
+	blood build examples.image_lab.main -o .native/image-lab$(EXE)
 ifeq ($(BACKEND),memory)
-	blood build examples.framebuffer.main -o .native/framebuffer
+	blood build examples.framebuffer.main -o .native/framebuffer$(EXE)
 else
-	blood build examples.basic_window.main -o .native/basic-window
-	blood build examples.input_keys.main -o .native/input-keys
-	blood build examples.collision_lab.main -o .native/collision-lab
-	blood build examples.camera_lab.main -o .native/camera-lab
-	blood build examples.pointer_lab.main -o .native/pointer-lab
-	blood build examples.spline_lab.main -o .native/spline-lab
-	blood build examples.color_lab.main -o .native/color-lab
-	blood build examples.sprite_lab.main -o .native/sprite-lab
-	blood build examples.font_lab.main -o .native/font-lab
-	blood build examples.window_lab.main -o .native/window-lab
-	blood build examples.gamepad_lab.main -o .native/gamepad-lab
-	blood build examples.audio_lab.main -o .native/audio-lab
-	blood build examples.shader_lab.main -o .native/shader-lab
-	blood build examples.picking_lab.main -o .native/picking-lab
-	blood build examples.mesh_lab.main -o .native/mesh-lab
-	blood build examples.material_lab.main -o .native/material-lab
-	blood build examples.model_lab.main -o .native/model-lab
-	blood build examples.animation_lab.main -o .native/animation-lab
-	blood build examples.replay_lab.main -o .native/replay-lab
-	blood build examples.text_input.main -o .native/text-input
+	blood build examples.basic_window.main -o .native/basic-window$(EXE)
+	blood build examples.input_keys.main -o .native/input-keys$(EXE)
+	blood build examples.collision_lab.main -o .native/collision-lab$(EXE)
+	blood build examples.camera_lab.main -o .native/camera-lab$(EXE)
+	blood build examples.pointer_lab.main -o .native/pointer-lab$(EXE)
+	blood build examples.spline_lab.main -o .native/spline-lab$(EXE)
+	blood build examples.color_lab.main -o .native/color-lab$(EXE)
+	blood build examples.sprite_lab.main -o .native/sprite-lab$(EXE)
+	blood build examples.font_lab.main -o .native/font-lab$(EXE)
+	blood build examples.window_lab.main -o .native/window-lab$(EXE)
+	blood build examples.gamepad_lab.main -o .native/gamepad-lab$(EXE)
+	blood build examples.audio_lab.main -o .native/audio-lab$(EXE)
+	blood build examples.shader_lab.main -o .native/shader-lab$(EXE)
+	blood build examples.picking_lab.main -o .native/picking-lab$(EXE)
+	blood build examples.mesh_lab.main -o .native/mesh-lab$(EXE)
+	blood build examples.material_lab.main -o .native/material-lab$(EXE)
+	blood build examples.model_lab.main -o .native/model-lab$(EXE)
+	blood build examples.animation_lab.main -o .native/animation-lab$(EXE)
+	blood build examples.replay_lab.main -o .native/replay-lab$(EXE)
+	blood build examples.text_input.main -o .native/text-input$(EXE)
 endif
 
 .native/librlb_batch.a: benchmarks/drawing/batch.c benchmarks/drawing/batch.h $(EFFECTIVE)/.series $(RLB_MAKEFILE)

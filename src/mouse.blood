@@ -102,8 +102,8 @@ priv fn check_mouse_position(status: i32) fails { Window.MousePositionError } {
 
 /// Requests a pointer move in unscaled window coordinates before mouse offset and scale.
 /// A focused window is required. Physical moves are unsupported on Wayland and limited
-/// to signed 16-bit coordinates on X11. A disabled cursor uses virtual coordinates on
-/// both platforms. Rejected requests leave the cached position unchanged.
+/// to signed 16-bit coordinates on X11 and Windows. A disabled cursor uses virtual coordinates
+/// on every platform. Rejected requests leave the cached position unchanged.
 pub fn Window.set_mouse_position(mut window: Window, x: i32, y: i32)
     needs { WindowHost, Input, Diagnostics } fails { Window.MousePositionError } {
     renew_frame_slot(mut window.slot)

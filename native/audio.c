@@ -5,8 +5,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include <limits.h>
-#include <sys/syscall.h>
-#include <unistd.h>
+#include "platform.h"
 #include "raylib.h"
 #include "exports.h"
 #define SUPPORT_FILEFORMAT_XM 0
@@ -50,9 +49,15 @@ static bool capture_wave_text(const char *path, const char *text)
 #undef TRACELOG
 #define TRACELOG(level, ...) ((void)0)
 // Silent opens may not probe physical devices. Real opens must not fall back to null.
+#if defined(_WIN32)
+#define RLB_AUDIO_BACKENDS ma_backend_wasapi, ma_backend_dsound, ma_backend_winmm
+#else
+#define RLB_AUDIO_BACKENDS ma_backend_pulseaudio, ma_backend_alsa
+#endif
 #define RLB_AUDIO_CONTEXT(config, context) \
-    ma_context_init(rlb_silent ? (ma_backend[]){ma_backend_null} : (ma_backend[]){ma_backend_pulseaudio, ma_backend_alsa}, \
-                    rlb_silent ? 1 : 2, config, context)
+    ma_context_init(rlb_silent ? (ma_backend[]){ma_backend_null} : (ma_backend[]){RLB_AUDIO_BACKENDS}, \
+                    rlb_silent ? 1 : (ma_uint32)(sizeof((ma_backend[]){RLB_AUDIO_BACKENDS})/sizeof(ma_backend)), \
+                    config, context)
 #define SaveFileText capture_wave_text
 // The validated identifier needs no path parsing or shared GetFileNameWithoutExt buffer.
 #define GetFileNameWithoutExt(name) (exporting ? (name) : GetFileNameWithoutExt(name))
@@ -218,7 +223,7 @@ void rlb_wave_take(const EncodedWave *src, unsigned char *out, size_t n)
 
 int rlb_audio_open(bool silent, unsigned *rate)
 {
-    if (syscall(SYS_gettid) != getpid()) return RLB_THREAD;
+    if (!rlb_main_thread()) return RLB_THREAD;
     if (IsAudioDeviceReady()) return RLB_IN_USE;
     rlb_silent = silent;
     InitAudioDevice();

@@ -3,51 +3,51 @@ namespace raylib
 priv const PAD_GUID: str = "03000000ABCD00001234000000000000"
 
 test "a Linux controller record accepts axis modifiers and an optional trailing comma" {
-    check_gamepad_mapping("${PAD_GUID},Pad é,a:b0,leftx:a1~,lefttrigger:+a2,righttrigger:-a3~,dpup:h0.1,platform:Linux,")?
+    check_gamepad_mapping("${PAD_GUID},Pad é,a:b0,leftx:a1~,lefttrigger:+a2,righttrigger:-a3~,dpup:h0.1,platform:Linux,", "Linux")?
 }
 
 test "a controller record without platform metadata can end in a binding" {
-    check_gamepad_mapping("${PAD_GUID},Pad,guide:b255")?
+    check_gamepad_mapping("${PAD_GUID},Pad,guide:b255", "Linux")?
 }
 
 test "other platforms cannot silently skip a controller mapping" {
-    let result = try check_gamepad_mapping("${PAD_GUID},Pad,b:b2,platform:Windows,")
+    let result = try check_gamepad_mapping("${PAD_GUID},Pad,b:b2,platform:Windows,", "Linux")
     assert result is .Err(.WrongPlatform)
 }
 
 test "a controller GUID must be 32 hex digits" {
-    assert (try check_gamepad_mapping("0300,Pad,b:b1")) is .Err(.InvalidMapping)
-    assert (try check_gamepad_mapping("03000000ZBCD00001234000000000000,Pad,b:b1")) is .Err(.InvalidMapping)
+    assert (try check_gamepad_mapping("0300,Pad,b:b1", "Linux")) is .Err(.InvalidMapping)
+    assert (try check_gamepad_mapping("03000000ZBCD00001234000000000000,Pad,b:b1", "Linux")) is .Err(.InvalidMapping)
 }
 
 test "gamepad record size includes UTF-8 bytes and reserves the terminator" {
     let title = ""
     for i in 0u64..63 { title.push("é") }
-    check_gamepad_mapping("${PAD_GUID},${title}x,b:b0")?
-    assert (try check_gamepad_mapping("${PAD_GUID},${title}é,b:b0")) is .Err(.InvalidMapping)
+    check_gamepad_mapping("${PAD_GUID},${title}x,b:b0", "Linux")?
+    assert (try check_gamepad_mapping("${PAD_GUID},${title}é,b:b0", "Linux")) is .Err(.InvalidMapping)
 }
 
 test "the native mapping buffer rejects a 1024 byte record" {
     let text = ""
     for i in 0u64..512 { text.push("é") }
-    assert (try check_gamepad_mapping(text)) is .Err(.TooLong)
+    assert (try check_gamepad_mapping(text, "Linux")) is .Err(.TooLong)
 }
 
 test "a second line cannot partially replace a controller mapping" {
-    let result = try check_gamepad_mapping("${PAD_GUID},Pad,a:b1\n${PAD_GUID},Pad,b:b0")
+    let result = try check_gamepad_mapping("${PAD_GUID},Pad,a:b1\n${PAD_GUID},Pad,b:b0", "Linux")
     assert result is .Err(.InvalidMapping)
 }
 
 test "a mapping cannot terminate inside the name" {
-    assert (try check_gamepad_mapping("${PAD_GUID},Pa\0d,b:b1")) is .Err(.InvalidMapping)
+    assert (try check_gamepad_mapping("${PAD_GUID},Pa\0d,b:b1", "Linux")) is .Err(.InvalidMapping)
 }
 
 test "platform-only records cannot erase a usable mapping" {
-    assert (try check_gamepad_mapping("${PAD_GUID},Pad,platform:Linux,")) is .Err(.InvalidMapping)
+    assert (try check_gamepad_mapping("${PAD_GUID},Pad,platform:Linux,", "Linux")) is .Err(.InvalidMapping)
 }
 
 test "unrecognized SDL extensions do not silently install partial mappings" {
-    assert (try check_gamepad_mapping("${PAD_GUID},Pad,a:b1,paddle1:b2")) is .Err(.InvalidMapping)
+    assert (try check_gamepad_mapping("${PAD_GUID},Pad,a:b1,paddle1:b2", "Linux")) is .Err(.InvalidMapping)
 }
 
 test "axis numbers do not wrap around the native byte" {
@@ -73,4 +73,11 @@ test "an axis modifier cannot stand in for its number" {
     assert !gamepad_source("-a~")
     assert !gamepad_source("+a")
     assert !gamepad_source("b1~")
+}
+
+test "Windows takes Windows controller records and rejects Linux ones" {
+    check_gamepad_mapping("${PAD_GUID},Pad,b:b2,platform:Windows,", "Windows")?
+    check_gamepad_mapping("${PAD_GUID},Pad,b:b2", "Windows")?
+    let result = try check_gamepad_mapping("${PAD_GUID},Pad,b:b2,platform:Linux,", "Windows")
+    assert result is .Err(.WrongPlatform)
 }

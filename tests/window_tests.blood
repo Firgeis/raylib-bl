@@ -69,6 +69,7 @@ test "a memory build cannot open a desktop window" {
 }
 
 test "the GLFW Wayland platform is native Wayland" {
+    assert window_backend(0x00060001) == Window.Backend.Win32
     assert window_backend(0x00060003) == Window.Backend.Wayland
 }
 

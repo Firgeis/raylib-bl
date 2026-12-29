@@ -691,7 +691,7 @@ pub fn Wave.samples(wave: Wave) -> Vec<f32> needs { Waves } fails { AudioError }
 pub fn Wave.save_wav(wave: Wave, path: str) needs { Waves, std.sys.Fs } fails { AudioError, std.sys.IoError }
 pub extern service Waves
 pub linear struct Window { priv slot: FrameSlot, pub textures: TextureDevice }
-@derive(Copy, Eq) pub enum Window.Backend { X11, Wayland, Unknown(i32) }
+@derive(Copy, Eq) pub enum Window.Backend { X11, Wayland, Win32, Unknown(i32) }
 @derive(Copy, Eq) pub enum Window.DropError { Timeout, Transfer, TooLarge, Allocation, InvalidUri, NotLocal }
 impl Eq for raylib.Window.Backend
 impl Eq for raylib.Window.DropError

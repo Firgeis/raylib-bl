@@ -147,7 +147,7 @@ priv fn check_patches(args: Vec<str>) needs { std.sys.Fs, std.sys.Process, std.s
     }
     report("$helpers private helpers; ${patches.len()} independent patches on ${audit.targets.len()} files; ${audit.hunks} hunks reviewed\n")?
     let pos = 3u64
-    for backend in ["memory", "x11", "wayland", "desktop"] {
+    for backend in ["memory", "x11", "wayland", "desktop", "win32"] {
         require(pos < args.len() && args[pos] == backend, "Check patch list for $backend")?
         pos += 1
         let paths = Vec.new<str>()

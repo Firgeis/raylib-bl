@@ -42,7 +42,7 @@ priv fn gamepad_control(key: str) -> bool {
 }
 
 /// Checks one mapping before GLFW can silently skip an entire line or part of a binding.
-priv fn check_gamepad_mapping(line: str) fails { Window.GamepadMappingError } {
+priv fn check_gamepad_mapping(line: str, platform: str) fails { Window.GamepadMappingError } {
     if line.len() >= 1024 { fail .TooLong }
     if line.contains("\r") || line.contains("\n") || line.contains("\0") { fail .InvalidMapping }
     let fields = line.split(",")
@@ -57,7 +57,7 @@ priv fn check_gamepad_mapping(line: str) fails { Window.GamepadMappingError } {
         let field = fields[i].split(":")
         if field.len() != 2 { fail .InvalidMapping }
         if field[0] == "platform" {
-            if field[1] != "Linux" { fail .WrongPlatform }
+            if field[1] != platform { fail .WrongPlatform }
         } else {
             if !gamepad_control(field[0]) || !gamepad_source(field[1]) { fail .InvalidMapping }
             bound = true
@@ -67,13 +67,14 @@ priv fn check_gamepad_mapping(line: str) fails { Window.GamepadMappingError } {
 }
 
 /// Installs or replaces one SDL_GameControllerDB mapping until the window closes.
-/// Pass a 32-hex GUID, name and standard GLFW bindings, optionally with `platform:Linux`.
+/// Pass a 32-hex GUID, name and standard GLFW bindings, optionally with `platform:Linux`
+/// (`platform:Windows` on Windows).
 /// Invalid or multiline records and unsupported fields fail before changing the mapping.
 /// The 1023-byte limit excludes the terminator. Device state refreshes on the next poll.
 pub fn Window.set_gamepad_mapping(mut window: Window, line: str)
     needs { Input, Diagnostics } fails { Window.GamepadMappingError } {
     renew_frame_slot(mut window.slot)
-    check_gamepad_mapping(line)?
+    check_gamepad_mapping(line, if Input.is_windows() { "Windows" } else { "Linux" })?
     let status = provide { std.mem.Arena } {
         let mapping = try std.ffi.CStr.from_str(line)
         match mapping {

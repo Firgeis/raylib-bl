@@ -124,16 +124,17 @@ pub fn Window.is_ready() -> bool needs { WindowHost } {
 }
 
 @derive(Copy, Eq)
-pub enum Window.Backend { X11, Wayland, Unknown(i32) }
+pub enum Window.Backend { X11, Wayland, Win32, Unknown(i32) }
 
 /// Identifies the active GLFW platform. XWayland windows report X11.
 pub fn Window.backend(window: Window) -> Window.Backend needs { WindowHost } {
     window_backend(WindowHost.backend())
 }
 
-/// Decodes GLFW's platform ID, preserving values outside the two supported Linux targets.
+/// Decodes GLFW's platform ID, preserving values outside the supported desktop targets.
 priv fn window_backend(platform: i32) -> Window.Backend {
     match platform {
+        0x00060001 => .Win32,
         0x00060003 => .Wayland,
         0x00060004 => .X11,
         n => .Unknown(n),

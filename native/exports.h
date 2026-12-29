@@ -3,6 +3,7 @@
 
 #include <locale.h>
 #include <stdbool.h>
+#include <stdlib.h>
 #include <string.h>
 
 static inline bool rlb_export_identifier(const char *name)
@@ -19,6 +20,28 @@ static inline bool rlb_export_identifier(const char *name)
 }
 
 // raylib uses sprintf for C and OBJ floats. A decimal comma breaks both formats.
+#if defined(_WIN32)
+typedef struct { int mode; char *previous; } ExportLocale;
+
+static inline bool rlb_export_begin(ExportLocale *locale)
+{
+    locale->mode = _configthreadlocale(_ENABLE_PER_THREAD_LOCALE);
+    if (locale->mode == -1) return false;
+    const char *current = setlocale(LC_NUMERIC, NULL);
+    locale->previous = current ? _strdup(current) : NULL;
+    if (locale->previous && setlocale(LC_NUMERIC, "C")) return true;
+    free(locale->previous);
+    _configthreadlocale(locale->mode);
+    return false;
+}
+
+static inline void rlb_export_end(ExportLocale locale)
+{
+    setlocale(LC_NUMERIC, locale.previous);
+    free(locale.previous);
+    _configthreadlocale(locale.mode);
+}
+#else
 typedef struct { locale_t numeric, previous; } ExportLocale;
 
 static inline bool rlb_export_begin(ExportLocale *locale)
@@ -36,5 +59,6 @@ static inline void rlb_export_end(ExportLocale locale)
     uselocale(locale.previous);
     freelocale(locale.numeric);
 }
+#endif
 
 #endif

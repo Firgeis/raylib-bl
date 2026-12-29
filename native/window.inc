@@ -13,7 +13,9 @@ typedef struct {
 _Static_assert(sizeof(MonitorInfo) == 32 && sizeof(Selection) == 16, "check NativeMonitor and ClipboardData");
 
 #if defined(PLATFORM_DESKTOP_GLFW)
+static bool is_x11(void) { return glfwGetPlatform() == GLFW_PLATFORM_X11; }
 static bool is_wayland(void) { return glfwGetPlatform() == GLFW_PLATFORM_WAYLAND; }
+static bool is_win32(void) { return glfwGetPlatform() == GLFW_PLATFORM_WIN32; }
 static bool monitor_mode(void) { return IsWindowFullscreen() || IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE); }
 
 static int check_monitor(int index)
@@ -131,7 +133,7 @@ int rlb_window_action(int action)
             if (monitor_mode()) return WIN_STATE;
             // RestoreWindow skips fixed-size windows, including iconified X11 windows.
             if (IsWindowState(FLAG_WINDOW_RESIZABLE)) RestoreWindow();
-            else if (!is_wayland()) glfwRestoreWindow(platform.handle);
+            else if (is_x11() || is_win32()) glfwRestoreWindow(platform.handle);
             else return WIN_UNSUPPORTED;
             break;
         case FOCUS:
@@ -207,7 +209,7 @@ int rlb_window_resize(int kind, int width, int height)
     if (kind == SET_SIZE && (IsWindowMaximized() || IsWindowMinimized())) return WIN_STATE;
     glfw_code = 0;
     Size before = CORE.Window.screen, min = CORE.Window.screenMin, max = CORE.Window.screenMax;
-    if (width && height && IsWindowState(FLAG_WINDOW_HIGHDPI) && !is_wayland()) {
+    if (width && height && IsWindowState(FLAG_WINDOW_HIGHDPI) && (is_x11() || is_win32())) {
         Vector2 scale = GetWindowScaleDPI();
         float w = roundf(width * scale.x), h = roundf(height * scale.y);
         if (!(w >= 1 && h >= 1 && w <= 65535 && h <= 65535)) return WIN_RANGE;
@@ -221,9 +223,10 @@ int rlb_window_resize(int kind, int width, int height)
         case MIN_SIZE: SetWindowMinSize(width, height); break;
         case MAX_SIZE: SetWindowMaxSize(width, height); break;
         default:
-            SetWindowSize(width, height);
-            // X11 reports resize asynchronously. Don't mix requested pixels with cached logical dimensions.
-            if (!is_wayland()) CORE.Window.screen = before;
+            // SetWindowSize caches the requested pixels as the logical size. X11 reports a resize later and
+            // Win32 reports nothing when the size is unchanged, so leave the cache to the size callback.
+            if (is_x11() || is_win32()) glfwSetWindowSize(platform.handle, width, height);
+            else SetWindowSize(width, height);
             break;
     }
     if (glfw_code) {
