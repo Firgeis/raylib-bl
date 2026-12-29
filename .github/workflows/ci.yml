@@ -68,13 +68,22 @@ jobs:
   backend:
     needs: changes
     if: needs.changes.outputs.docs_only != 'true'
-    name: Build and test (${{ matrix.backend }})
-    runs-on: ubuntu-24.04
+    name: Build and test (${{ matrix.os }}, ${{ matrix.backend }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 25
+    defaults:
+      run:
+        shell: ${{ matrix.os == 'windows-2025' && 'msys2 {0}' || 'sh' }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-24.04]
         backend: [memory, x11, wayland, desktop]
+        include:
+          - os: windows-2025
+            backend: memory
+          - os: windows-2025
+            backend: win32
     env:
       BACKEND: ${{ matrix.backend }}
     steps:
@@ -87,12 +96,17 @@ jobs:
           make -j2 native
           blood check
       - name: Verify public API and native imports
+        if: runner.os == 'Linux'
         run: make check-api
       - name: Run development tests
         run: make test
       - name: Run release tests
         run: blood test --release
+      - name: Run native Windows memory checks
+        if: runner.os == 'Windows' && matrix.backend == 'memory'
+        run: make test-windows
       - name: Stress asset loading and recovery
+        if: runner.os == 'Linux'
         run: make stress
       - name: Build examples
         run: make examples
