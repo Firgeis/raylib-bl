@@ -352,6 +352,8 @@ A [monitor](src/monitor.blood) is a snapshot. Ask for the current index again af
 
 [Clipboard](src/clipboard.blood) access is part of `Desktop`, not `Headless`. Call `window.set_clipboard_text(text)?` to copy UTF-8. `window.clipboard_text()?` and `window.clipboard_image()?` return `None` when that format isn’t offered. Read only trusted PNGs and close each returned `Image`. Wayland requires keyboard focus. Reads can wait up to one second for the other application, so paste on demand rather than every frame.
 
+On Windows, `Clipboard.Error.Timeout` ends the one-second wait for text or a PNG, but it doesn’t cancel the system request. The reader may still hold the clipboard open until the owner finishes preparing the data. An immediate read can fail with `Clipboard.Error.Transfer` and a write with `Clipboard.Error.Glfw(.PlatformError)`. The late result is discarded automatically. Let the user retry later.
+
 ### File drops
 
 Call [`window.take_dropped_files()?`](src/drops.blood) before drawing to take the latest drop. It returns an empty vector if nothing is waiting. Another drop replaces an unread one. `window.has_dropped_files()` checks for a pending batch or error without consuming it.
