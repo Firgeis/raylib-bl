@@ -1,0 +1,147 @@
+namespace benchmarks.runner
+
+priv struct Index { batches: Map<str, str>, shards: Map<str, str>, imported: Set<str> }
+priv struct Body { calls: Map<str, u64>, stack: u64 = 0, packed: u64 = 0 }
+priv struct Candidate { workloads: Set<str>, sites: u64 = 0, cross: u64 = 0 }
+
+/// Extracts a delimited field from Blood's LLVM or GNU objdump output for the pinned toolchain.
+priv fn between(line: str, start: str, end: str) -> str fails { Invalid } {
+    let prefix = std.text.split_once(line, start) ?? fail Invalid { message: "Missing '$start' in $line" }
+    let suffix = std.text.split_once(prefix.after, end) ?? fail Invalid { message: "Missing '$end' in $line" }
+    suffix.before
+}
+
+/// Relates literal names and closure IDs through the argument slots of bench(name, initial, batch, score).
+/// Initial array construction can move a batch into a different basic block from its name.
+priv fn index_shard(mut index: Index, file: str, ir: str, expected: Map<str, u64>) fails { Invalid } {
+    let literals = Map.new<str, str>()
+    let slots = Map.new<str, str>()
+    let values = Map.new<str, str>()
+    let pending = ""
+    for line in ir.lines() {
+        if line.starts_with("@.qstr_") && line.contains("c\"") {
+            let label = between(line, "c\"", "\"")?.replace("\\00", "")
+            if expected.contains(label) { literals.insert(between(line, "@.qstr_", " ")?, move label) }
+        } else if line.starts_with("define ") {
+            slots = Map.new()
+            values = Map.new()
+            pending = ""
+            let symbol = between(line, "@", "(")?
+            if line.contains("available_externally") { let _ = index.imported.insert("$file:$symbol") }
+            else { index.shards.insert(move symbol, file.clone()) }
+        } else if line.starts_with("  %areg_") && line.contains("getelementptr inbounds i8, ptr %slot_") {
+            slots.insert(between(line, "%areg_", " ")?, between(line, "%slot_", ",")?)
+        } else if line.contains("poison, ptr @.qstr_") {
+            pending = literals.lookup(between(line, "@.qstr_", ",")?) ?? ""
+        } else if line.contains("poison, ptr @qfnthunk_") {
+            pending = between(line, "@qfnthunk_", ",")?
+        } else if !pending.is_empty() && line.starts_with("  store {") && line.contains(", ptr %areg_") {
+            let reg = between(line, "ptr %areg_", ",")?
+            values.insert(slots.lookup(reg) ?? "temp$reg", pending.clone())
+            pending = ""
+        } else if line.contains("@llvm.memcpy.") && line.contains("%slot_") && line.contains("%areg_") {
+            let reg = between(line, "%areg_", ",")?
+            if values.lookup("temp$reg") is .Some(text) { values.insert(between(line, "%slot_", ",")?, text.clone()) }
+        } else if line.starts_with(r#"  call fastcc void @blood$benchmarks_benchmarks.raymath.bench_"#) {
+            let args = line.split(", ")
+            if args.len() < 5 { fail Invalid { message: "Unexpected benchmark call: $line" } }
+            let name = values.lookup(args[1].replace("ptr %slot_", "")) ?? fail Invalid { message: "Missing name: $line" }
+            let id = values.lookup(args[args.len() - 2].replace("ptr %slot_", "")) ?? fail Invalid { message: "Missing loop: $name" }
+            if !expected.contains(name) || index.batches.contains(id) { fail Invalid { message: "Ambiguous loop: $name" } }
+            index.batches.insert(id.clone(), name.clone())
+        }
+    }
+}
+
+/// Keeps only actual direct math calls, not declarations or jumps to local labels.
+priv fn bodies(assembly: str) -> Map<str, Body> fails { Invalid } {
+    let functions = Map.new<str, Body>()
+    let caller = ""
+    let body = Body { calls: Map.new() }
+    for line in assembly.lines() {
+        if line.ends_with(">:") {
+            if !caller.is_empty() { functions.insert(move caller, move body) }
+            caller = if line.contains("<qfnthunk_") || line.contains(r#"<blood$benchmarks_benchmarks.raymath."#) || line.contains(r#"<blood$raylib_raylib."#) {
+                between(line, "<", ">")?
+            } else { "" }
+            body = Body { calls: Map.new() }
+        } else if !caller.is_empty() {
+            if line.contains("%rsp)") || line.contains("%rbp)") { body.stack += 1 }
+            if line.contains("vmulps") || line.contains("vaddps") || line.contains("vsubps") || line.contains("vdivps") {
+                body.packed += 1
+            }
+            if (line.contains("call ") || line.contains("jmp ")) && line.contains(r#"<blood$raylib_raylib."#) && !line.contains("+0x") {
+                let callee = between(line, "<", ">")?
+                let count = body.calls.lookup(callee) ?? 0
+                body.calls.insert(move callee, count + 1)
+            }
+        }
+    }
+    if !caller.is_empty() { functions.insert(move caller, move body) }
+    move functions
+}
+
+/// Follows surviving direct calls from timed batches, excluding input generation and result observers.
+priv fn inspect(root: str, workload: str, index: Index, functions: Map<str, Body>, mut found: Map<str, Candidate>)
+    needs { std.sys.Stdio } fails { Invalid, std.sys.IoError } {
+    let seen = Set.new<str>()
+    let queue = Vec.new<str>()
+    queue.push(root.clone())
+    while !queue.is_empty() {
+        let caller = queue.pop() ?? fail Invalid { message: "Missing caller" }
+        if !seen.insert(caller.clone()) { continue }
+        let body = functions.get_view(caller) ?? fail Invalid { message: "Unknown function: $caller" }
+        if body.calls.is_empty() { continue }
+        let source = index.shards.lookup(caller) ?? fail Invalid { message: "Missing shard for $caller" }
+        let via = if caller == root { "" } else { " via ${between(caller, "raylib_raylib.", "$")?}" }
+        for callee in body.calls.keys_view() {
+            let count = body.calls.lookup(callee) ?? 0
+            let name = between(callee, "raylib_raylib.", "$")?
+            let target = index.shards.lookup(callee) ?? fail Invalid { message: "Missing shard for $callee" }
+            let edge = if source == target { "same shard" }
+                       else if index.imported.contains("$source:$callee") { "cross-shard, IR body available" }
+                       else { "cross-shard, no local body" }
+            std.sys.Stdio.write_out("  $workload$via -> $name x$count ($edge; caller: ${body.stack} stack refs, ${body.packed} packed ops)\n")?
+            let item = found.remove(name) ?? Candidate { workloads: Set.new() }
+            let _ = item.workloads.insert(workload.clone())
+            item.sites += count
+            if source != target { item.cross += count }
+            found.insert(move name, move item)
+            queue.push(callee.clone())
+        }
+    }
+}
+
+/// Maps unique compiler-generated closure IDs to the complete reviewed set before suggesting changes.
+priv fn discover(root: str, expected: Map<str, u64>) -> Map<str, Candidate>
+    needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, Invalid } {
+    let index = Index { batches: Map.new(), shards: Map.new(), imported: Set.new() }
+    for file in std.sys.Fs.list("$root/ir")? {
+        if !file.name.contains("-shard_") || file.name.contains("shard_std") || !file.name.ends_with(".ll") { continue }
+        index_shard(mut index, file.name, std.sys.Fs.read_text("$root/ir/${file.name}")?, expected)?
+    }
+    let functions = bodies(std.sys.Fs.read_text("$root/assembly")?)?
+    let loops = Map.new<str, str>()
+    for symbol in functions.keys_view() {
+        let id = symbol.replace("qfnthunk_", "").split("$")
+        if index.batches.lookup(id[id.len() - 1]) is .Some(workload) {
+            if !loops.contains(workload) || !symbol.starts_with("qfnthunk_") { loops.insert(workload.clone(), symbol.clone()) }
+        }
+    }
+    let labels = Set.new<str>()
+    for id in index.batches.keys_view() {
+        let name = index.batches.lookup(id) ?? fail Invalid { message: "Missing batch label" }
+        if !labels.insert(name.clone()) { fail Invalid { message: "Duplicate workload: $name" } }
+        if !loops.contains(name) { std.sys.Stdio.write_out("  $name: no standalone batch symbol; static scan unavailable\n")? }
+    }
+    if labels.len() != expected.len() || loops.is_empty() {
+        fail Invalid { message: "Mapped ${loops.len()} of ${expected.len()} loops (${labels.len()} labels). Check Blood IR and objdump format." }
+    }
+    let found = Map.new<str, Candidate>()
+    std.sys.Stdio.write_out("Surviving calls from ${loops.len()} optimized batch loops (static sites, not invocation counts):\n")?
+    for name in loops.keys_view() {
+        let caller = loops.lookup(name) ?? fail Invalid { message: name.clone() }
+        inspect(caller, name, index, functions, mut found)?
+    }
+    move found
+}

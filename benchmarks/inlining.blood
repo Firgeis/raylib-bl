@@ -1,0 +1,118 @@
+namespace benchmarks.runner
+
+priv struct Probe { root: str, select: str }
+priv struct Trial { name: str, path: str, declaration: str, sites: u64, cross: u64 }
+
+/// Finds exact unannotated declarations in the disposable math sources, never in the live checkout.
+priv fn trials(root: str, found: Map<str, Candidate>, select: str) -> Vec<Trial>
+    needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, Invalid } {
+    let choices = Vec.new<Trial>()
+    let seen = Set.new<str>()
+    for folder in ["src/math", "src/math/internal"] {
+        for entry in std.sys.Fs.list("$root/$folder")? {
+            if !entry.name.ends_with(".blood") { continue }
+            let path = "$folder/${entry.name}"
+            let lines = std.sys.Fs.read_text("$root/$path")?.lines()
+            for i in 0..lines.len() {
+                let line = lines[i]
+                if !line.starts_with("pub fn ") && !line.starts_with("priv fn ") { continue }
+                let name = between(line, "fn ", "(")?
+                let .Some(item) = found.get_view(name) else { continue }
+                if !seen.insert(name.clone()) { fail Invalid { message: "Multiple declarations for $name" } }
+                if i > 0 && lines[i - 1].starts_with("@") {
+                    std.sys.Stdio.write_out("  skip $name: ${lines[i - 1]}\n")?
+                    continue
+                }
+                if select == "list" || select == "auto" || select == name {
+                    choices.push(Trial { name, path: path.clone(), declaration: line.clone(), sites: item.sites, cross: item.cross })
+                }
+            }
+        }
+    }
+    choices.sort_by({ a, b =>
+        if a.cross > b.cross { .Less } else if a.cross < b.cross { .Greater }
+        else if a.sites > b.sites { .Less } else if a.sites < b.sites { .Greater }
+        else { std.text.cmp(a.name, b.name) }
+    })
+    if choices.is_empty() && select != "list" && select != "auto" {
+        fail Invalid { message: "Not an eligible math callee: $select. Use INLINE=list" }
+    }
+    std.sys.Stdio.write_out("${choices.len()} eligible hints (cross-shard sites first):\n")?
+    for c in choices { std.sys.Stdio.write_out("  ${c.name} (${c.cross}/${c.sites} cross-shard) ${c.path}\n")? }
+    move choices
+}
+
+/// Runs the compiler or binutils in the scratch workspace, without shell interpolation.
+priv fn probe_run(root: str, argv: Vec<str>) -> str needs { std.sys.Process } fails { std.sys.IoError, Invalid } {
+    let cmd = std.sys.argv_command(argv)
+    cmd.cwd = root.clone()
+    cmd.stderr = .Inherit
+    cmd.stdout = .Capture
+    let result = std.sys.Process.run_status(cmd)?
+    if !(result.status is .Code { code: 0 }) { fail Invalid { message: "${argv[0]}: ${result.status}" } }
+    result.stdout
+}
+
+/// Measures executable instructions only, excluding symbols, read-only data and alignment between sections.
+priv fn text_size(root: str, binary: str) -> u64 needs { std.sys.Process } fails { std.sys.IoError, Invalid } {
+    let output = probe_run(root, ["size", "-A", binary.clone()])?
+    for line in output.lines() {
+        let fields = std.text.split_whitespace(line)
+        if fields.len() >= 2 && fields[0] == ".text" {
+            let n: Option<u64> = try std.num.parse_u64(fields[1])
+            if n is .Some(value) { return value }
+        }
+    }
+    fail Invalid { message: "Missing .text size for $binary" }
+}
+
+/// Changes just one declaration, then restores the scratch file before building another variant.
+priv fn build_trial(root: str, choice: Trial) needs { std.sys.Fs, std.sys.Process }
+    fails { std.sys.IoError, std.Malformed, Invalid } {
+    let path = "$root/${choice.path}"
+    let original = std.sys.Fs.read_text(path)?
+    let split = std.text.split_once(original, "\n${choice.declaration}")
+        ?? fail Invalid { message: "Missing declaration for ${choice.name}" }
+    std.sys.write_text(path, "${split.before}\n@inline(always)\n${choice.declaration}${split.after}")?
+    defer std.sys.write_text(path, original)?
+    let _ = probe_run(root, ["env", "BLOOD_TOOLCHAIN_ACTIVE=0", "blood", "build", "benchmarks.raymath.main",
+                             "--release", "--opt", "3", "-o", choice.name.clone()])?
+}
+
+/// Interleaves all variants and the two C controls. Reverse each successive pair to balance order.
+priv fn investigate(mut run: Campaign, directory: str, pin: str, probe: Probe)
+    needs { std.sys.Fs, std.sys.Stdio, std.sys.Process } fails { std.sys.IoError, std.Malformed, Invalid } {
+    let root = probe.root
+    let select = probe.select
+    let found = discover(root, run.expected)?
+    let choices = trials(root, found, select)?
+    if select == "list" || choices.is_empty() { return }
+    let programs: Vec<str> = ["direct", "adapter", "blood"]
+    let baseline = text_size(root, "blood")?
+    let sizes = Map.new<str, u64>()
+    for choice in choices {
+        build_trial(root, choice)?
+        sizes.insert(choice.name.clone(), text_size(root, choice.name)?)
+        programs.push(choice.name.clone())
+    }
+    let rounds = Vec.new<Map<str, Sample>>()
+    for i in 0..8u64 {
+        let round = Map.new<str, Sample>()
+        for j in 0..programs.len() {
+            let k = if i % 2 == 0 { j } else { programs.len() - 1 - j }
+            collect(mut run, mut round, root, programs[(k + i / 2) % programs.len()], "$pin,${i + 1}")?
+        }
+        rounds.push(move round)
+        std.sys.Stdio.write_out("Round ${i + 1}/8: ${programs.len()} builds, ${run.expected.len()} signatures matched\n")?
+    }
+    let report = "Single-hint experiments vs unchanged Blood, .text bytes and median ns/output:\n"
+    for choice in choices {
+        let size = sizes.lookup(choice.name) ?? fail Invalid { message: "Missing size" }
+        let item = found.get_view(choice.name) ?? fail Invalid { message: "Missing candidate" }
+        report.push("${choice.name}: .text $baseline -> $size bytes\n")
+        report.push(comparison(run.expected, rounds, "blood", rounds, choice.name, item.workloads)?)
+    }
+    let path = "$directory/inlining.csv"
+    std.sys.write_text(path, run.csv)?
+    std.sys.Stdio.write_out("$report\nRaw samples saved to $path\n")?
+}

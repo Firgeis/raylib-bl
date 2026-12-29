@@ -36,7 +36,7 @@ AR := llvm-ar
 endif
 BENCH_CC ?= $(CC)
 NM ?= llvm-nm
-UNSUPPORTED := $(filter check-api update-api stress bench release-preview,$(MAKECMDGOALS))
+UNSUPPORTED := $(filter check-api update-api stress bench bench-diff bench-inlining release-preview,$(MAKECMDGOALS))
 ifneq ($(UNSUPPORTED),)
 $(error Not supported on Windows: $(UNSUPPORTED). Run it on Linux)
 endif
@@ -130,7 +130,7 @@ BENCH_DIR := .native/benchmarks/raymath
 BENCH_ENTRY := benchmarks.raymath.main
 BENCH_FLAGS := --raymath
 endif
-bench: private export BLOOD_CPU := x86-64-v3
+bench-programs bench-inlining: private export BLOOD_CPU := x86-64-v3
 else
 BENCH_SOURCE := benchmarks/collision.c
 BENCH_ENTRY := benchmarks.main
@@ -138,7 +138,7 @@ endif
 BENCH_LIBS := $(BENCH_EXTRA) $(BUILD)/libraylib_bl.a -lm -ldl -lpthread
 export PATH := $(PATH):$(HOME)/.blood/bin
 
-.PHONY: all native check check-api update-api check-patches test test-raymath test-compiler test-consumers release-preview stress examples bench clean
+.PHONY: all native check check-api update-api check-patches test test-raymath test-compiler test-consumers release-preview stress examples bench bench-diff bench-inlining clean
 all: check test examples
 native: $(BUILD)/$(LIBRARY)
 	@rm -f .native/$(LIBRARY) && cp $< .native/$(LIBRARY)
@@ -304,13 +304,46 @@ endif
 	@mkdir -p $(@D)
 	$(CC) -std=c11 $< -o $@
 
-bench: native $(BENCH_EXTRA) .native/bench-pin
+ifneq ($(filter bench-inlining,$(MAKECMDGOALS)),)
+ifneq ($(RAYMATH),1)
+$(error bench-inlining requires RAYMATH=1)
+endif
+endif
+
+BASELINE ?= $(BENCH_DIR)/previous.csv
+CURRENT ?= $(BENCH_DIR)/latest.csv
+INLINE ?= auto
+
+bench-diff:
+	@mkdir -p .native
+	blood build benchmarks.runner.main -o .native/bench-runner
+	.native/bench-runner $(BENCH_DIR) $(RAYLIB_COMMIT) "$(BENCH_FLAGS)" diff "$(BASELINE)" "$(CURRENT)"
+
+.PHONY: bench-programs
+bench-programs: native $(BENCH_EXTRA) .native/bench-pin
 	@mkdir -p $(BENCH_DIR)
 	$(BENCH_CC) -O3 -std=gnu11 $(BENCH_CFLAGS) -I$(SRC) -I$(NATIVE_DIR) $(BENCH_SOURCE) $(BENCH_LIBS) -o $(BENCH_DIR)/direct
 	$(BENCH_CC) -O3 -std=gnu11 $(BENCH_CFLAGS) -I$(SRC) -I$(NATIVE_DIR) -DUSE_ADAPTER $(BENCH_SOURCE) $(BENCH_LIBS) -o $(BENCH_DIR)/adapter
 	blood build $(BENCH_ENTRY) --release --opt 3 -o $(BENCH_DIR)/blood
 	blood build benchmarks.runner.main -o .native/bench-runner
+
+bench: bench-programs
 	.native/bench-pin .native/bench-runner $(BENCH_DIR) $(RAYLIB_COMMIT) $(BENCH_FLAGS)
+
+bench-inlining: bench-programs
+	@set -eu; tmp=$$(mktemp -d); \
+	trap 'rm -rf "$$tmp"' EXIT; \
+	mkdir "$$tmp/.native" "$$tmp/benchmarks"; \
+	cp -R src package.blood "$$tmp/"; cp benchmarks/*.blood "$$tmp/benchmarks/"; \
+	cp .native/$(LIBRARY) "$$tmp/.native/"; \
+	sed 's/^    members:.*/    members: [".", "benchmarks"]/' workspace.blood > "$$tmp/workspace.blood"; \
+	blood build $(BENCH_ENTRY) --emit ir -o "$$tmp/ir"; \
+	blood build $(BENCH_ENTRY) --release --opt 3 --symbols -o "$$tmp/symbols"; \
+	(cd "$$tmp" && blood build $(BENCH_ENTRY) --release --opt 3 -o blood); \
+	cmp $(BENCH_DIR)/blood "$$tmp/blood"; \
+	cp $(BENCH_DIR)/direct $(BENCH_DIR)/adapter "$$tmp/"; \
+	objdump -d --no-show-raw-insn "$$tmp/symbols" > "$$tmp/assembly"; \
+	.native/bench-pin .native/bench-runner $(BENCH_DIR) $(RAYLIB_COMMIT) $(BENCH_FLAGS) inline "$$tmp" "$(INLINE)"
 
 clean:
 	rm -rf .native

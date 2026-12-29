@@ -1,0 +1,38 @@
+namespace benchmarks.runner
+
+test "benchmark flags require both cost thresholds and three quarters of the rounds" {
+    let c = Change { name: "MatrixCompose", before: 3.0, after: 13.75, consistent: 9, counters: "" }
+    assert notable(c, 12)
+    c.consistent = 8
+    assert !notable(c, 12)
+    c.consistent = 12
+    c.before = 13.0
+    assert !notable(c, 12)
+    c.before = 0.5
+    c.after = 0.75
+    assert !notable(c, 12)
+}
+
+test "one new allocation remains visible with unchanged timing medians" {
+    let expected = Map.new<str, u64>()
+    expected.insert("Clamp", 0)
+    let rounds = Vec.new<Map<str, Sample>>()
+    for i in 0..4u64 {
+        let row = Map.new<str, Sample>()
+        let sample = Sample { time: 1.0, allocations: 0, bytes: 0, copies: 0 }
+        row.insert("blood:Clamp", sample)
+        if i == 2 { sample.allocations = 1 }
+        row.insert("variant:Clamp", sample)
+        rounds.push(move row)
+    }
+    let report = comparison(expected, rounds, "blood", rounds, "variant", Set.new<str>())?
+    assert report.contains("allocs 0->1") && !report.contains("slower")
+}
+
+test "two internally consistent programs must agree on the workload signature" {
+    let run = Campaign { expected: Map.new(), signatures: Map.new(), csv: "" }
+    run.expected.insert("Clamp", 0)
+    validate(mut run, "Clamp", [256, 512, 7, 7, 42])?
+    let result = try validate(mut run, "Clamp", [256, 512, 8, 8, 42])
+    assert result is .Err(_)
+}
