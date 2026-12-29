@@ -14,13 +14,14 @@ FIXES_glfw := cursor-allocation gamepad gestures glfw-gamepad instances monitor-
 FIXES_memory := polygon renderer-init rlsw-log rlsw-pool rlsw-scissor rlsw-textures
 FIXES_wayland := clipboard drop-transfer fullscreen glfw-window monitor-output placement pointer-lock \
                  window-scale
+FIXES_win32 := drop-transfer
 FIXES_x11 := clipboard-close drop-transfer window-allocation window-scale
 SCOPES_memory := all memory
+SCOPES_win32 := all glfw win32
 SCOPES_x11 := all glfw x11
 SCOPES_wayland := all glfw wayland
 SCOPES_desktop := all desktop glfw wayland x11
 patches = $(foreach scope,$(SCOPES_$(1)),$(addprefix $(COMPAT)/patches/$(scope)/,$(addsuffix .patch,$(FIXES_$(scope)))))
-SCOPES_win32 := all glfw
 ifeq ($(OS),Windows_NT)
 BACKEND ?= win32
 BACKENDS := win32 memory
@@ -168,7 +169,7 @@ $(BUILD)/bridge.o: $(COMPAT)/cursor.inc
 $(BUILD)/textures.o: $(COMPAT)/cubemap.h
 $(BUILD)/rmodels.o: $(COMPAT)/instances.inc
 endif
-$(BUILD)/bridge.o: $(addprefix $(NATIVE_DIR)/,bridge.c textures.h fonts.h window.h window.inc shaders.inc replay.inc platform.h drops_win32.inc)
+$(BUILD)/bridge.o: $(addprefix $(NATIVE_DIR)/,bridge.c textures.h fonts.h window.h window.inc shaders.inc replay.inc platform.h)
 $(BUILD)/textures.o: $(addprefix $(NATIVE_DIR)/,textures.c textures.h images.h)
 $(BUILD)/shapes.o: $(addprefix $(NATIVE_DIR)/,shapes.c shapes.h)
 $(BUILD)/views.o: $(addprefix $(NATIVE_DIR)/,views.c views.h)
@@ -178,7 +179,7 @@ $(BUILD)/rmodels.o: CPPFLAGS += -DSUPPORT_FILEFORMAT_OBJ=0 -DSUPPORT_FILEFORMAT_
                                -DSUPPORT_FILEFORMAT_GLTF=0 -DSUPPORT_FILEFORMAT_VOX=0 -DSUPPORT_FILEFORMAT_M3D=0
 $(BUILD)/color.o: $(addprefix $(NATIVE_DIR)/,color.c color.h)
 $(BUILD)/pixels.o: $(NATIVE_DIR)/pixels.c
-$(BUILD)/rglfw.o: $(addprefix $(NATIVE_DIR)/,glfw.c glfw_win32.inc window.h)
+$(BUILD)/rglfw.o: $(addprefix $(NATIVE_DIR)/,glfw.c glfw_win32.inc drops_win32.inc window.h)
 ifdef PROTOCOLS
 $(BUILD)/rglfw.o: $(PROTOCOLS)/.generated
 endif

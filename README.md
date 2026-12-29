@@ -66,7 +66,7 @@ Run `make test-windows-clipboard ISOLATED_CLIPBOARD=1` **only in a disposable Wi
 
 Differences from Linux:
 
-- Dropped files arrive as UTF-8 paths with forward slashes. A drop is rejected if any path lacks a drive letter, including `\\server` and `\\localhost` shares. Mapped drive letters are accepted.
+- Dropped files arrive as UTF-8 paths with forward slashes. An unpaired UTF-16 surrogate in any filename rejects the entire drop with `Window.DropError.Transfer`. A drop is rejected if any path lacks a drive letter, including `\\server` and `\\localhost` shares. Mapped drive letters are accepted.
 - Controller mappings may name `platform:Windows`, not `platform:Linux`.
 - Clipboard text that isn't valid UTF-16 fails with `Clipboard.Error.Transfer`.
 - Clipboard images are read only from programs that publish the `PNG` clipboard format.

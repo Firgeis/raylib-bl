@@ -82,6 +82,33 @@ static void drops_keep_long_unicode_paths(void)
     free(bytes);
 }
 
+static void drops_reject_unpaired_surrogates(void)
+{
+    const wchar_t *paths[] = { L"C:\\good", L"C:\\file-\xd800.txt" };
+    send_drop(paths, 1);
+    send_drop(paths, 2);
+    CHECK(rlb_drop_pending());
+    CHECK(rlb_drop_size() == WIN_TRANSFER);
+    CHECK(!rlb_drop_pending());
+
+    const wchar_t *low[] = { L"C:\\file-\xdc00.txt" };
+    send_drop(low, 1);
+    CHECK(rlb_drop_size() == WIN_TRANSFER);
+    CHECK(rlb_drop_size() == 0);
+}
+
+static void drops_keep_replacement_characters_and_surrogate_pairs(void)
+{
+    const wchar_t *paths[] = { L"C:\\file-\xfffd.txt", L"D:\\\xd83d\xde00" };
+    static const char expected[] = "C:\\file-\xef\xbf\xbd.txt\0D:\\\xf0\x9f\x98\x80";
+    send_drop(paths, 2);
+    CHECK(rlb_drop_size() == sizeof expected);
+    unsigned char bytes[sizeof expected] = {0};
+    rlb_drop_take(bytes, sizeof bytes);
+    CHECK(!memcmp(bytes, expected, sizeof expected));
+    CHECK(!rlb_drop_pending());
+}
+
 static void drops_reject_too_many_paths(void)
 {
     enum { COUNT = 16385 };
@@ -118,6 +145,8 @@ int main(void)
     if (!IsWindowReady()) return 1;
     window = GetWindowHandle();
     drops_keep_long_unicode_paths();
+    drops_reject_unpaired_surrogates();
+    drops_keep_replacement_characters_and_surrogate_pairs();
     drops_reject_too_many_paths();
     resize_updates_the_cached_size();
     rlb_close();
