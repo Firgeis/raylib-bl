@@ -5,7 +5,7 @@ The [release workflow](../.github/workflows/release.yml) prepares a **draft** fo
 ## Before tagging
 
 1. Review compatibility, licensing and any changes to raylib or the toolchain. Update `package.blood`, `src/version.blood`, the README compatibility section and the [changelog](../CHANGELOG.md). Start the first changelog entry with `## 1.0.0` or `## 1.0.0-rc.2 — release candidate`, substituting the actual version. Include the complete user-facing notes in that section.
-2. Run `make check-api BACKEND=memory`. Review the declaration diff before using `make update-api BACKEND=memory`. Merge the reviewed changes into `main` and require **CI passed** on that commit, including workspace and locked Git installations on Linux and Windows.
+2. Run `make test-raymath` for changes to the [math implementation](../src/math). When upgrading raylib, follow the [raymath compatibility checklist](../compat/raymath/6.2/README.md#upgrading); move only the compatibility review and mapping, not the implementation or tests. Run `make check-api BACKEND=memory`. Review the declaration diff before using `make update-api BACKEND=memory`. Merge the reviewed changes into `main` and require **CI passed** on that commit, including workspace and locked Git installations on Linux and Windows.
 3. On Linux, from a clean checkout of that commit with the pinned raylib repository available, run:
 
    ```sh

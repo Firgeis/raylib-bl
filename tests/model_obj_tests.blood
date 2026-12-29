@@ -30,7 +30,7 @@ test "OBJ negative indices triangulate a quad in winding order" {
 }
 
 test "OBJ round trip through mesh export preserves geometry" {
-    provide { Meshes, std.sys.MemFs, CameraMath } {
+    provide { Meshes, std.sys.MemFs } {
         let mesh = Mesh.cube(Vector3 { x: 2.0, y: 6.0, z: 4.0 })?
         defer Mesh.close(move mesh)
         mesh.save_obj("cube.obj")?

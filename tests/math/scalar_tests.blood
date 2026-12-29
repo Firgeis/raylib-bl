@@ -1,0 +1,32 @@
+namespace raylib
+
+test "raymath clamp applies the upper limit last" {
+    assert clamp(1.0, 5.0, 2.0) == 2.0
+    assert clamp(std.f32.NAN, -1.0, 1.0).is_nan()
+}
+
+test "raymath interpolation extrapolates without clamping" {
+    assert lerp(-2.0, 6.0, 1.5) == 10.0
+}
+
+test "raymath remapping permits reversed intervals" {
+    assert normalize(7.0, 10.0, -2.0) == 0.25
+    assert remap(7.0, 10.0, -2.0, -3.0, 5.0) == -1.0
+}
+
+test "raymath wrap uses floor for negative offsets and excludes the upper endpoint" {
+    assert wrap(-8.0, 2.0, 6.0) == 4.0
+    assert wrap(6.0, 2.0, 6.0) == 2.0
+}
+
+test "raymath compares relatively above one and absolutely near zero" {
+    assert float_equals(0.0, EPSILON)
+    assert !float_equals(0.0, 2.0 * EPSILON)
+    assert float_equals(1000000.0, 1000001.0)
+    assert !float_equals(1000000.0, 1000002.0)
+}
+
+test "raymath conversion factors use single precision pi" {
+    assert float_equals(90.0 * DEG2RAD, std.f32.HALF_PI)
+    assert float_equals(PI * RAD2DEG, 180.0)
+}

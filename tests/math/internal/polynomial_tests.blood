@@ -1,0 +1,28 @@
+namespace raylib
+
+/// Compares same-sign trigonometric outputs, including signed zero.
+priv fn trig_near(a: f32, b: f32) -> bool {
+    a.to_bits() <= b.to_bits() + 1 && b.to_bits() <= a.to_bits() + 1
+}
+
+test "raymath central trig stays within one float step in each SIMD lane" {
+    for i in 0u64..=32768 {
+        let x = (i.to_f32() / 16384.0 - 1.0) * std.f32.HALF_PI
+        let y = -x
+        let z = (((i * 17) % 32769).to_f32() / 16384.0 - 1.0) * std.f32.HALF_PI
+        let (s, c) = rotation_sin_cos(Vector3 { x, y, z })
+        assert trig_near(s.x, x.sin()) && trig_near(c.x, x.cos())
+        assert trig_near(s.y, y.sin()) && trig_near(c.y, y.cos())
+        assert trig_near(s.z, z.sin()) && trig_near(c.z, z.cos())
+    }
+}
+
+test "raymath rotations outside the central interval use standard range reduction" {
+    for angle in [-1.571f32, 1.571, 12.0, -1.0e20, std.f32.MAX] {
+        let (s, c) = rotation_sin_cos(Vector3 { x: 0.25, y: angle, z: -0.75 })
+        assert s.y == angle.sin() && c.y == angle.cos()
+        assert s.x == 0.25f32.sin() && c.z == (-0.75f32).cos()
+    }
+    let (s, c) = rotation_sin_cos(Vector3 { x: std.f32.INFINITY, z: std.f32.NAN })
+    assert s.x.is_nan() && c.z.is_nan() && s.y == 0.0 && c.y == 1.0
+}

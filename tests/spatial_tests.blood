@@ -1,44 +1,44 @@
 namespace raylib
 
 test "3D normalization preserves axis signs" {
-    provide { CameraMath } {
-        let unit = Vector3 { y: -3.0, z: 4.0 }.normalized().get()?
-        assert unit.x == 0.0 && unit.y == -0.6 && unit.z == 0.8
-    }
+    let unit = Vector3 { y: -3.0, z: 4.0 }.normalized().get()?
+    assert unit.x == 0.0 && unit.y == -0.6 && unit.z == 0.8
 }
 
 test "a zero vector has no direction" {
-    provide { CameraMath } { assert Vector3 {}.normalized() is .None }
+    assert Vector3 {}.normalized() is .None
 }
 
 test "normalization rejects squared length overflow" {
-    provide { CameraMath } { assert Vector3 { x: std.f32.MAX }.normalized() is .None }
+    assert Vector3 { x: std.f32.MAX }.normalized() is .None
 }
 
 test "the identity preserves all three coordinates" {
-    provide { CameraMath } {
-        let p = Vector3 { x: -1.5, y: 3.0, z: 4.5 }.transformed(Matrix.identity())
-        assert p.x == -1.5 && p.y == 3.0 && p.z == 4.5
-    }
+    let p = Vector3 { x: -1.5, y: 3.0, z: 4.5 }.transformed(Matrix.identity())
+    assert p.x == -1.5 && p.y == 3.0 && p.z == 4.5
 }
 
 test "then applies translation before nonuniform scaling" {
-    provide { CameraMath } {
-        let shift = Matrix.translation(Vector3 { x: 2.0, y: 3.0, z: -1.0 })
-        let scale = Matrix.scaling(Vector3 { x: 3.0, y: 4.0, z: 2.0 })
-        let p = Vector3 { x: 1.0, y: 0.5, z: 4.0 }.transformed(shift.then(scale))
-        assert p.x == 9.0 && p.y == 14.0 && p.z == 6.0
-    }
+    let shift = Matrix.translation(Vector3 { x: 2.0, y: 3.0, z: -1.0 })
+    let scale = Matrix.scaling(Vector3 { x: 3.0, y: 4.0, z: 2.0 })
+    let p = Vector3 { x: 1.0, y: 0.5, z: 4.0 }.transformed(shift.then(scale))
+    assert p.x == 9.0 && p.y == 14.0 && p.z == 6.0
 }
 
 test "a right handed Y rotation maps positive X to negative Z" {
-    provide { CameraMath } {
-        let turn = Matrix.rotation(Vector3 { y: 3.0 }, 90.0).get()?
-        let p = Vector3 { x: 1.0 }.transformed(turn)
-        assert p.x.abs() < 0.00001 && p.y == 0.0 && (p.z + 1.0).abs() < 0.00001
-    }
+    let turn = Matrix.rotation(Vector3 { y: 3.0 }, 90.0).get()?
+    let p = Vector3 { x: 1.0 }.transformed(turn)
+    assert p.x.abs() < 0.00001 && p.y == 0.0 && (p.z + 1.0).abs() < 0.00001
 }
 
 test "rotation about a zero axis is undefined" {
-    provide { CameraMath } { assert Matrix.rotation(Vector3 {}, 15.0) is .None }
+    assert Matrix.rotation(Vector3 {}, 15.0) is .None
+}
+
+test "checked normalization rejects a subnormal squared length" {
+    assert Vector3 { x: 1.0e-20 }.normalized() is .None
+}
+
+test "checked rotation rejects nonfinite degrees" {
+    assert Matrix.rotation(Vector3 { z: 1.0 }, std.f32.INFINITY) is .None
 }

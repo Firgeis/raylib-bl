@@ -1,0 +1,815 @@
+namespace benchmarks.raymath
+
+priv struct Input {
+    t: f32
+    p: raylib.Vector2
+    v: raylib.Vector3
+    h: raylib.Vector4
+    q: raylib.Quaternion
+    m: raylib.Matrix
+}
+
+/// Builds asymmetric, nonzero inputs before measuring. The matrices are rigid transforms.
+priv fn input(i: u64) -> Input {
+    let t = (i.to_f32() + 0.5) / 256.0
+    let x = 2.0 * t - 1.0
+    let y = ((i * 73) % 256).to_f32() / 128.0 - 0.99609375
+    let z = ((i * 151) % 256).to_f32() / 128.0 - 0.99609375
+    let p = raylib.Vector2 { x, y }.normalized_or_zero()
+    let v = raylib.Vector3 { x, y, z }.normalized_or_zero()
+    let h = raylib.Vector4 { x, y, z, w: 1.25 - t }
+    let q = raylib.Quaternion.from_vector4(h).normalized_or_zero()
+    let m = q.to_matrix()
+    m.rows[0][3] = y
+    m.rows[1][3] = z
+    m.rows[2][3] = x
+    Input { t, p, v, h, q, m }
+}
+
+/// Reads every field of one result per batch. Advancing the input offset by one and the
+/// output index by two samples all 256 inputs (step three) every 65,536 calls.
+priv fn sweep<T: std.Copy>(count: u64, move initial: T,
+                           batch: (u64, mut [T; 256]) -> () from {}, score: T -> f32 from {}) -> u64 {
+    let results = [initial; 256]
+    let sum = 0u64
+    for pass in 0..(count / 256) {
+        let offset = pass.black_box() & 255
+        batch(offset, mut results)
+        let value = score(results[(2 * pass) & 255])
+        let key = (value * 32.0 + 1048576.25).to_u64()
+        sum = sum.wrapping_add(key.wrapping_mul(1 + (pass & 255)))
+    }
+    sum / (count / 65536)
+}
+
+/// Dispatches once per batch, leaving the inner loops free of harness callbacks.
+priv fn bench<T: std.Copy>(name: str, move initial: T,
+                           batch: (u64, mut [T; 256]) -> () from {}, score: T -> f32 from {})
+    needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let warm = sweep(benchmarks.WARMUP, initial.clone(), batch, score)
+    let allocations = std.perf.heap_allocs()
+    let bytes = std.perf.heap_bytes()
+    let copies = std.perf.buffer_copies()
+    let start = std.perf.now_ns()
+    let checksum = sweep(benchmarks.CALLS, move initial, batch, score)
+    let elapsed = std.perf.now_ns() - start
+    benchmarks.report(name, benchmarks.Sample {
+        warm, checksum, elapsed
+        allocations: std.perf.heap_allocs() - allocations
+        bytes: std.perf.heap_bytes() - bytes
+        copies: std.perf.buffer_copies() - copies
+    })?
+}
+
+priv const LOW2: raylib.Vector2 = raylib.Vector2 { x: -0.75, y: -0.25 }
+priv const HIGH2: raylib.Vector2 = raylib.Vector2 { x: 0.5, y: 0.875 }
+priv const LOW3: raylib.Vector3 = raylib.Vector3 { x: -0.75, y: -0.25, z: -0.5 }
+priv const HIGH3: raylib.Vector3 = raylib.Vector3 { x: 0.5, y: 0.875, z: 0.25 }
+priv const UP: raylib.Vector3 = raylib.Vector3 { y: 1.0 }
+priv const PROJECTION: raylib.Matrix = raylib.Matrix { rows: [
+    [1.25, 0.0, 0.0, 0.0], [0.0, 1.75, 0.0, 0.0], [0.0, 0.0, -1.125, -2.125], [0.0, 0.0, -1.0, 0.0]
+] }
+
+/// Weights every output component in memory order, matching the C observer.
+priv fn score(values: [f32]) -> f32 {
+    let sum = 0.0f32
+    for i in 0..values.len() { sum += (i + 1).to_f32() * values[i] }
+    sum
+}
+
+/// Includes all four rows, not the column-major array conversion.
+priv fn matrix_score(m: raylib.Matrix) -> f32 {
+    let sum = 0.0f32
+    let weight = 1.0f32
+    for row in m.rows {
+        for cell in row {
+            sum += weight * cell
+            weight += 1.0
+        }
+    }
+    sum
+}
+
+/// Weights translation, XYZW rotation and scale in that order.
+priv fn parts_score(parts: raylib.Transform) -> f32 {
+    let t = parts.translation
+    let q = parts.rotation
+    let s = parts.scale
+    score([t.x, t.y, t.z, q.x, q.y, q.z, q.w, s.x, s.y, s.z])
+}
+
+/// Measures the scalar functions on signed inputs with varying bounds.
+priv fn scalars(inputs: [Input]) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    bench("Clamp", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = raylib.clamp(a[i].v.x, -b[i].t, b[i].t) }
+    }, { x => x })?
+    bench("Lerp", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = raylib.lerp(a[i].v.x, b[i].v.z, a[i].t) }
+    }, { x => x })?
+    bench("Normalize", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = raylib.normalize(a[i].v.x, -b[i].t, b[i].t) }
+    }, { x => x })?
+    bench("Remap", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = raylib.remap(a[i].v.x, -b[i].t, b[i].t, a[i].v.z, a[i].v.y) }
+    }, { x => x })?
+    bench("Wrap", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = raylib.wrap(a[i].v.x, -b[i].t, b[i].t) }
+    }, { x => x })?
+    bench("FloatEquals", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = if raylib.float_equals(a[i].v.x, b[i].v.x) { 1.0f32 } else { 0.0f32 } }
+    }, { x => x })?
+}
+
+/// Measures operations on pairs of unit 2D directions.
+priv fn vector2(inputs: [Input]) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    bench("Vector2Zero", raylib.Vector2.zero(), { _offset, mut out =>
+        for i in 0u64..256 { out[i] = raylib.Vector2.zero() }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2One", raylib.Vector2.zero(), { _offset, mut out =>
+        for i in 0u64..256 { out[i] = raylib.Vector2.one() }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2Add", raylib.Vector2.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.add(b[i].p) }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2AddValue", raylib.Vector2.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.add_value(b[i].t) }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2Subtract", raylib.Vector2.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.subtract(b[i].p) }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2SubtractValue", raylib.Vector2.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.subtract_value(b[i].t) }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2Length", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].p.length() }
+    }, { x => x })?
+    bench("Vector2LengthSqr", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].p.length_squared() }
+    }, { x => x })?
+    bench("Vector2DotProduct", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.dot(b[i].p) }
+    }, { x => x })?
+    bench("Vector2CrossProduct", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.cross(b[i].p) }
+    }, { x => x })?
+    bench("Vector2Distance", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.distance(b[i].p) }
+    }, { x => x })?
+    bench("Vector2DistanceSqr", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.distance_squared(b[i].p) }
+    }, { x => x })?
+    bench("Vector2Angle", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.angle(b[i].p) }
+    }, { x => x })?
+    bench("Vector2LineAngle", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.line_angle(b[i].p) }
+    }, { x => x })?
+    bench("Vector2Scale", raylib.Vector2.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.scale(b[i].t) }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2Multiply", raylib.Vector2.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.multiply(b[i].p) }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2Negate", raylib.Vector2.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].p.negated() }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2Divide", raylib.Vector2.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.divide(b[i].p) }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2Normalize", raylib.Vector2.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].p.normalized_or_zero() }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2Transform", raylib.Vector2.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.transformed(b[i].m) }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2Lerp", raylib.Vector2.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.lerp(b[i].p, a[i].t) }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2Reflect", raylib.Vector2.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.reflect(b[i].p) }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2Min", raylib.Vector2.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.min(b[i].p) }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2Max", raylib.Vector2.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.max(b[i].p) }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2Rotate", raylib.Vector2.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.rotated(b[i].v.z) }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2MoveTowards", raylib.Vector2.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.move_towards(b[i].p, a[i].t) }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2Invert", raylib.Vector2.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].p.reciprocal() }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2Clamp", raylib.Vector2.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].p.clamp(LOW2, HIGH2) }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2ClampValue", raylib.Vector2.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.clamp_length(0.25, 0.5 + b[i].t) }
+    }, { p => score([p.x, p.y]) })?
+    bench("Vector2Equals", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = if a[i].p.almost_equal(b[i].p) { 1.0f32 } else { 0.0f32 } }
+    }, { x => x })?
+    bench("Vector2Refract", raylib.Vector2.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].p.refract(b[i].p, 1.25) }
+    }, { p => score([p.x, p.y]) })?
+}
+
+/// Measures operations on pairs of unit 3D directions.
+priv fn vector3(inputs: [Input]) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    bench("Vector3Zero", raylib.Vector3.zero(), { _offset, mut out =>
+        for i in 0u64..256 { out[i] = raylib.Vector3.zero() }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3One", raylib.Vector3.zero(), { _offset, mut out =>
+        for i in 0u64..256 { out[i] = raylib.Vector3.one() }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3Add", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.add(b[i].v) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3AddValue", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.add_value(b[i].t) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3Subtract", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.subtract(b[i].v) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3SubtractValue", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.subtract_value(b[i].t) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3Scale", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.scale(b[i].t) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3Multiply", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.multiply(b[i].v) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3CrossProduct", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.cross(b[i].v) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3Perpendicular", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].v.perpendicular() }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3Length", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].v.length() }
+    }, { x => x })?
+    bench("Vector3LengthSqr", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].v.length_squared() }
+    }, { x => x })?
+    bench("Vector3DotProduct", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.dot(b[i].v) }
+    }, { x => x })?
+    bench("Vector3Distance", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.distance(b[i].v) }
+    }, { x => x })?
+    bench("Vector3DistanceSqr", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.distance_squared(b[i].v) }
+    }, { x => x })?
+    bench("Vector3Angle", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.angle(b[i].v) }
+    }, { x => x })?
+    bench("Vector3Negate", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].v.negated() }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3Divide", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.divide(b[i].v) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3Normalize", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].v.normalized_or_zero() }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3Project", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.project(b[i].v) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3Reject", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.reject(b[i].v) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3OrthoNormalize", (raylib.Vector3.zero(), raylib.Vector3.zero()), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.orthonormalized(b[i].v) }
+    }, { pair =>         let (u, v) = pair
+        score([u.x, u.y, u.z, v.x, v.y, v.z])
+    })?
+    bench("Vector3Transform", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.transformed(b[i].m) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3RotateByQuaternion", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.rotated_by_quaternion(b[i].q) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3RotateByAxisAngle", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.rotated_by_axis_angle(b[i].v, a[i].t) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3MoveTowards", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.move_towards(b[i].v, a[i].t) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3Lerp", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.lerp(b[i].v, a[i].t) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3CubicHermite", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.cubic_hermite(LOW3, b[i].v, HIGH3, a[i].t) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3Reflect", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.reflect(b[i].v) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3Min", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.min(b[i].v) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3Max", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.max(b[i].v) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3Barycenter", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].v.barycenter(LOW3, HIGH3, raylib.Vector3.zero()) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3Unproject", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.unproject(PROJECTION, b[i].m) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3ToFloatV", [0.0f32; 3], { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].v.to_floats() }
+    }, { v => score(v) })?
+    bench("Vector3Invert", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].v.reciprocal() }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3Clamp", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].v.clamp(LOW3, HIGH3) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3ClampValue", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.clamp_length(0.25, 0.5 + b[i].t) }
+    }, { v => score(v.to_floats()) })?
+    bench("Vector3Equals", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = if a[i].v.almost_equal(b[i].v) { 1.0f32 } else { 0.0f32 } }
+    }, { x => x })?
+    bench("Vector3Refract", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].v.refract(b[i].v, 1.25) }
+    }, { v => score(v.to_floats()) })?
+}
+
+/// Measures operations on pairs of 4D directions.
+priv fn vector4(inputs: [Input]) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    bench("Vector4Zero", raylib.Vector4.zero(), { _offset, mut out =>
+        for i in 0u64..256 { out[i] = raylib.Vector4.zero() }
+    }, { p => score([p.x, p.y, p.z, p.w]) })?
+    bench("Vector4One", raylib.Vector4.zero(), { _offset, mut out =>
+        for i in 0u64..256 { out[i] = raylib.Vector4.one() }
+    }, { p => score([p.x, p.y, p.z, p.w]) })?
+    bench("Vector4Add", raylib.Vector4.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].h.add(b[i].h) }
+    }, { p => score([p.x, p.y, p.z, p.w]) })?
+    bench("Vector4AddValue", raylib.Vector4.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].h.add_value(b[i].t) }
+    }, { p => score([p.x, p.y, p.z, p.w]) })?
+    bench("Vector4Subtract", raylib.Vector4.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].h.subtract(b[i].h) }
+    }, { p => score([p.x, p.y, p.z, p.w]) })?
+    bench("Vector4SubtractValue", raylib.Vector4.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].h.subtract_value(b[i].t) }
+    }, { p => score([p.x, p.y, p.z, p.w]) })?
+    bench("Vector4Length", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].h.length() }
+    }, { x => x })?
+    bench("Vector4LengthSqr", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].h.length_squared() }
+    }, { x => x })?
+    bench("Vector4DotProduct", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].h.dot(b[i].h) }
+    }, { x => x })?
+    bench("Vector4Distance", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].h.distance(b[i].h) }
+    }, { x => x })?
+    bench("Vector4DistanceSqr", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].h.distance_squared(b[i].h) }
+    }, { x => x })?
+    bench("Vector4Scale", raylib.Vector4.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].h.scale(b[i].t) }
+    }, { p => score([p.x, p.y, p.z, p.w]) })?
+    bench("Vector4Multiply", raylib.Vector4.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].h.multiply(b[i].h) }
+    }, { p => score([p.x, p.y, p.z, p.w]) })?
+    bench("Vector4Negate", raylib.Vector4.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].h.negated() }
+    }, { p => score([p.x, p.y, p.z, p.w]) })?
+    bench("Vector4Divide", raylib.Vector4.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].h.divide(b[i].h) }
+    }, { p => score([p.x, p.y, p.z, p.w]) })?
+    bench("Vector4Normalize", raylib.Vector4.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].h.normalized_or_zero() }
+    }, { p => score([p.x, p.y, p.z, p.w]) })?
+    bench("Vector4Lerp", raylib.Vector4.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].h.lerp(b[i].h, a[i].t) }
+    }, { p => score([p.x, p.y, p.z, p.w]) })?
+    bench("Vector4Min", raylib.Vector4.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].h.min(b[i].h) }
+    }, { p => score([p.x, p.y, p.z, p.w]) })?
+    bench("Vector4Max", raylib.Vector4.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].h.max(b[i].h) }
+    }, { p => score([p.x, p.y, p.z, p.w]) })?
+    bench("Vector4MoveTowards", raylib.Vector4.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].h.move_towards(b[i].h, a[i].t) }
+    }, { p => score([p.x, p.y, p.z, p.w]) })?
+    bench("Vector4Invert", raylib.Vector4.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].h.reciprocal() }
+    }, { p => score([p.x, p.y, p.z, p.w]) })?
+    bench("Vector4Equals", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = if a[i].h.almost_equal(b[i].h) { 1.0f32 } else { 0.0f32 } }
+    }, { x => x })?
+}
+
+/// Measures full matrix results, including the fourth row and translation.
+priv fn matrices(inputs: [Input]) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    bench("MatrixDeterminant", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].m.determinant() }
+    }, { x => x })?
+    bench("MatrixTrace", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].m.trace() }
+    }, { x => x })?
+    bench("MatrixTranspose", raylib.Matrix.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].m.transposed() }
+    }, { m => matrix_score(m) })?
+    bench("MatrixInvert", raylib.Matrix.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].m.inverse() }
+    }, { m => matrix_score(m) })?
+    bench("MatrixIdentity", raylib.Matrix.identity(), { _offset, mut out =>
+        for i in 0u64..256 { out[i] = raylib.Matrix.identity() }
+    }, { m => matrix_score(m) })?
+    bench("MatrixAdd", raylib.Matrix.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].m.add(b[i].m) }
+    }, { m => matrix_score(m) })?
+    bench("MatrixSubtract", raylib.Matrix.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].m.subtract(b[i].m) }
+    }, { m => matrix_score(m) })?
+    bench("MatrixMultiply", raylib.Matrix.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].m.then(b[i].m) }
+    }, { m => matrix_score(m) })?
+    bench("MatrixMultiplyValue", raylib.Matrix.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].m.multiply_value(b[i].t) }
+    }, { m => matrix_score(m) })?
+    bench("MatrixTranslate", raylib.Matrix.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = raylib.Matrix.translation(a[i].v) }
+    }, { m => matrix_score(m) })?
+    bench("MatrixRotate", raylib.Matrix.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = raylib.Matrix.rotation_axis_angle(a[i].v, b[i].t) }
+    }, { m => matrix_score(m) })?
+    bench("MatrixRotateX", raylib.Matrix.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = raylib.Matrix.rotation_x(a[i].v.x) }
+    }, { m => matrix_score(m) })?
+    bench("MatrixRotateY", raylib.Matrix.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = raylib.Matrix.rotation_y(a[i].v.y) }
+    }, { m => matrix_score(m) })?
+    bench("MatrixRotateZ", raylib.Matrix.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = raylib.Matrix.rotation_z(a[i].v.z) }
+    }, { m => matrix_score(m) })?
+    bench("MatrixRotateXYZ", raylib.Matrix.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = raylib.Matrix.rotation_xyz(a[i].v) }
+    }, { m => matrix_score(m) })?
+    bench("MatrixRotateZYX", raylib.Matrix.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = raylib.Matrix.rotation_zyx(a[i].v) }
+    }, { m => matrix_score(m) })?
+    bench("MatrixScale", raylib.Matrix.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = raylib.Matrix.scaling(a[i].v) }
+    }, { m => matrix_score(m) })?
+    bench("MatrixFrustum", raylib.Matrix.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = raylib.Matrix.frustum(-a[i].t.to_f64(), b[i].t.to_f64(), -b[i].t.to_f64(), a[i].t.to_f64(), 0.1, 100.0) }
+    }, { m => matrix_score(m) })?
+    bench("MatrixPerspective", raylib.Matrix.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = raylib.Matrix.perspective(a[i].t.to_f64() + 0.5, b[i].t.to_f64() + 1.0, 0.1, 100.0) }
+    }, { m => matrix_score(m) })?
+    bench("MatrixOrtho", raylib.Matrix.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = raylib.Matrix.orthographic(-a[i].t.to_f64(), b[i].t.to_f64(), -b[i].t.to_f64(), a[i].t.to_f64(), 0.1, 100.0) }
+    }, { m => matrix_score(m) })?
+    bench("MatrixLookAt", raylib.Matrix.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = raylib.Matrix.look_at(a[i].v, b[i].v, UP) }
+    }, { m => matrix_score(m) })?
+    bench("MatrixToFloatV", [0.0f32; 16], { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].m.to_floats() }
+    }, { values => score(values) })?
+}
+
+/// Measures quaternion operations and transformation assembly and extraction.
+priv fn rotations(inputs: [Input]) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    bench("QuaternionAdd", raylib.Quaternion.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].q.add(b[i].q) }
+    }, { q => score([q.x, q.y, q.z, q.w]) })?
+    bench("QuaternionAddValue", raylib.Quaternion.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].q.add_value(b[i].t) }
+    }, { q => score([q.x, q.y, q.z, q.w]) })?
+    bench("QuaternionSubtract", raylib.Quaternion.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].q.subtract(b[i].q) }
+    }, { q => score([q.x, q.y, q.z, q.w]) })?
+    bench("QuaternionSubtractValue", raylib.Quaternion.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].q.subtract_value(b[i].t) }
+    }, { q => score([q.x, q.y, q.z, q.w]) })?
+    bench("QuaternionIdentity", raylib.Quaternion.identity(), { _offset, mut out =>
+        for i in 0u64..256 { out[i] = raylib.Quaternion.identity() }
+    }, { q => score([q.x, q.y, q.z, q.w]) })?
+    bench("QuaternionLength", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].q.length() }
+    }, { x => x })?
+    bench("QuaternionNormalize", raylib.Quaternion.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].q.normalized_or_zero() }
+    }, { q => score([q.x, q.y, q.z, q.w]) })?
+    bench("QuaternionInvert", raylib.Quaternion.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].q.inverse() }
+    }, { q => score([q.x, q.y, q.z, q.w]) })?
+    bench("QuaternionMultiply", raylib.Quaternion.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].q.multiply(b[i].q) }
+    }, { q => score([q.x, q.y, q.z, q.w]) })?
+    bench("QuaternionScale", raylib.Quaternion.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].q.scale(b[i].t) }
+    }, { q => score([q.x, q.y, q.z, q.w]) })?
+    bench("QuaternionDivide", raylib.Quaternion.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].q.divide(b[i].q) }
+    }, { q => score([q.x, q.y, q.z, q.w]) })?
+    bench("QuaternionLerp", raylib.Quaternion.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].q.lerp(b[i].q, a[i].t) }
+    }, { q => score([q.x, q.y, q.z, q.w]) })?
+    bench("QuaternionNlerp", raylib.Quaternion.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].q.nlerp(b[i].q, a[i].t) }
+    }, { q => score([q.x, q.y, q.z, q.w]) })?
+    bench("QuaternionSlerp", raylib.Quaternion.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].q.slerp(b[i].q, a[i].t) }
+    }, { q => score([q.x, q.y, q.z, q.w]) })?
+    bench("QuaternionCubicHermiteSpline", raylib.Quaternion.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].q.cubic_hermite(raylib.Quaternion.from_vector4(a[i].h), b[i].q, raylib.Quaternion.from_vector4(b[i].h), a[i].t) }
+    }, { q => score([q.x, q.y, q.z, q.w]) })?
+    bench("QuaternionFromVector3ToVector3", raylib.Quaternion.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = raylib.Quaternion.from_vectors(a[i].v, b[i].v) }
+    },
+          { q => score([q.x, q.y, q.z, q.w]) })?
+    bench("QuaternionFromMatrix", raylib.Quaternion.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = raylib.Quaternion.from_matrix(a[i].m) }
+    }, { q => score([q.x, q.y, q.z, q.w]) })?
+    bench("QuaternionToMatrix", raylib.Matrix.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].q.to_matrix() }
+    }, { m => matrix_score(m) })?
+    bench("QuaternionFromAxisAngle", raylib.Quaternion.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = raylib.Quaternion.from_axis_angle(a[i].v, b[i].t) }
+    },
+          { q => score([q.x, q.y, q.z, q.w]) })?
+    bench("QuaternionToAxisAngle", inputs[0].q.to_axis_angle(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].q.to_axis_angle() }
+    },
+          { r => score([r.axis.x, r.axis.y, r.axis.z, r.radians]) })?
+    bench("QuaternionFromEuler", raylib.Quaternion.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = raylib.Quaternion.from_euler(a[i].v) }
+    }, { q => score([q.x, q.y, q.z, q.w]) })?
+    bench("QuaternionToEuler", raylib.Vector3.zero(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].q.to_euler() }
+    }, { v => score(v.to_floats()) })?
+    bench("QuaternionTransform", raylib.Quaternion.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = a[i].q.transformed(b[i].m) }
+    }, { q => score([q.x, q.y, q.z, q.w]) })?
+    bench("QuaternionEquals", 0.0f32, { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = if a[i].q.almost_equal(b[i].q) { 1.0f32 } else { 0.0f32 } }
+    }, { x => x })?
+    bench("MatrixCompose", raylib.Matrix.identity(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        let b = inputs[offset + 67..offset + 323]
+        for i in 0u64..256 { out[i] = raylib.Matrix.compose(a[i].v, b[i].q, b[i].v) }
+    }, { m => matrix_score(m) })?
+    bench("MatrixDecompose", inputs[0].m.decompose(), { offset, mut out =>
+        let a = inputs[offset..offset + 256]
+        for i in 0u64..256 { out[i] = a[i].m.decompose() }
+    }, { parts => parts_score(parts) })?
+}
+
+/// Measures the public math operations without any raylib service.
+pub fn main() fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        let inputs = Vec.with_capacity<Input>(579)
+        for i in 0u64..579 { inputs.push(input(i & 255)) }
+        scalars(inputs)?
+        vector2(inputs)?
+        vector3(inputs)?
+        vector4(inputs)?
+        matrices(inputs)?
+        rotations(inputs)?
+    }
+}

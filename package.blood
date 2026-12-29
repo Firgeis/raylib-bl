@@ -1,6 +1,6 @@
 Package {
     name: "raylib"
-    version: "1.0.0-rc.4"
+    version: "1.0.0-rc.5"
     ffi: Ffi {
         symbols: [
             "rlb_is_windows", "rlb_drop_pending", "rlb_drop_size", "rlb_drop_take"
@@ -15,7 +15,6 @@ Package {
             "rlb_mesh_generate", "rlb_mesh_map", "rlb_mesh_create", "rlb_mesh_close"
             "rlb_mesh_vertex", "rlb_mesh_triangle", "rlb_mesh_bounds", "rlb_mesh_hit", "rlb_mesh_tangents", "rlb_mesh_tangent"
             "rlb_mesh_detach", "rlb_mesh_upload", "rlb_mesh_vectors", "rlb_mesh_uvs", "rlb_mesh_draw"
-            "rlb_vector_normalize", "rlb_transform_point", "rlb_translate", "rlb_scale", "rlb_rotate", "rlb_then"
             "rlb_camera_basis", "rlb_camera_view", "rlb_project", "rlb_pick", "rlb_move_camera", "UpdateCamera"
             "rlb_spheres_f32", "rlb_boxes_f32", "rlb_box_sphere", "rlb_ray_box", "rlb_ray_sphere", "rlb_ray_triangle", "rlb_ray_quad"
             "rlb_view_space", "rlb_line3", "rlb_point3", "rlb_circle3", "rlb_triangle3", "rlb_strip3"

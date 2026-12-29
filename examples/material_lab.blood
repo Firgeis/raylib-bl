@@ -61,7 +61,7 @@ priv fn locate(ray: raylib.Ray) -> raylib.Vector3 {
 }
 
 /// Scales one unit cube per tile, keeping its bottom at ground level.
-priv fn ripple(mut tiles: [raylib.Matrix], center: raylib.Vector3, phase: f32) needs { raylib.CameraMath } {
+priv fn ripple(mut tiles: [raylib.Matrix], center: raylib.Vector3, phase: f32) {
     for i in 0..tiles.len() {
         let x = (i % 29).to_f32() - 14.0
         let z = (i / 29).to_f32() - 8.0

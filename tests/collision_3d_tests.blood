@@ -117,7 +117,7 @@ test "the second triangle of a quad is pickable" {
 }
 
 test "mesh ray hits the nearer transformed cube face in world units" {
-    provide { Meshes, CameraMath, Collision } {
+    provide { Meshes, Collision } {
         let mesh = Mesh.cube(Vector3 { x: 1.0, y: 3.0, z: 2.0 })?
         defer Mesh.close(move mesh)
         let ray = Ray { position: Vector3 { x: 3.75, z: 9.0 }, direction: Vector3 { z: -4.0 } }

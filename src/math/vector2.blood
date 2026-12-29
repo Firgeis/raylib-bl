@@ -1,0 +1,132 @@
+namespace raylib
+
+/// Returns the origin.
+pub fn Vector2.zero() -> Vector2 { Vector2 { x: 0.0, y: 0.0 } }
+
+/// Returns one in both components.
+pub fn Vector2.one() -> Vector2 { Vector2 { x: 1.0, y: 1.0 } }
+
+/// Adds corresponding components.
+pub fn Vector2.add(a: Vector2, b: Vector2) -> Vector2 { Vector2 { x: a.x + b.x, y: a.y + b.y } }
+
+/// Adds the same value to both components.
+pub fn Vector2.add_value(v: Vector2, value: f32) -> Vector2 { Vector2 { x: v.x + value, y: v.y + value } }
+
+/// Subtracts corresponding components.
+pub fn Vector2.subtract(a: Vector2, b: Vector2) -> Vector2 { Vector2 { x: a.x - b.x, y: a.y - b.y } }
+
+/// Subtracts the same value from both components.
+pub fn Vector2.subtract_value(v: Vector2, value: f32) -> Vector2 { v.add_value(-value) }
+
+/// Returns the Euclidean length.
+pub fn Vector2.length(v: Vector2) -> f32 { v.length_squared().sqrt() }
+
+/// Returns the squared length without a square root.
+pub fn Vector2.length_squared(v: Vector2) -> f32 { v.dot(v) }
+
+/// Returns the dot product.
+pub fn Vector2.dot(a: Vector2, b: Vector2) -> f32 { a.x * b.x + a.y * b.y }
+
+/// Returns the signed area of the parallelogram spanned by a and b.
+pub fn Vector2.cross(a: Vector2, b: Vector2) -> f32 { a.x * b.y - a.y * b.x }
+
+/// Returns the distance between two points.
+pub fn Vector2.distance(a: Vector2, b: Vector2) -> f32 { a.subtract(b).length() }
+
+/// Returns the squared distance between two points.
+pub fn Vector2.distance_squared(a: Vector2, b: Vector2) -> f32 { a.subtract(b).length_squared() }
+
+/// Returns the signed angle from a to b in radians, positive clockwise on a Y-down screen.
+pub fn Vector2.angle(a: Vector2, b: Vector2) -> f32 { std.f32.atan2(a.cross(b), a.dot(b)) }
+
+/// Returns the line's heading from positive X in radians, positive toward negative Y.
+pub fn Vector2.line_angle(start: Vector2, end: Vector2) -> f32 {
+    -std.f32.atan2(end.y - start.y, end.x - start.x)
+}
+
+/// Multiplies both components by a scalar.
+pub fn Vector2.scale(v: Vector2, factor: f32) -> Vector2 { Vector2 { x: v.x * factor, y: v.y * factor } }
+
+/// Multiplies corresponding components.
+pub fn Vector2.multiply(a: Vector2, b: Vector2) -> Vector2 { Vector2 { x: a.x * b.x, y: a.y * b.y } }
+
+/// Reverses direction.
+pub fn Vector2.negated(v: Vector2) -> Vector2 { Vector2 { x: -v.x, y: -v.y } }
+
+/// Divides corresponding components, using floating-point division even for zero divisors.
+pub fn Vector2.divide(a: Vector2, b: Vector2) -> Vector2 { Vector2 { x: a.x / b.x, y: a.y / b.y } }
+
+/// Returns the unit direction, or zero if the computed length isn't positive.
+pub fn Vector2.normalized_or_zero(v: Vector2) -> Vector2 {
+    let length = v.length()
+    if length > 0.0 { v.scale(1.0 / length) } else { Vector2.zero() }
+}
+
+/// Transforms a point at Z = 0 with translation and no perspective divide.
+pub fn Vector2.transformed(point: Vector2, matrix: Matrix) -> Vector2 {
+    let p = Vector3 { x: point.x, y: point.y }.transformed(matrix)
+    Vector2 { x: p.x, y: p.y }
+}
+
+/// Interpolates each component without clamping the amount.
+pub fn Vector2.lerp(a: Vector2, b: Vector2, amount: f32) -> Vector2 { a.add(b.subtract(a).scale(amount)) }
+
+/// Reflects an incident vector across a surface with the given unit normal.
+pub fn Vector2.reflect(v: Vector2, normal: Vector2) -> Vector2 {
+    v.subtract(normal.scale(2.0).scale(v.dot(normal)))
+}
+
+/// Takes the lesser value along each axis.
+pub fn Vector2.min(a: Vector2, b: Vector2) -> Vector2 {
+    Vector2 { x: std.f32.min(a.x, b.x), y: std.f32.min(a.y, b.y) }
+}
+
+/// Takes the greater value along each axis.
+pub fn Vector2.max(a: Vector2, b: Vector2) -> Vector2 {
+    Vector2 { x: std.f32.max(a.x, b.x), y: std.f32.max(a.y, b.y) }
+}
+
+/// Rotates about the origin in radians, positive clockwise on a Y-down screen.
+pub fn Vector2.rotated(v: Vector2, radians: f32) -> Vector2 {
+    let c = radians.cos()
+    let s = radians.sin()
+    Vector2 { x: v.x * c - v.y * s, y: v.x * s + v.y * c }
+}
+
+/// Steps toward the target without overshooting. A negative distance moves away.
+pub fn Vector2.move_towards(v: Vector2, target: Vector2, distance: f32) -> Vector2 {
+    let delta = target.subtract(v)
+    let square = delta.length_squared()
+    if square == 0.0 || (distance >= 0.0 && square <= distance * distance) { return target }
+    let length = square.sqrt()
+    Vector2 { x: v.x + delta.x / length * distance, y: v.y + delta.y / length * distance }
+}
+
+/// Returns the reciprocal of each component.
+pub fn Vector2.reciprocal(v: Vector2) -> Vector2 { Vector2.one().divide(v) }
+
+/// Clamps each component independently.
+pub fn Vector2.clamp(v: Vector2, low: Vector2, high: Vector2) -> Vector2 { v.max(low).min(high) }
+
+/// Clamps the magnitude without changing direction. Zero stays zero.
+pub fn Vector2.clamp_length(v: Vector2, low: f32, high: f32) -> Vector2 {
+    let length = v.length()
+    if length > 0.0 {
+        if length < low { return v.scale(low / length) }
+        if length > high { return v.scale(high / length) }
+    }
+    v
+}
+
+/// Compares each component using raymath's tolerance.
+pub fn Vector2.almost_equal(a: Vector2, b: Vector2) -> bool {
+    float_equals(a.x, b.x) && float_equals(a.y, b.y)
+}
+
+/// Refracts a unit incident direction across a unit normal. Use the incident/transmitted
+/// index ratio. Total internal reflection returns zero.
+pub fn Vector2.refract(v: Vector2, normal: Vector2, ratio: f32) -> Vector2 {
+    let dot = v.dot(normal)
+    let d = 1.0 - ratio * ratio * (1.0 - dot * dot)
+    if d >= 0.0 { v.scale(ratio).subtract(normal.scale(ratio * dot + d.sqrt())) } else { Vector2.zero() }
+}

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0-rc.5 — release candidate
+
+RC5 adds a [pure Blood port of raymath](README.md#raymath) for raylib **6.2** and Blood **0.0.25**. The [function index](compat/raymath/6.2/functions.txt) maps all 146 C functions to their Blood counterparts.
+
+- Use `Vector2`, `Vector3`, `Vector4`, `Matrix`, `Quaternion` and scalar math without providing a service. Raymath angles are radians. The checked `Matrix.rotation` still takes degrees and `Vector3.normalized` still returns an option.
+- Cache repeated SLERP between unit orientations with [QuaternionArc.between](README.md#repeated-quaternion-interpolation). This wrapper extension is not part of the upstream function index.
+- Existing callers need no changes. `CameraMath` is no longer required for vector and matrix operations, `Model.bounds`, `Ray.hit_model` or the three model draw methods. [Rebuild the native archive](README.md#use-in-your-project) with the wrapper.
+- `make test-raymath` runs the port in isolation without native libraries. `make check-api` checks the reviewed raymath header and function index against the pinned release.
+
 ## 1.0.0-rc.4 — release candidate
 
 RC4 adds experimental [Windows support](README.md#windows-experimental) for `x86_64-pc-windows-msvc`. Use `win32` for a window or `memory` for headless rendering. Blood **0.0.25** and raylib **6.2** are unchanged. [Rebuild the native archive](README.md#use-in-your-project) from the same revision as the Blood package.

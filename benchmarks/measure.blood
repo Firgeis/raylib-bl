@@ -1,7 +1,7 @@
 namespace benchmarks
 
-priv const WARMUP: u64 = 262144
-priv const CALLS: u64 = 4194304
+pub const WARMUP: u64 = 262144
+pub const CALLS: u64 = 4194304
 
 @derive(Copy)
 pub struct Sample {

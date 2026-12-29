@@ -1,0 +1,51 @@
+namespace raylib
+
+/// Builds an affine matrix from three basis columns and an origin.
+priv fn basis_matrix(x: Vector3, y: Vector3, z: Vector3, origin: Vector3) -> Matrix {
+    Matrix { rows: [[x.x, y.x, z.x, origin.x], [x.y, y.y, z.y, origin.y],
+                    [x.z, y.z, z.z, origin.z], [0.0, 0.0, 0.0, 1.0]] }
+}
+
+/// Creates a transform that scales along local axes, rotates by a unit quaternion and translates.
+pub fn Matrix.compose(translation: Vector3, rotation: Quaternion, scale: Vector3) -> Matrix {
+    let x = Vector3 { x: scale.x }.rotated_by_quaternion(rotation)
+    let y = Vector3 { y: scale.y }.rotated_by_quaternion(rotation)
+    let z = Vector3 { z: scale.z }.rotated_by_quaternion(rotation)
+    basis_matrix(x, y, z, translation)
+}
+
+/// Reads one XYZ column, omitting the homogeneous coordinate.
+priv fn xyz_column(matrix: Matrix, i: u64) -> Vector3 {
+    Vector3 { x: matrix.rows[0][i], y: matrix.rows[1][i], z: matrix.rows[2][i] }
+}
+
+/// Splits an affine matrix into translation, rotation and scale, discarding shear.
+/// Reflections negate all three scales. A collapsed basis need not give a unit rotation.
+pub fn Matrix.decompose(matrix: Matrix) -> Transform {
+    let epsilon = 1.0e-9f32
+    let stabilizer = epsilon
+    for i in 0u64..3 {
+        for j in 0u64..3 { stabilizer = std.f32.max(stabilizer, matrix.rows[i][j].abs()) }
+    }
+    let x = xyz_column(matrix, 0).scale(1.0 / stabilizer)
+    let y = xyz_column(matrix, 1).scale(1.0 / stabilizer)
+    let z = xyz_column(matrix, 2).scale(1.0 / stabilizer)
+    let sx = x.length()
+    if sx > epsilon { x = x.scale(1.0 / sx) }
+    y = y.subtract(x.scale(x.dot(y)))
+    let sy = y.length()
+    if sy > epsilon { y = y.scale(1.0 / sy) }
+    z = z.subtract(x.scale(x.dot(z)))
+    z = z.subtract(y.scale(y.dot(z)))
+    let sz = z.length()
+    if sz > epsilon { z = z.scale(1.0 / sz) }
+    let scale = Vector3 { x: sx, y: sy, z: sz }
+    if x.dot(y.cross(z)) < 0.0 {
+        scale = scale.negated()
+        x = x.negated()
+        y = y.negated()
+        z = z.negated()
+    }
+    let rotation = Quaternion.from_matrix(basis_matrix(x, y, z, Vector3.zero()))
+    Transform { translation: xyz_column(matrix, 3), rotation, scale: scale.scale(stabilizer) }
+}

@@ -1,0 +1,33 @@
+namespace raylib
+
+test "raymath 4D length includes W" {
+    let v = Vector4 { x: 1.0, y: 2.0, z: 2.0, w: -4.0 }
+    assert v.length_squared() == 25.0
+    assert v.normalized_or_zero().almost_equal(Vector4 { x: 0.2, y: 0.4, z: 0.4, w: -0.8 })
+}
+
+test "raymath 4D component multiplication is not a Hamilton product" {
+    let v = Vector4 { x: 1.0, y: -2.0, z: 4.0, w: -8.0 }
+    let result = v.add_value(2.0).multiply(v.reciprocal()).subtract_value(1.0)
+    assert result.almost_equal(Vector4 { x: 2.0, y: -1.0, z: 0.5, w: -0.25 })
+}
+
+test "raymath 4D movement measures distance along W" {
+    let v = Vector4 { x: 3.0, w: -2.0 }
+    let target = Vector4 { x: 3.0, w: 6.0 }
+    assert v.distance(target) == 8.0 && v.distance_squared(target) == 64.0
+    assert v.move_towards(target, 4.0).almost_equal(v.lerp(target, 0.5))
+    assert v.move_towards(target, 9.0).almost_equal(target)
+}
+
+test "raymath 4D min and max select individual components" {
+    let v = Vector4 { x: -2.0, y: 3.0, z: -4.0, w: 5.0 }
+    assert v.min(Vector4.zero()).almost_equal(Vector4 { x: -2.0, z: -4.0 })
+    assert v.max(Vector4.zero()).almost_equal(Vector4 { y: 3.0, w: 5.0 })
+}
+
+test "raymath homogeneous W scales translation without dividing" {
+    let shift = Matrix.translation(Vector3 { x: -1.0, y: 2.0, z: 4.0 })
+    let v = Vector4 { x: 2.0, y: -3.0, z: 4.0, w: 2.0 }.transformed(shift)
+    assert v.almost_equal(Vector4 { y: 1.0, z: 12.0, w: 2.0 })
+}

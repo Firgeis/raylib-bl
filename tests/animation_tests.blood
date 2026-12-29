@@ -96,7 +96,7 @@ test "animation joints retain source order even when children precede parents" {
 }
 
 test "animation skin ignores the mesh node transform and applies inverse bind once" {
-    provide { Meshes, CameraMath } {
+    provide { Meshes } {
         let model = test_rig()?
         defer Model.close(move model)
         assert model.bounds(Matrix.identity())?.max.x == 2.0
@@ -168,7 +168,7 @@ test "animation crossfade uses both sample times and defaults absent tracks to r
 }
 
 test "animation bounds and picking see the same held final pose" {
-    provide { Meshes, CameraMath, Collision } {
+    provide { Meshes, Collision } {
         let model = test_rig()?
         defer Model.close(move model)
         let ray = Ray { position: Vector3 { x: 4.0, y: 0.2, z: 3.0 }, direction: Vector3 { z: -1.0 } }

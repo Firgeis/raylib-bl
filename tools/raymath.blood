@@ -1,0 +1,35 @@
+namespace tools
+
+/// Verifies the reviewed scalar C surface against the public port for the selected raylib release.
+priv fn check_raymath(pin: str, version: str) needs { std.sys.Fs, std.sys.Process, std.sys.Stdio }
+    fails { std.sys.IoError, std.Malformed, std.json.Bad, Rejected } {
+    let directory = "compat/raymath/$version"
+    let review = std.sys.Fs.read_text("$directory/README.md")?
+    let header = std.sys.Fs.read_text(".native/upstream/$pin/src/raymath.h")?
+    let digest = std.enc.hex_32(std.crypto.sha256(header))
+    require(review.contains("/blob/$pin/src/raymath.h"), "Review raymath for raylib $version at $pin")?
+    require(review.contains("SHA-256: `$digest`"), "Review changes to raymath.h ($digest)")?
+
+    let upstream = Set.new<str>()
+    for line in header.lines() {
+        if !line.starts_with("RMAPI ") { continue }
+        let fields = std.text.split_whitespace(split_field(line, "(")?.before)
+        require(fields.len() == 3 && upstream.insert(fields[2].clone()), "Unexpected raymath declaration: $line")?
+    }
+    let info = std.json.decode<Inventory>(run(["blood", "--json", "map", "--sig", "--kind", "fn", "--in", "src/math"])?)?
+    require(info.skipped == 0 && !upstream.is_empty(), "Incomplete raymath inventory")?
+    let port = Set.new<str>()
+    for item in info.sigs {
+        require(!item.sig.contains(" needs ") && !item.sig.contains(" fails "), "Expected pure math: ${item.sig}")?
+        let _ = port.insert(item.name.clone())
+    }
+    let count = upstream.len()
+    for line in std.sys.Fs.read_text("$directory/functions.txt")?.lines() {
+        let fields = std.text.split_whitespace(line)
+        require(fields.len() == 2, "Invalid raymath mapping: $line")?
+        require(upstream.remove(fields[0]), "Unknown or duplicate raymath entry: $line")?
+        require(port.remove("raylib.${fields[1]}"), "Missing or duplicate Blood implementation: $line")?
+    }
+    for name in upstream.items_view() { fail Rejected { message: "Unmapped raymath function: $name" } }
+    report("$count raymath functions verified for raylib $version\n")?
+}

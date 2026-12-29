@@ -71,7 +71,7 @@ priv fn model_descriptor(uploaded: GpuModel, index: u64, overrides: [Material]) 
 
 /// Composes placements in local-to-world order. A later draw failure cannot undo earlier submissions.
 priv fn submit_model(uploaded: GpuModel, transform: Matrix, tint: Color, overrides: [Material])
-    needs { CameraMath, ColorMath, Graphics, Diagnostics } fails { Material.Error } {
+    needs { ColorMath, Graphics, Diagnostics } fails { Material.Error } {
     if !model_affine(transform) { fail .InvalidTransform }
     for part in uploaded.source.parts {
         let material = model_descriptor(uploaded, part.material, overrides)?
@@ -85,21 +85,21 @@ priv fn submit_model(uploaded: GpuModel, transform: Matrix, tint: Color, overrid
 /// Draws every placement using its assigned surface and a single multiplicative tint.
 /// Supply an affine world transform. Earlier parts remain drawn if a subsequent part fails.
 pub fn Scene3D.draw_model(scene: Scene3D, uploaded: GpuModel, transform: Matrix, tint: Color)
-    needs { CameraMath, ColorMath, Graphics, Diagnostics } fails { Material.Error } {
+    needs { ColorMath, Graphics, Diagnostics } fails { Material.Error } {
     submit_model(uploaded, transform, tint, [])?
 }
 
 /// Replaces material slots starting at zero for this draw only. Higher slots retain their
 /// stored appearance. Surface sidedness is preserved. All shaders and textures are borrowed, just like `draw_material`.
 pub fn Scene3D.draw_model_materials(scene: Scene3D, uploaded: GpuModel, transform: Matrix, overrides: [Material])
-    needs { CameraMath, ColorMath, Graphics, Diagnostics } fails { Material.Error } {
+    needs { ColorMath, Graphics, Diagnostics } fails { Material.Error } {
     submit_model(uploaded, transform, WHITE, overrides)?
 }
 
 /// Draws the triangle edges with the assigned surfaces and tint, restoring filled drawing
 /// even on error. Uses the same transforms and depth test as `draw_model`.
 pub fn Scene3D.draw_model_wires(scene: Scene3D, uploaded: GpuModel, transform: Matrix, tint: Color)
-    needs { CameraMath, ColorMath, Graphics, Diagnostics } fails { Material.Error } {
+    needs { ColorMath, Graphics, Diagnostics } fails { Material.Error } {
     Graphics.model_wire(true)
     defer Graphics.model_wire(false)
     submit_model(uploaded, transform, tint, [])?

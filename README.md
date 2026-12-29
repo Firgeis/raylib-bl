@@ -350,6 +350,38 @@ You can also work without a window or framebuffer. Use `provide { raylib.Collisi
 
 Use `raylib.ColorMath` to [convert and blend colors](src/color.blood) or [read and write pixels](src/pixels.blood). Both `Desktop` and `Headless` include it. `Color.from_hex` takes `0xRRGGBBAA`, with alpha last. `PixelFormat.data_size` counts bytes for one level in any of the 24 formats. You can read individual pixels in the 13 uncompressed formats and write them in the seven integer formats.
 
+### Raymath
+
+The [pure Blood math implementation](src/math) covers all [146 raymath functions](compat/raymath/6.2/functions.txt) in raylib 6.2. It uses `f32` values and Blood’s math primitives, with `f64` inputs for projection matrices and `f64` intermediates for [quaternion polynomials](benchmarks/raymath-investigation.md#quaternion-optimization). No `provide` block, window or native math adapter is needed. Use the same vectors and matrices for drawing, picking and shaders.
+
+```blood
+let spin = raylib.Quaternion.from_axis_angle(raylib.Vector3 { z: 1.0 }, 90.0 * raylib.DEG2RAD)
+let shift = raylib.Matrix.translation(raylib.Vector3 { x: 10.0 })
+let world = spin.to_matrix().then(shift)
+let point = raylib.Vector3 { x: 2.0 }.transformed(world)
+assert point.almost_equal(raylib.Vector3 { x: 10.0, y: 2.0 })
+```
+
+- `a.then(b)` applies `a` first. `matrix.rows[row][column]` stores translation in the last column; `matrix.to_floats()` returns OpenGL column order. `Matrix.compose(translation, rotation, scale)` applies scale first. `matrix.decompose()` discards shear.
+- Angles are **radians** except for the existing checked `Matrix.rotation(axis, degrees)`. `Vector3.normalized()` still returns `None` for an unusable direction. Use `normalized_or_zero()` for raymath’s behavior on a zero vector. Direct math operations follow raymath rather than validating input; singular inverses and division by zero can produce infinities or NaNs.
+- `Vector4` and `Quaternion` have distinct types: vector multiplication is component-wise, quaternion multiplication composes rotations. Use `Quaternion.identity()` for no rotation, not `Quaternion {}`. `Quaternion.almost_equal` accepts opposite signs for the same rotation.
+
+#### Repeated quaternion interpolation
+
+Use `start.slerp(end, amount)` for a single interpolation. When the same endpoints are sampled across frames, prepare a [QuaternionArc](src/math/quaternion_arc.blood) once per keyframe pair:
+
+```blood
+let start = raylib.Quaternion.identity()
+let end = raylib.Quaternion.from_axis_angle(raylib.Vector3 { y: 1.0 }, raylib.PI * 0.75)
+let arc = raylib.QuaternionArc.between(start, end)
+let later = arc.sample(0.75)
+let earlier = arc.sample(0.25)
+assert later.almost_equal(start.slerp(end, 0.75))
+assert earlier.almost_equal(start.slerp(end, 0.25))
+```
+
+This pure Blood extension copies the unit orientations and caches the shortest-path decision and interpolation parameters. It does not normalize the inputs, allocate, or retain a device or a borrow. Sample in any order, including backwards. As with `slerp`, close orientations use normalized linear interpolation, amounts outside `[0, 1]` extrapolate, and the endpoint sign may flip. Prepare a new arc when either endpoint changes.
+
 ### Windows, monitors and the clipboard
 
 Use `Window.open_with` instead of `Window.open` to make a resizable window. Set [size limits](src/window_controls.blood) and change modes between frames. For example, inside `provide { raylib.Desktop }`:
@@ -684,9 +716,15 @@ Use trusted mono or stereo WAV, Ogg Vorbis, MP3 or FLAC files at 8–192 kHz. Th
 
 ## Compatibility
 
-raylib-bl **1.0.0-rc.4** targets [raylib **6.2**](https://github.com/raysan5/raylib/tree/6.2). You can check both versions with `raylib.VERSION` and `raylib.UPSTREAM_VERSION`. With Blood 0.0.25, we test the four [Linux backends](#backends) and both [experimental Windows backends](#windows-experimental) on x86-64.
+raylib-bl **1.0.0-rc.5** targets [raylib **6.2**](https://github.com/raysan5/raylib/tree/6.2). You can check both versions with `raylib.VERSION` and `raylib.UPSTREAM_VERSION`. With Blood 0.0.25, we test the four [Linux backends](#backends) and both [experimental Windows backends](#windows-experimental) on x86-64.
+
+The [math implementation](src/math) and [its tests](tests/math) follow the wrapper version. Only the [raymath compatibility review](compat/raymath/6.2/README.md) and function mapping are keyed to the upstream release. Changing the raylib pin does not require renaming the math code or changing imports.
 
 Before 1.0, patch releases contain compatible fixes and minor releases may break existing code. From 1.0 on, compatible fixes increment the patch version, compatible additions increment the minor version and breaking changes increment the major version. This covers the public Blood API and its documented behavior, including ownership, borrows, required effects, failures and input limits. Removing a method, adding an enum variant that breaks exhaustive matches or narrowing the accepted inputs is a breaking change. The private native ABI is not covered. Rebuild the archive when you change versions.
+
+### Upgrading from 1.0.0-rc.4
+
+No call-site changes are required. You can remove `CameraMath` if you used it only for vector and matrix operations, `Model.bounds`, `Ray.hit_model` or the three `Scene3D` model draw methods. Keep it for camera conversions, movement and `Frame.with_3d`. Rebuild the native archive from the same revision as the Blood package.
 
 ### Upgrading from 1.0.0-rc.3
 
@@ -724,6 +762,8 @@ make stress BACKEND=memory
 
 The stress test runs separately. It runs 1,024 cycles of failed and successful image loads under a 128 MiB address-space limit and a 32-file-descriptor limit. It checks raw pixels beyond the 4 GiB offset of a sparse file and reloads them as PNG. A [C launcher](stress/limits.c) creates sparse files and sets limits only for the test process. The [Blood runner](stress/runner.blood) stops it after 30 seconds if it hangs and removes the fixtures on exit.
 
+Run `make test-raymath` to build and test the [math sources](src/math), including `QuaternionArc`, in a temporary Blood package without FFI, a raylib checkout or a native archive. `make check-api BACKEND=memory` also checks the pristine `raymath.h` fingerprint and the C-to-Blood function index.
+
 Run `make test-compiler` for the compile-time ownership and effect checks. Run `make check-api BACKEND=memory` to compare the public Blood declarations with the [API baseline](api/raylib.txt) and verify the native symbols with `nm`. Run `make check-patches` to verify the [raylib 6.2 patch inventory](native/compat/6.2/README.md) against a fresh copy of the pinned source. These checks are separate from the unit tests.
 
 CI runs `make test-consumers` on Linux and Windows. Run it in a Git checkout to test the **committed `HEAD`**, not uncommitted changes. The [consumer check](tools/consumers.blood) builds the framebuffer example from a source archive in a separate workspace and from a locked local Git dependency. Both profiles must render the reference image. An offline fetch must succeed, and the package cache and lockfile must stay unchanged.
@@ -732,9 +772,21 @@ For a local source archive and a preview of the release notes, see the [release 
 
 Run `make bench`, `make bench SPLINES=1` or `make bench COLORS=1` without a display. `make bench DRAWING=1` needs a windowed backend and a display. The [Blood runner](benchmarks/runner.blood) checks each result before reporting median timings and saving the raw samples to CSV.
 
+### Raymath benchmarks
+
+Run `make bench RAYMATH=1 BACKEND=memory` on Linux to compare all 146 functions in the [versioned index](compat/raymath/6.2/functions.txt). No display is required. `Direct C` uses the pinned scalar `raymath.h` with inlining enabled. `Adapter` uses the same C operations behind **benchmark-only**, non-inlined calls with borrowed input records and caller-owned outputs. This models a call boundary, not an FFI layer in the wrapper. `Blood` calls the public methods directly. Both languages target x86-64-v3 at optimization level 3 with floating-point contraction off.
+
+The [C](benchmarks/raymath.c) and [Blood](benchmarks/raymath.blood) kernels process batches of 256 inputs, writing complete results to reusable buffers. The inputs include unit directions, four-component vectors, unit quaternions and rigid transforms. Preparation happens before warmup. Each batch samples one result; its position advances relative to the inputs so every input contributes to a weighted, quantized checksum. The runner checks these signatures across programs, warmups and rounds before reporting medians. These are **throughput** measurements including loop, buffer and sampling costs, not isolated instruction latencies. Constant constructors can reduce to bulk stores. The checksums are a workload check, not a substitute for `make test-raymath`.
+
+The runner attempts to pin all three programs to one logical CPU. It runs all six program orders and then reverses the sequence. Each sample warms up for 262,144 calls and measures 4,194,304 calls. Raw samples go to `.native/benchmarks/raymath/latest.csv`. Blood allocation and buffer-copy counters do not count stack traffic or register spills.
+
+Run `make bench ARCS=1 BACKEND=memory` for [repeated quaternion interpolation](#repeated-quaternion-interpolation). The `pairs` cases sample 256 different pairs at one time, with `pairs_cached` preparing arcs before warmup. The `times` cases sample one pair at 256 times, with `times_prepared` including one preparation per batch. Compare the Blood rows within each pair: both C columns always use ordinary `QuaternionSlerp`, since raylib has no cached arc. Raw samples go to `.native/benchmarks/arcs/latest.csv`.
+
+See the [investigation of five raymath throughput gaps](benchmarks/raymath-investigation.md) for controlled inlining, vectorization and trigonometry comparisons.
+
 ## License
 
-raylib-bl is available under the [MIT License](LICENSE). For raylib, the patched native dependencies and the example assets, see [Third-party notices](THIRD-PARTY-NOTICES.md).
+raylib-bl is available under the [MIT License](LICENSE). For the raymath port, raylib, the patched native dependencies and the example assets, see [Third-party notices](THIRD-PARTY-NOTICES.md).
 
 ## Credits
 

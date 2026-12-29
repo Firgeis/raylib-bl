@@ -220,7 +220,7 @@ priv fn ray_mesh(count: u64, mesh: raylib.Mesh, transform: raylib.Matrix) -> u64
 
 /// Benchmarks the public collision API without opening a window.
 pub fn main() fails { std.sys.IoError, std.Overflow, raylib.Mesh.Error } {
-    provide { raylib.Collision, raylib.Meshes, raylib.CameraMath, std.sys.Host } {
+    provide { raylib.Collision, raylib.Meshes, std.sys.Host } {
         let vertices = [
             raylib.Vector2 { x: 64.0, y: 16.0 }
             raylib.Vector2 { x: 64.0, y: 80.0 }

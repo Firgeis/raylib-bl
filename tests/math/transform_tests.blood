@@ -1,0 +1,41 @@
+namespace raylib
+
+test "raymath compose scales local axes before rotating and translating" {
+    let shift = Vector3 { x: 1.0, y: -3.0, z: 5.0 }
+    let spin = Quaternion.from_axis_angle(Vector3 { z: 1.0 }, std.f32.HALF_PI)
+    let size = Vector3 { x: 2.0, y: -3.0, z: 4.0 }
+    let p = Vector3 { x: 3.0, y: 2.0, z: 1.0 }.transformed(Matrix.compose(shift, spin, size))
+    assert p.almost_equal(Vector3 { x: 7.0, y: 3.0, z: 9.0 })
+}
+
+test "raymath 6.2 reflected decomposition negates all scales and keeps a proper rotation" {
+    let shift = Vector3 { x: -1.0, y: 2.0, z: 0.5 }
+    let spin = Quaternion.from_euler(Vector3 { x: 0.3, y: -0.7, z: 1.1 })
+    let matrix = Matrix.compose(shift, spin, Vector3 { x: 2.0, y: -3.0, z: 4.0 })
+    let parts = matrix.decompose()
+    assert parts.translation.almost_equal(shift)
+    assert parts.scale.almost_equal(Vector3 { x: -2.0, y: -3.0, z: -4.0 })
+    assert parts.rotation.almost_equal(Quaternion { x: -0.529169798, y: 0.765062153, z: 0.29689157, w: 0.215672389 })
+    assert matrix_near(Matrix.compose(parts.translation, parts.rotation, parts.scale), matrix)
+}
+
+test "raymath decomposition removes XY XZ and YZ shear" {
+    let sheared = Matrix { rows: [[2.0, 1.0, 3.0, 0.0], [0.0, 3.0, -2.0, 0.0],
+                                  [0.0, 0.0, 4.0, 0.0], [0.0, 0.0, 0.0, 1.0]] }
+    let parts = sheared.decompose()
+    assert parts.scale.almost_equal(Vector3 { x: 2.0, y: 3.0, z: 4.0 })
+    assert parts.rotation.almost_equal(Quaternion.identity())
+}
+
+test "raymath decomposition stabilizes scales too large to square" {
+    let scale = Vector3 { x: 1.0e30, y: 2.0e30, z: 4.0e30 }
+    let result = Matrix.scaling(scale).decompose()
+    assert result.scale.x.is_finite() && result.scale.y.is_finite() && result.scale.z.is_finite()
+    assert result.scale.almost_equal(scale)
+}
+
+test "raymath collapsed decomposition keeps zero scale and the 6.2 nonunit rotation" {
+    let parts = Matrix.scaling(Vector3.zero()).decompose()
+    assert parts.scale.length_squared() == 0.0
+    assert parts.rotation.w == 0.5
+}

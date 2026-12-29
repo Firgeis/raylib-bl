@@ -28,23 +28,6 @@ static bool usable(Vector3 v)
     return isfinite(length2) && length2 >= FLT_MIN;
 }
 
-bool rlb_vector_normalize(const Vector3 *v, Vector3 *out)
-{
-    if (!usable(*v)) return false;
-    *out = Vector3Normalize(*v);
-    return true;
-}
-
-void rlb_transform_point(const Vector3 *point, const Matrix *matrix, Vector3 *out)
-{
-    *out = Vector3Transform(*point, *matrix);
-}
-
-void rlb_translate(const Vector3 *offset, Matrix *out) { *out = MatrixTranslate(offset->x, offset->y, offset->z); }
-void rlb_scale(const Vector3 *scale, Matrix *out) { *out = MatrixScale(scale->x, scale->y, scale->z); }
-void rlb_rotate(const Vector3 *axis, float degrees, Matrix *out) { *out = MatrixRotate(*axis, degrees*DEG2RAD); }
-void rlb_then(const Matrix *first, const Matrix *second, Matrix *out) { *out = MatrixMultiply(*first, *second); }
-
 bool rlb_camera_basis(const Camera3D *camera)
 {
     Vector3 back = Vector3Subtract(camera->position, camera->target);
@@ -88,7 +71,9 @@ bool rlb_box_sphere(const BoundingBox *box, float x, float y, float z, float rad
 static bool unit_ray(const Ray *ray, Ray *unit)
 {
     unit->position = ray->position;
-    return finite3(ray->position) && rlb_vector_normalize(&ray->direction, &unit->direction);
+    if (!finite3(ray->position) || !usable(ray->direction)) return false;
+    unit->direction = Vector3Normalize(ray->direction);
+    return true;
 }
 
 static bool hit(RayCollision result, RayHit *out)

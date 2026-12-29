@@ -1,0 +1,202 @@
+namespace raylib
+
+/// Copies XYZW components without normalizing them.
+pub fn Quaternion.from_vector4(v: Vector4) -> Quaternion { Quaternion { x: v.x, y: v.y, z: v.z, w: v.w } }
+
+/// Copies XYZW components for ordinary four-dimensional vector operations.
+pub fn Quaternion.to_vector4(q: Quaternion) -> Vector4 { Vector4 { x: q.x, y: q.y, z: q.z, w: q.w } }
+
+/// Adds corresponding components without normalizing.
+pub fn Quaternion.add(a: Quaternion, b: Quaternion) -> Quaternion {
+    Quaternion.from_vector4(a.to_vector4().add(b.to_vector4()))
+}
+
+/// Adds a scalar to all four components.
+pub fn Quaternion.add_value(q: Quaternion, value: f32) -> Quaternion {
+    Quaternion.from_vector4(q.to_vector4().add_value(value))
+}
+
+/// Subtracts corresponding components without normalizing.
+pub fn Quaternion.subtract(a: Quaternion, b: Quaternion) -> Quaternion {
+    Quaternion.from_vector4(a.to_vector4().subtract(b.to_vector4()))
+}
+
+/// Subtracts a scalar from all four components.
+pub fn Quaternion.subtract_value(q: Quaternion, value: f32) -> Quaternion { q.add_value(-value) }
+
+/// Returns the unit quaternion representing no rotation.
+pub fn Quaternion.identity() -> Quaternion { Quaternion { w: 1.0 } }
+
+/// Returns the Euclidean norm of the four components.
+pub fn Quaternion.length(q: Quaternion) -> f32 { q.to_vector4().length() }
+
+/// Returns a unit quaternion, leaving the input unchanged if its length rounds to zero.
+pub fn Quaternion.normalized_or_zero(q: Quaternion) -> Quaternion {
+    let length = q.to_vector4().length()
+    if length == 0.0 { q } else { q.scale(1.0 / length) }
+}
+
+/// Divides the conjugate by the squared norm. Zero stays zero.
+pub fn Quaternion.inverse(q: Quaternion) -> Quaternion {
+    let square = q.to_vector4().length_squared()
+    if square == 0.0 { return q }
+    Quaternion { x: -q.x, y: -q.y, z: -q.z, w: q.w }.scale(1.0 / square)
+}
+
+/// Returns the Hamilton product. For unit rotations a.multiply(b) applies b first, then a.
+pub fn Quaternion.multiply(a: Quaternion, b: Quaternion) -> Quaternion {
+    Quaternion {
+        x: a.x * b.w + a.w * b.x + a.y * b.z - a.z * b.y
+        y: a.y * b.w + a.w * b.y + a.z * b.x - a.x * b.z
+        z: a.z * b.w + a.w * b.z + a.x * b.y - a.y * b.x
+        w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z
+    }
+}
+
+/// Scales all four components, not the rotation angle.
+pub fn Quaternion.scale(q: Quaternion, factor: f32) -> Quaternion {
+    Quaternion.from_vector4(q.to_vector4().scale(factor))
+}
+
+/// Divides component by component, not by multiplying by an inverse.
+pub fn Quaternion.divide(a: Quaternion, b: Quaternion) -> Quaternion {
+    Quaternion.from_vector4(a.to_vector4().divide(b.to_vector4()))
+}
+
+/// Interpolates components without normalizing or changing signs.
+pub fn Quaternion.lerp(a: Quaternion, b: Quaternion, amount: f32) -> Quaternion {
+    Quaternion.from_vector4(a.to_vector4().lerp(b.to_vector4(), amount))
+}
+
+/// Normalizes the linear interpolation. Opposite inputs can yield zero at the midpoint.
+pub fn Quaternion.nlerp(a: Quaternion, b: Quaternion, amount: f32) -> Quaternion {
+    a.lerp(b, amount).normalized_or_zero()
+}
+
+/// Interpolates unit quaternions on the shortest arc, using nlerp for close orientations.
+/// Uses paired polynomial weights on [0, 1] and standard trigonometry for extrapolation.
+@inline(always)
+pub fn Quaternion.slerp(a: Quaternion, b: Quaternion, amount: f32) -> Quaternion {
+    sample_slerp(prepare_slerp(a, b), amount)
+}
+
+/// Interpolates a cubic Hermite segment with outgoing and incoming tangents, then normalizes.
+pub fn Quaternion.cubic_hermite(a: Quaternion, outgoing: Quaternion, b: Quaternion, incoming: Quaternion,
+                                amount: f32) -> Quaternion {
+    let h = hermite_weights(amount)
+    let q = a.scale(h[0]).add(outgoing.scale(h[1])).add(b.scale(h[2])).add(incoming.scale(h[3]))
+    q.normalized_or_zero()
+}
+
+/// Rotates one direction onto another. Opposite directions choose a perpendicular axis;
+/// a zero input gives a zero quaternion, not the identity.
+pub fn Quaternion.from_vectors(start: Vector3, end: Vector3) -> Quaternion {
+    let dot = start.dot(end)
+    let cross = start.cross(end)
+    let lengths = (cross.length_squared() + dot * dot).sqrt()
+    let w = lengths + dot
+    let rotation = if lengths > 0.0 && w <= lengths * EPSILON {
+        if start.x.abs() > start.z.abs() {
+            Quaternion { x: -start.y, y: start.x }
+        } else { Quaternion { y: -start.z, z: start.y } }
+    } else { Quaternion { x: cross.x, y: cross.y, z: cross.z, w } }
+    rotation.normalized_or_zero()
+}
+
+/// Extracts a quaternion from a rotation matrix. Use `decompose` first for scaled transforms.
+pub fn Quaternion.from_matrix(matrix: Matrix) -> Quaternion {
+    let a = matrix.rows[0]
+    let b = matrix.rows[1]
+    let c = matrix.rows[2]
+    let candidates: [f32; 4] = [a[0] + b[1] + c[2], a[0] - b[1] - c[2], b[1] - a[0] - c[2], c[2] - a[0] - b[1]]
+    let index = 0u64
+    for i in 1u64..4 {
+        if candidates[i] > candidates[index] { index = i }
+    }
+    let largest = (candidates[index] + 1.0).sqrt() * 0.5
+    let factor = 0.25 / largest
+    let xw = (c[1] - b[2]) * factor
+    let yw = (a[2] - c[0]) * factor
+    let zw = (b[0] - a[1]) * factor
+    let xy = (b[0] + a[1]) * factor
+    let xz = (a[2] + c[0]) * factor
+    let yz = (c[1] + b[2]) * factor
+    match index {
+        0 => Quaternion { x: xw, y: yw, z: zw, w: largest },
+        1 => Quaternion { x: largest, y: xy, z: xz, w: xw },
+        2 => Quaternion { x: xy, y: largest, z: yz, w: yw },
+        _ => Quaternion { x: xz, y: yz, z: largest, w: zw },
+    }
+}
+
+/// Converts a unit quaternion to a right-handed rotation matrix.
+pub fn Quaternion.to_matrix(q: Quaternion) -> Matrix {
+    let xx = q.x * q.x
+    let yy = q.y * q.y
+    let zz = q.z * q.z
+    let xy = q.x * q.y
+    let xz = q.x * q.z
+    let yz = q.y * q.z
+    let wx = q.w * q.x
+    let wy = q.w * q.y
+    let wz = q.w * q.z
+    Matrix { rows: [
+        [1.0 - 2.0 * (yy + zz), 2.0 * (xy - wz), 2.0 * (xz + wy), 0.0],
+        [2.0 * (xy + wz), 1.0 - 2.0 * (xx + zz), 2.0 * (yz - wx), 0.0],
+        [2.0 * (xz - wy), 2.0 * (yz + wx), 1.0 - 2.0 * (xx + yy), 0.0],
+        [0.0, 0.0, 0.0, 1.0]
+    ] }
+}
+
+/// Creates a rotation about an axis in radians. A zero axis gives the identity.
+pub fn Quaternion.from_axis_angle(axis: Vector3, radians: f32) -> Quaternion {
+    let length = axis.length()
+    if length == 0.0 { return Quaternion.identity() }
+    let half = radians * 0.5
+    let (s, c) = rotation_sin_cos(Vector3 { x: half })
+    let v = axis.scale(1.0 / length).scale(s.x)
+    Quaternion { x: v.x, y: v.y, z: v.z, w: c.x }.normalized_or_zero()
+}
+
+/// Extracts the axis and angle in radians. Uses positive X when the axis is indeterminate.
+pub fn Quaternion.to_axis_angle(q: Quaternion) -> AxisAngle {
+    let unit = if q.w.abs() > 1.0 { q.normalized_or_zero() } else { q }
+    let den = (1.0 - unit.w * unit.w).sqrt()
+    let axis = if den > EPSILON {
+        Vector3 { x: unit.x / den, y: unit.y / den, z: unit.z / den }
+    } else { Vector3 { x: 1.0 } }
+    AxisAngle { axis, radians: 2.0 * unit.w.acos() }
+}
+
+/// Creates a ZYX rotation from X, Y and Z angles in radians, applying X first.
+pub fn Quaternion.from_euler(radians: Vector3) -> Quaternion {
+    let half = radians.scale(0.5)
+    let (s, c) = rotation_sin_cos(half)
+    Quaternion {
+        x: s.x * c.y * c.z - c.x * s.y * s.z
+        y: c.x * s.y * c.z + s.x * c.y * s.z
+        z: c.x * c.y * s.z - s.x * s.y * c.z
+        w: c.x * c.y * c.z + s.x * s.y * s.z
+    }
+}
+
+/// Returns X, Y and Z angles in radians for a ZYX rotation.
+pub fn Quaternion.to_euler(q: Quaternion) -> Vector3 {
+    Vector3 {
+        x: std.f32.atan2(2.0 * (q.w * q.x + q.y * q.z), 1.0 - 2.0 * (q.x * q.x + q.y * q.y))
+        y: clamp(2.0 * (q.w * q.y - q.z * q.x), -1.0, 1.0).asin()
+        z: std.f32.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
+    }
+}
+
+/// Transforms the four components as a column vector, not a composition of orientations.
+pub fn Quaternion.transformed(q: Quaternion, matrix: Matrix) -> Quaternion {
+    Quaternion.from_vector4(q.to_vector4().transformed(matrix))
+}
+
+/// Compares components using raymath's tolerance, accepting the opposite sign for all four.
+pub fn Quaternion.almost_equal(a: Quaternion, b: Quaternion) -> bool {
+    let left = a.to_vector4()
+    let right = b.to_vector4()
+    left.almost_equal(right) || left.almost_equal(right.negated())
+}

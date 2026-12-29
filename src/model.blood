@@ -132,7 +132,7 @@ pub fn Model.set_part(mut model: Model, index: u64, part: ModelPart) fails { Mod
 
 /// Computes tight axis-aligned bounds over stored positions after part and world transforms.
 /// Rejects non-affine matrices and non-finite results, including overflow during composition.
-pub fn Model.bounds(model: Model, transform: Matrix) -> BoundingBox needs { Meshes, CameraMath } fails { Model.Error } {
+pub fn Model.bounds(model: Model, transform: Matrix) -> BoundingBox needs { Meshes } fails { Model.Error } {
     if !model_affine(transform) { fail .InvalidTransform }
     let box = BoundingBox { min: Vector3 {}, max: Vector3 {} }
     for i in 0..model.parts.len() {
@@ -148,7 +148,7 @@ pub struct ModelHit { pub part: u64, pub hit: RayHit }
 
 /// Picks the nearest transformed triangle. Equal distances prefer the first part.
 /// Like `hit_mesh`, distances are world units. Invalid transforms and misses return None.
-pub fn Ray.hit_model(ray: Ray, model: Model, transform: Matrix) -> Option<ModelHit> needs { CameraMath, Collision } {
+pub fn Ray.hit_model(ray: Ray, model: Model, transform: Matrix) -> Option<ModelHit> needs { Collision } {
     if !model_affine(transform) { return .None }
     let best: Option<ModelHit> = .None
     for i in 0..model.parts.len() {

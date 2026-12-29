@@ -7,7 +7,7 @@ priv const FAINT: raylib.Color = raylib.Color { r: 161, g: 184, b: 217 }
 priv const PANEL: raylib.ClipRect = raylib.ClipRect { x: 32, y: 80, width: 832, height: 372 }
 
 /// Rotates the sails in their own XY plane before moving the hub into place.
-priv fn pose(angle: f32) -> raylib.Matrix needs { raylib.CameraMath } {
+priv fn pose(angle: f32) -> raylib.Matrix {
     let spin = raylib.Matrix.rotation(raylib.Vector3 { z: 1.0 }, angle) ?? raylib.Matrix.identity()
     spin.then(raylib.Matrix.translation(raylib.Vector3 { y: 4.25, z: 1.38 }))
 }

@@ -1,8 +1,5 @@
 namespace raylib
 
-@repr(C) @derive(Copy)
-pub struct Vector3 { pub x: f32 = 0.0, pub y: f32 = 0.0, pub z: f32 = 0.0 }
-
 @derive(Copy)
 pub struct Sphere { pub center: Vector3, pub radius: f32 }
 
@@ -26,52 +23,16 @@ pub struct RayHit {
 priv fn finite_vector(v: Vector3) -> bool { v.x.is_finite() && v.y.is_finite() && v.z.is_finite() }
 
 /// Returns a unit vector, or None if its squared magnitude is zero, subnormal or non-finite.
-pub fn Vector3.normalized(v: Vector3) -> Option<Vector3> needs { CameraMath } {
-    let unit = Vector3 {}
-    if CameraMath.normalize(v, mut unit) { return .Some(unit) }
-    .None
-}
-
-/// Applies an affine matrix to a point, including translation but no perspective divide.
-pub fn Vector3.transformed(point: Vector3, matrix: Matrix) -> Vector3 needs { CameraMath } {
-    let result = Vector3 {}
-    CameraMath.transform(point, matrix, mut result)
-    result
-}
-
-/// Creates a matrix that leaves every point unchanged.
-pub fn Matrix.identity() -> Matrix {
-    Matrix { rows: [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0],
-                    [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]] }
-}
-
-/// Creates a translation by the given world-space offset.
-pub fn Matrix.translation(offset: Vector3) -> Matrix needs { CameraMath } {
-    let result = Matrix.identity()
-    CameraMath.translate(offset, mut result)
-    result
-}
-
-/// Scales each axis independently about the origin.
-pub fn Matrix.scaling(factors: Vector3) -> Matrix needs { CameraMath } {
-    let result = Matrix.identity()
-    CameraMath.scale(factors, mut result)
-    result
+pub fn Vector3.normalized(v: Vector3) -> Option<Vector3> {
+    let square = v.length_squared()
+    if !square.is_finite() || square < std.f32.MIN_POSITIVE { return .None }
+    .Some(v.scale(1.0 / square.sqrt()))
 }
 
 /// Rotates about the given axis in degrees, using the right-hand rule. Returns None
 /// for a non-finite angle or an axis that cannot be normalized.
-pub fn Matrix.rotation(axis: Vector3, degrees: f32) -> Option<Matrix> needs { CameraMath } {
+pub fn Matrix.rotation(axis: Vector3, degrees: f32) -> Option<Matrix> {
     if !degrees.is_finite() { return .None }
     let .Some(unit) = axis.normalized() else { return .None }
-    let result = Matrix.identity()
-    CameraMath.rotate(unit, degrees, mut result)
-    .Some(result)
-}
-
-/// Composes matrices in application order: a.then(b) applies a first and b second.
-pub fn Matrix.then(first: Matrix, second: Matrix) -> Matrix needs { CameraMath } {
-    let result = Matrix.identity()
-    CameraMath.compose(first, second, mut result)
-    result
+    .Some(Matrix.rotation_axis_angle(unit, degrees * DEG2RAD))
 }
