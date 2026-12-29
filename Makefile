@@ -28,6 +28,8 @@ BACKENDS := win32 memory
 WINDOWS_TARGET ?= x86_64-pc-windows-msvc
 ifneq ($(origin CC),command line)
 CC := clang --target=$(WINDOWS_TARGET)
+# Clang adds static libcmt at link time even with -fms-runtime-lib=dll.
+test-windows test-windows-clipboard: private CFLAGS += -Wl,-nodefaultlib:libcmt
 endif
 ifneq ($(origin AR),command line)
 AR := llvm-ar
