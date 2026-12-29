@@ -10,11 +10,13 @@
 
 </div>
 
-raylib-bl is a set of "handwritten" bindings for raylib 6.2 for the blood language. See the [release notes](CHANGELOG.md) for changes and known limits.
+raylib-bl is a Blood wrapper for raylib 6.2. It uses Blood’s ownership rules to catch mistakes at compile time, such as closing a window while a frame still borrows it.
+
+See the [release notes](CHANGELOG.md) for changes and known limits.
 
 ## Get started
 
-You'll need [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25), Clang 16 or newer, GNU Make, Git, tar and GNU coreutils. The Makefile uses `cc` for the C code. For the default build, install the development packages for X11, Xrandr, Xi, Xinerama and Xcursor. For native Wayland or rendering without a display, see [Backends](#backends).
+For Windows, follow the [Windows instructions](#windows-experimental). On Linux you need [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25), Clang 16 or newer, GNU Make, Git, tar and GNU coreutils. The Makefile uses `cc` for the C code. For the default build, install the development packages for X11, Xrandr, Xi, Xinerama and Xcursor. For native Wayland or rendering without a display, see [Backends](#backends).
 
 The [workspace](workspace.blood) pins Blood 0.0.25. If you use another version elsewhere, run `blood toolchain install 0.0.25` outside this checkout to install it alongside your default.
 
@@ -30,7 +32,7 @@ If you already have raylib, skip the clone and use `make examples RAYLIB_REPO=/p
 
 ## Backends
 
-Choose a backend when you build. The three windowed builds use GLFW and OpenGL 3.3. The same Blood program works on all three.
+Choose a backend when you build. Windowed builds use GLFW and OpenGL 3.3. The table below covers Linux. For Windows, see [Windows (experimental)](#windows-experimental).
 
 | Command | Runs on | Development packages |
 |---|---|---|
@@ -41,7 +43,7 @@ Choose a backend when you build. The three windowed builds use GLFW and OpenGL 3
 
 With `BACKEND=desktop`, GLFW chooses the display protocol when you open the window. Call `window.backend()` to see which one it chose. XWayland reports `.X11`.
 
-For your own program, run `make native BACKEND=wayland`, for example, before `blood build` or `blood run`. You can switch backends without cleaning. A plain `make native` selects X11 again.
+For your own program, run `make native BACKEND=wayland`, for example, before `blood build` or `blood run`. You can switch backends without cleaning. A plain `make native` selects X11 on Linux or Win32 on Windows.
 
 ### Windows (experimental)
 
@@ -70,36 +72,52 @@ Differences from Linux:
 - Controller mappings may name `platform:Windows`, not `platform:Linux`.
 - Clipboard text that isn't valid UTF-16 fails with `Clipboard.Error.Transfer`.
 - Clipboard images are read only from programs that publish the `PNG` clipboard format.
-- `make stress`, `make bench`, `make check-api`, `make update-api`, `make test-consumers` and `make release-preview` run on Linux only.
-- Locked Git dependencies haven't been tried on Windows. Use a workspace.
+- `make stress`, `make bench`, `make check-api`, `make update-api` and `make release-preview` run on Linux only.
 
 ## Use in your project
 
 The Blood package is called `raylib`. Run `blood --version` in your application to check that it uses 0.0.25. To pin it there, run `blood toolchain use 0.0.25` from your application root. The native archive is built from source, not shipped in Git. Use the same revision for the Blood package and the C code.
 
-**In a workspace**, put a checkout of these bindings next to your program. For example, if the two directories are `game` and `raylib-bl`, use `Workspace { members: ["game", "raylib-bl"] }` in `workspace.blood`. Add `Dep { name: "raylib", allow_ffi: true }` to `game/package.blood`. From the workspace root:
+**In a workspace**, clone `raylib-bl` next to your program. For example, if the two directories are `game` and `raylib-bl`, use `Workspace { members: ["game", "raylib-bl"] }` in `workspace.blood`. Add `Dep { name: "raylib", allow_ffi: true }` to `game/package.blood`. From the workspace root:
 
 ```sh
 make -C raylib-bl native RAYLIB_REPO=/path/to/raylib
 blood run game.main
 ```
 
-**As a Git dependency**, set `RAYLIB_BL_URL` to the bindings repository and `RAYLIB_BL_REV` to its full commit ID. Add the dependency once and commit your `package.lock`:
+**As a Git dependency**, add the native library directory to your application's `package.blood`. If you already have an `ffi` section, add `.native` to its `common.lib_dirs` instead of replacing it.
+
+```blood
+Package {
+    name: "game"
+    ffi: Ffi { common: Link { lib_dirs: [".native"] } }
+}
+```
+
+On Windows, use [Git for Windows](https://gitforwindows.org/) for Blood package commands and `make test-consumers`. In your MSYS2 UCRT64 shell, point Blood at the native executable (adjust the path if necessary). Keep MSYS2 Git on `PATH` for Make.
+
+```sh
+export BLOOD_GIT='C:/Program Files/Git/cmd/git.exe'
+```
+
+Set `RAYLIB_BL_URL` to the `raylib-bl` repository URL and `RAYLIB_BL_REV` to its full commit ID. Add the dependency once and commit `package.blood` and `package.lock`:
 
 ```sh
 blood pkg add "$RAYLIB_BL_URL" --name raylib --rev "$RAYLIB_BL_REV" --allow-ffi --caps Fs
 ```
 
-Blood fetches the sources but doesn’t run Make. From your project root, build the native archive after fetching or changing the dependency. The `cached:` line in `blood pkg info` gives the locked package directory. The following commands use POSIX `sed` to read that line and write the archive to your project’s `.native` directory without changing the cache:
+Blood fetches the sources but doesn’t run Make. From the directory containing your application's `package.blood`, use the fetched Makefile to write the native archive to your own `.native` directory, not the package cache. Repeat after changing the dependency:
 
 ```sh
 blood pkg fetch
 dep=$(blood --no-color pkg info raylib | sed -n 's/^  cached: //p')
+# Only on Windows, convert the cache path for MSYS2 Make:
+if [ "${OS:-}" = Windows_NT ]; then dep=$(cygpath -u "${dep:?Missing package cache path}"); fi
 make -B -f "${dep:?Missing package cache path}/Makefile" native RAYLIB_REPO=/path/to/raylib
-LIBRARY_PATH="$PWD/.native" blood run game.main
+blood run game.main
 ```
 
-Replace `game.main` with your entry point. Set `LIBRARY_PATH` for each build or run that links the Git dependency.
+Use a path like `/c/src/raylib` on Windows. Replace `game.main` with your entry point. Add `BACKEND=memory` to the Make command for headless rendering. The manifest supplies the library directory on both platforms. Don’t set `LIB` to just `.native` on Windows: it disables automatic detection of the SDK and C runtime libraries.
 
 ## Examples
 
@@ -315,7 +333,7 @@ Read input before you start drawing. A frame borrows the window until `Frame.fin
 
 ## API reference
 
-Run these commands to browse the bindings or look up a single function:
+Run these commands to browse the wrapper’s API or look up a single function:
 
 ```sh
 blood map --sig --docs 'raylib.*'
@@ -352,6 +370,8 @@ A [monitor](src/monitor.blood) is a snapshot. Ask for the current index again af
 
 [Clipboard](src/clipboard.blood) access is part of `Desktop`, not `Headless`. Call `window.set_clipboard_text(text)?` to copy UTF-8. `window.clipboard_text()?` and `window.clipboard_image()?` return `None` when that format isn’t offered. Read only trusted PNGs and close each returned `Image`. Wayland requires keyboard focus. Reads can wait up to one second for the other application, so paste on demand rather than every frame.
 
+On Windows, `Clipboard.Error.Timeout` ends the one-second wait for text or a PNG, but it doesn’t cancel the system request. The reader may still hold the clipboard open until the owner finishes preparing the data. An immediate read can fail with `Clipboard.Error.Transfer` and a write with `Clipboard.Error.Glfw(.PlatformError)`. The late result is discarded automatically. Let the user retry later.
+
 ### File drops
 
 Call [`window.take_dropped_files()?`](src/drops.blood) before drawing to take the latest drop. It returns an empty vector if nothing is waiting. Another drop replaces an unread one. `window.has_dropped_files()` checks for a pending batch or error without consuming it.
@@ -383,7 +403,7 @@ Read [controller input](src/gamepad.blood) before `begin_frame()`. Slots start a
 let jump = window.is_gamepad_button_pressed(0, .FaceDown) || window.is_gesture_detected(.Tap)
 ```
 
-`window.gamepad_axis(0, .LeftX)` ranges from −1 to 1. Triggers run from −1 at rest to 1 fully pressed. For an unrecognized controller, pass one Linux mapping to [`window.set_gamepad_mapping`](src/gamepad_mapping.blood) and check again after the next frame. GLFW doesn’t support vibration.
+`window.gamepad_axis(0, .LeftX)` ranges from −1 to 1. Triggers run from −1 at rest to 1 fully pressed. For an unrecognized controller, pass one mapping for the current platform to [`window.set_gamepad_mapping`](src/gamepad_mapping.blood) and check again after the next frame. GLFW doesn’t support vibration.
 
 On desktop, [touch](src/touch.blood) follows the mouse. `window.touch_point(0)` returns one contact while any button is down, even if several are held. Coordinates ignore mouse offset and scale. `window.gesture()` reports a [gesture](src/gestures.blood) such as `.DoubleTap`, `.Hold` or `.SwipeRight`. GLFW doesn’t supply a second contact, so it can’t detect pinches.
 
@@ -664,13 +684,17 @@ Use trusted mono or stereo WAV, Ogg Vorbis, MP3 or FLAC files at 8–192 kHz. Th
 
 ## Compatibility
 
-raylib-bl **1.0.0-rc.3** targets [raylib **6.2**](https://github.com/raysan5/raylib/tree/6.2). You can check both versions with `raylib.VERSION` and `raylib.UPSTREAM_VERSION`. The tested platform is x86-64 Linux with Blood 0.0.25 and the four [backends](#backends) above.
+raylib-bl **1.0.0-rc.4** targets [raylib **6.2**](https://github.com/raysan5/raylib/tree/6.2). You can check both versions with `raylib.VERSION` and `raylib.UPSTREAM_VERSION`. With Blood 0.0.25, we test the four [Linux backends](#backends) and both [experimental Windows backends](#windows-experimental) on x86-64.
 
 Before 1.0, patch releases contain compatible fixes and minor releases may break existing code. From 1.0 on, compatible fixes increment the patch version, compatible additions increment the minor version and breaking changes increment the major version. This covers the public Blood API and its documented behavior, including ownership, borrows, required effects, failures and input limits. Removing a method, adding an enum variant that breaks exhaustive matches or narrowing the accepted inputs is a breaking change. The private native ABI is not covered. Rebuild the archive when you change versions.
 
+### Upgrading from 1.0.0-rc.3
+
+Add a `Window.Backend.Win32` arm to exhaustive matches on `Window.Backend`, including in Linux-only code. Keep Blood 0.0.25 and [rebuild the native archive](#use-in-your-project) from the RC4 sources.
+
 ### Upgrading from 1.0.0-rc.2
 
-Run `blood toolchain use 0.0.25` in your application workspace and [rebuild the native archive](#use-in-your-project) from the RC3 sources. No changes to application code are required.
+Run `blood toolchain use 0.0.25` in your application workspace, then follow the RC3 migration steps above.
 
 ### Upgrading from 0.23.0
 
@@ -702,7 +726,7 @@ The stress test runs separately. It runs 1,024 cycles of failed and successful i
 
 Run `make test-compiler` for the compile-time ownership and effect checks. Run `make check-api BACKEND=memory` to compare the public Blood declarations with the [API baseline](api/raylib.txt) and verify the native symbols with `nm`. Run `make check-patches` to verify the [raylib 6.2 patch inventory](native/compat/6.2/README.md) against a fresh copy of the pinned source. These checks are separate from the unit tests.
 
-Run `make test-consumers` in a Git checkout to test the **committed `HEAD`**, not uncommitted changes. The [consumer check](tools/consumers.blood) builds the framebuffer example from a source archive in a separate workspace and from a locked local Git dependency. Both profiles must render the reference image without modifying the package cache or lockfile.
+CI runs `make test-consumers` on Linux and Windows. Run it in a Git checkout to test the **committed `HEAD`**, not uncommitted changes. The [consumer check](tools/consumers.blood) builds the framebuffer example from a source archive in a separate workspace and from a locked local Git dependency. Both profiles must render the reference image. An offline fetch must succeed, and the package cache and lockfile must stay unchanged.
 
 For a local source archive and a preview of the release notes, see the [release guide](docs/releasing.md).
 
@@ -710,7 +734,7 @@ Run `make bench`, `make bench SPLINES=1` or `make bench COLORS=1` without a disp
 
 ## License
 
-The raylib-bl bindings are available under the [MIT License](LICENSE). For raylib, the patched native dependencies and the example assets, see [Third-party notices](THIRD-PARTY-NOTICES.md).
+raylib-bl is available under the [MIT License](LICENSE). For raylib, the patched native dependencies and the example assets, see [Third-party notices](THIRD-PARTY-NOTICES.md).
 
 ## Credits
 

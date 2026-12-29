@@ -218,7 +218,7 @@ priv fn ray_mesh(count: u64, mesh: raylib.Mesh, transform: raylib.Matrix) -> u64
     hits
 }
 
-/// Runs the public collision bindings without opening a window.
+/// Benchmarks the public collision API without opening a window.
 pub fn main() fails { std.sys.IoError, std.Overflow, raylib.Mesh.Error } {
     provide { raylib.Collision, raylib.Meshes, raylib.CameraMath, std.sys.Host } {
         let vertices = [

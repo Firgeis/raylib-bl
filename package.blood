@@ -1,6 +1,6 @@
 Package {
     name: "raylib"
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
     ffi: Ffi {
         symbols: [
             "rlb_is_windows", "rlb_drop_pending", "rlb_drop_size", "rlb_drop_take"

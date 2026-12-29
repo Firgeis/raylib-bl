@@ -2,13 +2,13 @@ namespace tools
 
 priv struct Candidate { source: str, revision: str, upstream: str, tag: Option<str> = .None }
 
-/// Runs both profiles in the consumer's own workspace. Only Git dependencies need a link path.
+/// Runs both profiles using the consumer’s own manifest and native library.
 priv fn render_consumer(root: str, kind: str, digest: str) needs { std.sys.Process, std.sys.Stdio }
     fails { std.sys.IoError, Rejected } {
     for profile in ["development", "release"] {
         let args: Vec<str> = ["blood", "run", "game.main"]
         if profile == "release" { args.push("--release") }
-        let cmd = tool_command(args, if kind == "Git" { "$root/.native" } else { "" })
+        let cmd = tool_command(args)
         cmd.stdout = .Capture
         cmd.cwd = root.clone()
         let result = std.sys.run_bytes(cmd, 1024 * 1024)?
@@ -35,6 +35,7 @@ priv fn check_git_consumer(root: str, candidate: Candidate, digest: str)
     let info = run_at(root, ["blood", "--no-color", "pkg", "info", "raylib"])?
     let dep = package_info.field("cache_path")?.as_str()?
     require(!dep.is_empty() && info.lines().contains("  cached: $dep"), "Missing locked package path: $dep")?
+    let dep = msys_path(dep)?
     let lock = std.sys.Fs.read("$root/package.lock")?
     let _ = run_at(root, ["cp", "-R", dep.clone(), "../cache-before"])?
     let _ = run_at(root, ["make", "-s", "-j2", "-B", "-f", "$dep/Makefile",
@@ -70,7 +71,8 @@ priv fn verify_consumers(archive: str, prefix: str, candidate: Candidate)
     let upstream = candidate.upstream
     let _ = run_at(workspace, ["make", "-s", "-j2", "-C", prefix.clone(), "native", "BACKEND=memory", "RAYLIB_REPO=$upstream"])?
     render_consumer(workspace, "Workspace", digest)?
-    std.sys.write_text("$locked/package.blood", "Package { name: \"game\" }\n")?
+    let manifest = "Package { name: \"game\", ffi: Ffi { common: Link { lib_dirs: [\".native\"] } } }\n"
+    std.sys.write_text("$locked/package.blood", manifest)?
     std.sys.write_text("$locked/src/main.blood", program)?
     check_git_consumer(locked, candidate, digest)?
 }
@@ -79,11 +81,12 @@ priv fn verify_consumers(archive: str, prefix: str, candidate: Candidate)
 priv fn check_consumers(repository: str) needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio }
     fails { std.sys.IoError, std.Malformed, std.json.Bad, Rejected } {
     let source = std.sys.Fs.resolve(".")?
-    let upstream = std.sys.Fs.resolve(repository)?
+    let upstream = msys_path(std.sys.Fs.resolve(repository)?)?
     let revision = run(["git", "rev-parse", "--verify", "HEAD"])?.trim()
     let temp = std.r#test.TempDir.with_prefix("raylib-archive")?
     defer std.r#test.TempDir.close(move temp)?
     let archive = temp.join("source.tar")?
-    let _ = run(["git", "archive", "--prefix=raylib-bl/", "--output=$archive", revision.clone()])?
-    verify_consumers(archive, "raylib-bl", Candidate { source: "file://$source", revision, upstream })?
+    let _ = run(["git", "archive", "--prefix=raylib-bl/", "--output=${msys_path(archive)?}", revision.clone()])?
+    let url = if std.os.windows() { "file:///${source.replace("\\", "/")}" } else { "file://$source" }
+    verify_consumers(archive, "raylib-bl", Candidate { source: url, revision, upstream })?
 }

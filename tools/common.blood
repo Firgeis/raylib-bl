@@ -9,10 +9,9 @@ priv fn require(ok: bool, message: str) fails { Rejected } {
 
 /// Allow nested Blood invocations to select the project toolchain. After switching
 /// versions the launcher leaves its recursion guard set in programs it runs.
-priv fn tool_command(argv: Vec<str>, library_path: str) -> std.sys.Command {
+priv fn tool_command(argv: Vec<str>) -> std.sys.Command {
     if argv[0] != "blood" { return std.sys.argv_command(argv) }
     let args: Vec<str> = ["env", "BLOOD_TOOLCHAIN_ACTIVE=0"]
-    if !library_path.is_empty() { args.push("LIBRARY_PATH=$library_path") }
     args.append_cloned(argv)
     std.sys.argv_command(args)
 }
@@ -20,7 +19,7 @@ priv fn tool_command(argv: Vec<str>, library_path: str) -> std.sys.Command {
 /// Runs an argument vector directly, keeping diagnostics on the caller's stderr.
 priv fn run_at(directory: str, argv: Vec<str>) -> str
     needs { std.sys.Process } fails { std.sys.IoError, Rejected } {
-    let cmd = tool_command(argv, "")
+    let cmd = tool_command(argv)
     cmd.cwd = directory.clone()
     cmd.stderr = .Inherit
     cmd.stdout = .Capture
@@ -44,9 +43,15 @@ priv fn split_field(line: str, marker: str) -> std.text.Pair fails { Rejected } 
     std.text.split_once(line, marker) ?? fail Rejected { message: "Missing '$marker'" }
 }
 
+/// MSYS2 Make and tar need POSIX paths: a drive colon denotes a rule or a remote archive.
+priv fn msys_path(path: str) -> str needs { std.sys.Process } fails { std.sys.IoError, Rejected } {
+    if !std.os.windows() { return path.clone() }
+    run(["cygpath", "-u", path.clone()])?.trim()
+}
+
 /// Extracts a Git archive rather than trusting a previous build directory.
 priv fn extract(archive: str, dest: str) needs { std.sys.Process } fails { std.sys.IoError, Rejected } {
-    let _ = run_at(dest, ["tar", "-xf", archive.clone()])?
+    let _ = run_at(dest, ["tar", "-xf", msys_path(archive)?])?
 }
 
 /// Fails CI on advice too. Blood can exit successfully with outstanding findings.
