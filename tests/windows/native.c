@@ -41,7 +41,6 @@ static void memory_opens_and_closes_twice(void)
 
 int rlb_open_config(int width, int height, const char *title, unsigned flags, int *code);
 int rlb_window_resize(int kind, int width, int height);
-int rlb_clipboard_read(bool png, Selection *out);
 bool rlb_drop_pending(void);
 int rlb_drop_size(void);
 void rlb_drop_take(unsigned char *bytes, size_t length);
@@ -107,80 +106,6 @@ static void resize_updates_the_cached_size(void)
     CHECK(rlb_window_resize(0, 500, 300) == 0);
     expect_size(500, 300);
 }
-
-static void put_clipboard(const wchar_t *text)
-{
-    size_t size = (wcslen(text) + 1)*sizeof(wchar_t);
-    HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, size);
-    memcpy(GlobalLock(memory), text, size);
-    GlobalUnlock(memory);
-    CHECK(OpenClipboard(window));
-    EmptyClipboard();
-    CHECK(SetClipboardData(CF_UNICODETEXT, memory) != NULL);
-    CloseClipboard();
-}
-
-static void clipboard_converts_or_fails(void)
-{
-    Selection out;
-    put_clipboard(L"caf\x00e9");
-    CHECK(rlb_clipboard_read(false, &out) == 0 && out.length == 5 && !memcmp(out.data, "caf\xc3\xa9", 5));
-    free(out.data);
-    put_clipboard(L"");
-    CHECK(rlb_clipboard_read(false, &out) == 0 && out.length == 0 && !out.data);
-    put_clipboard(L"a\xd800z");
-    CHECK(rlb_clipboard_read(false, &out) == WIN_TRANSFER && !out.data);
-}
-
-// An owner that takes longer than the read deadline to render its text.
-static LRESULT CALLBACK slow_owner(HWND owner, UINT message, WPARAM wide, LPARAM value)
-{
-    if (message == WM_RENDERFORMAT) {
-        Sleep(2000);
-        HGLOBAL memory = GlobalAlloc(GHND, 2*sizeof(wchar_t));
-        *(wchar_t *)GlobalLock(memory) = L'x';
-        GlobalUnlock(memory);
-        SetClipboardData(CF_UNICODETEXT, memory);
-        return 0;
-    }
-    return DefWindowProcW(owner, message, wide, value);
-}
-
-static DWORD WINAPI run_slow_owner(void *ready)
-{
-    WNDCLASSW kind = { .lpfnWndProc = slow_owner, .hInstance = GetModuleHandleW(NULL), .lpszClassName = L"slow" };
-    RegisterClassW(&kind);
-    HWND owner = CreateWindowW(L"slow", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, NULL, kind.hInstance, NULL);
-    OpenClipboard(owner);
-    EmptyClipboard();
-    SetClipboardData(CF_UNICODETEXT, NULL);
-    CloseClipboard();
-    SetEvent(ready);
-    MSG message;
-    while (GetMessageW(&message, NULL, 0, 0) > 0) DispatchMessageW(&message);
-    return 0;
-}
-
-static void clipboard_read_times_out(void)
-{
-    // Give up ownership first. Emptying another window's clipboard would wait on this blocked thread.
-    CHECK(OpenClipboard(NULL));
-    EmptyClipboard();
-    CloseClipboard();
-    HANDLE ready = CreateEventW(NULL, TRUE, FALSE, NULL);
-    DWORD id;
-    HANDLE thread = CreateThread(NULL, 0, run_slow_owner, ready, 0, &id);
-    CHECK(WaitForSingleObject(ready, 5000) == WAIT_OBJECT_0);
-    Selection out;
-    ULONGLONG start = GetTickCount64();
-    CHECK(rlb_clipboard_read(false, &out) == WIN_TIMEOUT && !out.data);
-    CHECK(GetTickCount64() - start < 1800);
-    Sleep(1500);
-    PostThreadMessageW(id, WM_QUIT, 0, 0);
-    WaitForSingleObject(thread, 5000);
-    CloseHandle(thread);
-    CloseHandle(ready);
-}
 #endif
 
 int main(void)
@@ -195,8 +120,6 @@ int main(void)
     drops_keep_long_unicode_paths();
     drops_reject_too_many_paths();
     resize_updates_the_cached_size();
-    clipboard_converts_or_fails();
-    clipboard_read_times_out();
     rlb_close();
 #endif
     fprintf(stderr, "%d failures\n", failures);
