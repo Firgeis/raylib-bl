@@ -1,10 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-rc.4 — release candidate
 
-- Added experimental [Windows support](README.md#windows-experimental) for `x86_64-pc-windows-msvc`, with `win32` and `memory` backends.
-- Added `Window.Backend.Win32`. An exhaustive `match` on `Window.Backend` needs a new arm.
-- Windows file drops now fail with `Window.DropError.Transfer` instead of silently replacing unpaired UTF-16 surrogates with U+FFFD.
+RC4 adds experimental [Windows support](README.md#windows-experimental) for `x86_64-pc-windows-msvc`. Use `win32` for a window or `memory` for headless rendering. Blood **0.0.25** and raylib **6.2** are unchanged. [Rebuild the native archive](README.md#use-in-your-project) from the same revision as the Blood package.
+
+- **Breaking change:** add a `Window.Backend.Win32` arm to exhaustive matches on `Window.Backend`, even on Linux. The other public declarations are unchanged apart from `raylib.VERSION`.
+- Windows file drops return drive-qualified UTF-8 paths with forward slashes. UNC paths are rejected. An unpaired UTF-16 surrogate rejects the entire drop with `Window.DropError.Transfer` rather than substituting U+FFFD.
+- Windows controller mappings use `platform:Windows`. [Clipboard reads](README.md#windows-monitors-and-the-clipboard) reject invalid UTF-16 text with `Clipboard.Error.Transfer` and accept images only in the `PNG` format. After a timeout, the clipboard can remain busy until the owner responds.
+- `make test-consumers` checks workspace and locked Git installations on Linux and Windows. Ordinary native Windows tests leave the clipboard alone. Run `make test-windows-clipboard ISOLATED_CLIPBOARD=1` only in an isolated session with clipboard sharing disabled.
 
 ## 1.0.0-rc.3 — release candidate
 
