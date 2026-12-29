@@ -1,5 +1,5 @@
 // Win32 counterparts of the X11 and Wayland hooks in glfw.c.
-enum { TRANSFER_LIMIT = 16 * 1024 * 1024, READ_TIMEOUT_MS = 1000 };
+enum { READ_TIMEOUT_MS = 1000 };
 
 int rlb_wayland_output(GLFWwindow *handle) { return -1; }
 
@@ -7,24 +7,19 @@ bool rlb_can_activate(void) { return true; }
 
 int rlb_can_copy(size_t length) { return length > TRANSFER_LIMIT ? WIN_LARGE : 0; }
 
-/// Converts at most `capacity` UTF-16 units, stopping at a NUL. Unpaired surrogates fail.
-static int utf8_selection(const WCHAR *text, size_t capacity, Selection *out)
+/// Appends exactly `units` UTF-16 code units, including a terminator only for drop paths.
+static int append_utf8(Selection *out, size_t *capacity, const WCHAR *text, size_t units)
 {
-    // One unit needs at least one byte, so there is no reason to scan past the limit.
-    size_t units = wcsnlen(text, capacity > TRANSFER_LIMIT ? TRANSFER_LIMIT + 1 : capacity);
     if (!units) return 0;
-    if (units > TRANSFER_LIMIT) return WIN_LARGE;
+    if (units > TRANSFER_LIMIT - out->length) return WIN_LARGE;
     int length = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text, (int)units, NULL, 0, NULL, NULL);
-    if (length <= 0) return WIN_TRANSFER;
-    if (length > TRANSFER_LIMIT) return WIN_LARGE;
-    if (!(out->data = malloc(length))) return WIN_ALLOCATION;
-    if (WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text, (int)units, (char *)out->data, length,
-                            NULL, NULL) != length) {
-        free(out->data);
-        out->data = NULL;
+    if (!length) return WIN_TRANSFER;
+    int status = reserve_selection(out, capacity, length);
+    if (status) return status;
+    char *dest = (char *)out->data + out->length;
+    if (WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text, (int)units, dest, length, NULL, NULL) != length)
         return WIN_TRANSFER;
-    }
-    out->length = length;
+    out->length += length;
     return 0;
 }
 
@@ -36,8 +31,12 @@ static int copy_clipboard(UINT format, bool png, Selection *out)
     const void *data = handle ? GlobalLock(handle) : NULL;
     if (data) {
         size_t size = GlobalSize(handle);
-        if (!png) status = utf8_selection(data, size/sizeof(WCHAR), out);
-        else if (size > TRANSFER_LIMIT) status = WIN_LARGE;
+        if (!png) {
+            size_t units = size/sizeof(WCHAR);
+            if (units > TRANSFER_LIMIT) units = TRANSFER_LIMIT + 1;
+            size_t capacity = 0;
+            status = append_utf8(out, &capacity, data, wcsnlen(data, units));
+        } else if (size > TRANSFER_LIMIT) status = WIN_LARGE;
         else if (!size) status = 0;
         else if (!(out->data = malloc(size))) status = WIN_ALLOCATION;
         else {
@@ -100,8 +99,10 @@ int rlb_selection(bool png, Selection *out)
     int status = WIN_TIMEOUT;
     if (WaitForSingleObject(read->done, READ_TIMEOUT_MS) == WAIT_OBJECT_0) {
         status = read->status;
-        *out = read->result;
-        read->result = (Selection){0};
+        if (!status) {
+            *out = read->result;
+            read->result = (Selection){0};
+        }
     }
     release_read(read);
     return status;

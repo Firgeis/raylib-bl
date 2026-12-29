@@ -145,10 +145,6 @@ void rlb_store_drop(Selection data, int status)
     drop_status = status;
 }
 
-#if defined(_GLFW_WIN32)
-#include "drops_win32.inc"
-#endif
-
 bool rlb_is_windows(void)
 {
 #if defined(_WIN32)
@@ -242,12 +238,7 @@ static int open_target(int width, int height, const char *title, unsigned flags,
     if (open_failure) rlb_close();
 #if defined(PLATFORM_DESKTOP_GLFW)
     // raylib 6.2 only resets GetFPS's static history when called before the first frame.
-    else {
-        (void)GetFPS();
-#if defined(_GLFW_WIN32)
-        glfwSetDropCallback(platform.handle, drop_callback);
-#endif
-    }
+    else (void)GetFPS();
 #endif
     return open_failure;
 }

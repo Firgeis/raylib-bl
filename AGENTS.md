@@ -23,7 +23,7 @@ Run `blood check` and `blood test` after edits (both auto-sync disk).
 
 ## Desktop input
 
-- Keep drops byte-preserving and separate from opening files. Check the complete local URI list before delivering any paths. Exercise direct drops and border crossings on isolated displays only. Recheck `native/compat/6.2/patches/{wayland,x11}/drop-transfer.patch` against both protocols, including libdecor, on upgrades.
+- Keep drops byte-preserving and separate from opening files. Check the complete local URI list before delivering any paths. Exercise direct drops and border crossings on isolated displays only. Recheck `native/compat/6.2/patches/{wayland,win32,x11}/drop-transfer.patch` on upgrades, including libdecor crossings and strict Win32 UTF-16 conversion.
 - Bind raylib’s recorder only during a synchronous capture. Unbind it and restore the frame counter before returning. Validate counts, event kinds, indices and spare parameters before replay. Keep window actions out of recordings and restore live input before `EndDrawing` checks F12, including on callback failure.
 
 ## Native adapters

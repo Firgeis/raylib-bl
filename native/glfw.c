@@ -1,7 +1,25 @@
 #include "rglfw.c"
 #include "window.h"
+
+enum { TRANSFER_LIMIT = 16 * 1024 * 1024 };
+
+static int reserve_selection(Selection *out, size_t *capacity, size_t count)
+{
+    if (count > TRANSFER_LIMIT - out->length) return WIN_LARGE;
+    if (*capacity < out->length + count) {
+        size_t next = *capacity ? *capacity * 2 : 4096;
+        while (next < out->length + count) next *= 2;
+        unsigned char *bytes = realloc(out->data, next);
+        if (!bytes) return WIN_ALLOCATION;
+        *capacity = next;
+        out->data = bytes;
+    }
+    return 0;
+}
+
 #if defined(_GLFW_WIN32)
 #include "glfw_win32.inc"
+#include "drops_win32.inc"
 #else
 #include <signal.h>
 #include <poll.h>
@@ -33,8 +51,6 @@ bool rlb_can_activate(void)
     return true;
 }
 
-enum { TRANSFER_LIMIT = 16 * 1024 * 1024 };
-
 int rlb_can_copy(size_t length)
 {
     if (length > TRANSFER_LIMIT) return WIN_LARGE;
@@ -64,15 +80,8 @@ int rlb_transfer_wait(int fd, short events, uint64_t start)
 static int append_selection(Selection *out, size_t *capacity, const void *data, size_t count)
 {
     if (!count) return 0;
-    if (count > TRANSFER_LIMIT - out->length) return WIN_LARGE;
-    if (*capacity < out->length + count) {
-        size_t next = *capacity ? *capacity * 2 : 4096;
-        while (next < out->length + count) next *= 2;
-        unsigned char *bytes = realloc(out->data, next);
-        if (!bytes) return WIN_ALLOCATION;
-        *capacity = next;
-        out->data = bytes;
-    }
+    int status = reserve_selection(out, capacity, count);
+    if (status) return status;
     memcpy(out->data + out->length, data, count);
     out->length += count;
     return 0;

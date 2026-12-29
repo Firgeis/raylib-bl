@@ -1,26 +1,31 @@
-enum { DROP_BYTES = 16 * 1024 * 1024, DROP_PATHS = 16384 };
+enum { DROP_PATHS = 16384 };
 
-/// Stores a drop as NUL-terminated UTF-8 paths, checking both limits before copying any of them.
-// Replaces raylib's callback, which truncates every path to 260 bytes on Windows.
-static void drop_callback(GLFWwindow *window, int count, const char **paths)
+static int append_drop_path(HDROP drop, UINT index, Selection *out, size_t *capacity)
 {
-    if (count <= 0) return;
+    UINT units = DragQueryFileW(drop, index, NULL, 0);
+    if (!units) return WIN_TRANSFER;
+    if (units >= TRANSFER_LIMIT - out->length) return WIN_LARGE;
+    WCHAR *path = malloc((units + 1)*sizeof(WCHAR));
+    if (!path) return WIN_ALLOCATION;
+    int status = WIN_TRANSFER;
+    if (DragQueryFileW(drop, index, path, units + 1) == units)
+        status = append_utf8(out, capacity, path, units + 1);
+    free(path);
+    return status;
+}
+
+/// Borrows GLFW's drop handle and publishes the entire NUL-separated batch or one error.
+void rlb_win32_drop(HDROP drop)
+{
+    UINT count = DragQueryFileW(drop, 0xffffffff, NULL, 0);
     Selection data = {0};
+    size_t capacity = 0;
     int status = count > DROP_PATHS ? WIN_LARGE : 0;
-    for (int i = 0; !status && i < count; i++) {
-        size_t length = strnlen(paths[i], DROP_BYTES) + 1;
-        if (length > DROP_BYTES - data.length) status = WIN_LARGE;
-        else data.length += length;
-    }
-    if (!status && !(data.data = malloc(data.length))) status = WIN_ALLOCATION;
-    if (status) data.length = 0;
-    else {
-        size_t at = 0;
-        for (int i = 0; i < count; i++) {
-            size_t length = strlen(paths[i]) + 1;
-            memcpy(data.data + at, paths[i], length);
-            at += length;
-        }
+    for (UINT i = 0; !status && i < count; i++)
+        status = append_drop_path(drop, i, &data, &capacity);
+    if (status) {
+        free(data.data);
+        data = (Selection){0};
     }
     rlb_store_drop(data, status);
 }

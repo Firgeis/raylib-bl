@@ -71,7 +71,8 @@ pub fn Window.has_dropped_files(window: Window) -> bool needs { Input } {
 
 /// Takes the latest desktop drop once, returning an empty vector if none is pending.
 /// Linux paths own their original bytes, including non-UTF-8 names. Windows paths are UTF-8
-/// with forward slashes. No file is opened.
+/// with forward slashes. An unpaired UTF-16 surrogate in any Windows path fails the whole
+/// drop with `Window.DropError.Transfer`. No file is opened.
 /// A new drop replaces any unread batch. Errors consume the batch too. Only local files are
 /// accepted, up to 16 MiB and 16,384 paths. Wayland reads time out after one second.
 pub fn Window.take_dropped_files(mut window: Window) -> Vec<std.path.OsPath>
