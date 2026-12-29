@@ -71,8 +71,8 @@ Run `blood check` and `blood test` after edits (both auto-sync disk).
 ## Testing
 
 - Write development tools in Blood. Keep low-level OS calls in small C helpers and orchestration in Make. Avoid new interpreter dependencies; any shell fragments must be portable POSIX `sh`.
-- Pin Blood in `workspace.blood`. On upgrades, update the Linux x86-64 archive checksum in `.github/actions/setup/action.yml`, check compiler diagnostics and API formatting, and verify fresh workspace and Git consumers with the same toolchain.
-- Keep CI read-only and separate from publication. Pin actions by commit and the Linux Blood archive by SHA-256. Use one checkout per backend, keep the `CI passed` gate dependent on every required job and use `blood run tools.main -- lint` for strict linting.
+- Pin Blood in `workspace.blood`. On upgrades, update the Linux and Windows x86-64 archive checksums in `.github/actions/setup/action.yml`, check compiler diagnostics and API formatting, and verify fresh workspace and Git consumers with the same toolchain.
+- Keep CI read-only and separate from publication. Pin actions by commit and both Blood archives by SHA-256. Use one checkout per backend, keep the `CI passed` gate dependent on every required job and use `blood run tools.main -- lint` for strict linting.
 - Skip builds only for changes confined to root Markdown files and `docs/`. Keep the push filter and PR diff in sync. PRs still need `CI passed`; manual runs and releases must always run the full suite. The compatibility inventory under `native/` is a checked input.
 - Keep unit tests under `tests/`, mirroring paths under `src/`. For example, `src/input/keys.blood` maps to `tests/input/keys_tests.blood`.
 - Keep each unit test small and focused on one runtime behavior the type and effect systems cannot guarantee.

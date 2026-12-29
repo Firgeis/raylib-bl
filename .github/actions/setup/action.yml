@@ -1,9 +1,10 @@
 name: Set up raylib-bl
-description: Install the Ubuntu build dependencies, verified Blood toolchain and pinned raylib source.
+description: Install build dependencies, verified Blood toolchain and pinned raylib source.
 runs:
   using: composite
   steps:
-    - name: Install build dependencies
+    - name: Install Ubuntu build dependencies
+      if: runner.os == 'Linux'
       shell: sh
       run: |
         set -eu
@@ -17,29 +18,53 @@ runs:
         sudo apt-get -q -o Acquire::Retries=3 update
         sudo apt-get -q -o Acquire::Retries=3 install -y --no-install-recommends "$@"
 
-    - name: Install pinned Blood for Linux x86-64
-      shell: sh
+    - name: Set up Windows build tools
+      if: runner.os == 'Windows'
+      uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
+      with:
+        msystem: UCRT64
+        path-type: inherit
+        cache: false
+        install: git make unzip
+
+    - name: Install pinned Blood for ${{ runner.os }} x86-64
+      shell: ${{ runner.os == 'Windows' && 'msys2 {0}' || 'sh' }}
       run: |
         set -eu
         version=$(sed -n 's/^    toolchain: "\([0-9.]*\)"$/\1/p' workspace.blood)
         test -n "$version"
+        case "$RUNNER_OS" in
+          Linux)
+            archive=blood-$version-linux-x86_64.tar.gz
+            digest=0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84
+            ;;
+          Windows)
+            archive=blood-$version-windows-x86_64.zip
+            digest=5a1b0c39c73243f5371d05e60f9f9880255f1d8e3b5069a86c4c77f4bf81b914
+            ;;
+        esac
         cd "$RUNNER_TEMP"
-        archive=blood-$version-linux-x86_64.tar.gz
-        digest=0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84
         curl -fsSL --retry 3 -o "$archive" "https://github.com/anomalyco/blood/releases/download/v$version/$archive"
         printf '%s  %s\n' "$digest" "$archive" | sha256sum -c -
         mkdir blood
-        tar -xzf "$archive" -C blood
-        ./blood/blood --version
-        printf '%s\n' "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
+        if [ "$RUNNER_OS" = Windows ]; then
+          unzip -q "$archive" -d blood
+          ./blood/bin/blood.exe --version
+          cygpath -w "$PWD/blood/bin" >> "$GITHUB_PATH"
+        else
+          tar -xzf "$archive" -C blood
+          ./blood/blood --version
+          printf '%s\n' "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
+        fi
 
     - name: Fetch the Makefile's raylib commit
-      shell: sh
+      shell: ${{ runner.os == 'Windows' && 'msys2 {0}' || 'sh' }}
       run: |
         set -eu
         pin=$(sed -n 's/^RAYLIB_COMMIT := \([0-9a-f]\{40\}\)$/\1/p' Makefile)
         test "${#pin}" -eq 40
         repo="$RUNNER_TEMP/raylib.git"
+        if [ "$RUNNER_OS" = Windows ]; then repo=$(cygpath -u "$repo"); fi
         git init --quiet --bare "$repo"
         git -C "$repo" fetch --no-tags --depth=1 https://github.com/raysan5/raylib.git "$pin"
         test "$(git -C "$repo" rev-parse FETCH_HEAD)" = "$pin"
