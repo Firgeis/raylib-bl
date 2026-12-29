@@ -60,7 +60,9 @@ make examples
 
 The Makefile runs `clang --target=x86_64-pc-windows-msvc` and writes `.native/raylib_bl.lib`. To use another compiler, pass `CC` on the `make` command line.
 
-`make test` runs the Blood tests. `make test-windows` and `make test-windows BACKEND=memory` check the Windows C code. The first one opens a window and replaces your clipboard.
+`make test` runs the Blood tests. `make test-windows` checks file drops and resizing in a Win32 window. `make test-windows BACKEND=memory` checks the headless backend. Neither native test command changes the clipboard.
+
+Run `make test-windows-clipboard ISOLATED_CLIPBOARD=1` **only in a disposable Windows VM or a dedicated test session with clipboard sharing disabled**. This separate Win32 test writes to the clipboard to check UTF-16 conversion and delayed rendering. It refuses to replace existing content. The flag confirms isolation; it does not create it.
 
 Differences from Linux:
 

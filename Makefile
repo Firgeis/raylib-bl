@@ -122,7 +122,7 @@ endif
 BENCH_LIBS := $(BENCH_EXTRA) $(BUILD)/libraylib_bl.a -lm -ldl -lpthread
 export PATH := $(PATH):$(HOME)/.blood/bin
 
-.PHONY: all native check check-api update-api check-patches test test-compiler test-consumers release-preview stress examples bench clean test-windows
+.PHONY: all native check check-api update-api check-patches test test-compiler test-consumers release-preview stress examples bench clean
 all: check test examples
 native: $(BUILD)/$(LIBRARY)
 	@rm -f .native/$(LIBRARY) && cp $< .native/$(LIBRARY)
@@ -213,18 +213,31 @@ test-consumers:
 	blood run tools.main -- consumers "$(RAYLIB_REPO)"
 release-preview: check-api
 	blood run tools.main -- release "$(RAYLIB_REPO)"
-test-windows: native
+
+.PHONY: test-windows test-windows-clipboard
 ifneq ($(OS),Windows_NT)
-	@echo 'test-windows runs on Windows only.' >&2; exit 1
+test-windows test-windows-clipboard:
+	@echo '$@ runs on Windows only.' >&2; exit 1
 else
-	$(CC) $(CPPFLAGS) -I$(NATIVE_DIR) $(CFLAGS) tests/windows/native.c $(BUILD)/$(LIBRARY) \
-		-lopengl32 -lgdi32 -luser32 -lshell32 -lwinmm -o .native/windows-tests$(EXE)
+WINDOWS_TEST_LIBS := $(BUILD)/$(LIBRARY) -lopengl32 -lgdi32 -luser32 -lshell32 -lwinmm
+test-windows: native
+	$(CC) $(CPPFLAGS) -I$(NATIVE_DIR) $(CFLAGS) tests/windows/native.c $(WINDOWS_TEST_LIBS) -o .native/windows-tests$(EXE)
 	./.native/windows-tests$(EXE)
 ifeq ($(BACKEND),memory)
 	@symbols=$$($(NM) -u $(BUILD)/bridge.o) || exit 1; \
 	case "$$symbols" in *timeBeginPeriod*) echo 'The memory backend raises the timer resolution.' >&2; exit 1;; esac
+test-windows-clipboard:
+	@echo 'test-windows-clipboard requires BACKEND=win32.' >&2; exit 1
+else ifneq ($(origin ISOLATED_CLIPBOARD):$(ISOLATED_CLIPBOARD),command line:1)
+test-windows-clipboard:
+	@echo 'Only in an isolated Windows session with an empty clipboard, pass ISOLATED_CLIPBOARD=1 on the command line.' >&2; exit 1
+else
+test-windows-clipboard: native
+	$(CC) $(CPPFLAGS) -I$(NATIVE_DIR) $(CFLAGS) tests/windows/clipboard.c $(WINDOWS_TEST_LIBS) -o .native/windows-clipboard-tests$(EXE)
+	./.native/windows-clipboard-tests$(EXE) --isolated-clipboard
 endif
 endif
+
 .native/stress-limits: stress/limits.c
 	@mkdir -p $(@D)
 	$(CC) -std=c11 $< -o $@
