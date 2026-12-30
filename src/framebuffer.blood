@@ -64,9 +64,9 @@ priv fn finish_memory(move frame: Frame) needs { FramebufferHost, Graphics, Diag
 }
 
 /// Draws one offscreen frame without sleeping, polling input or writing files.
-/// The callback borrows the frame and returns `()`. Even on failure the buffer publishes
-/// the drawing before propagating the error. Device resources may span multiple frames.
-pub fn Framebuffer.draw(mut buffer: Framebuffer, draw: |Frame| -> () fails E)
+/// Returns the callback result, including an owned image, but not a borrow of the frame.
+/// Publishes drawing before returning or propagating a failure. Device resources may span frames.
+pub fn Framebuffer.draw<T: ?Discard>(mut buffer: Framebuffer, draw: |Frame| -> T fails E) -> T from { draw }
     needs { FramebufferHost, Graphics, Timing, Diagnostics } fails E {
     let frame = start_frame(mut buffer.slot)
     defer finish_memory(move frame)

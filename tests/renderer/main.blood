@@ -1,7 +1,10 @@
 namespace renderercheck
 
 @derive(Copy)
-priv enum Failure { Gradient, Cylinder(i32), Clip, View, Stopped, Target, Context, Compute, ComputeImage, Uniform, ShaderPixel, BlendPixel(i32) }
+priv enum Failure {
+    Gradient, Cylinder(i32), Capsule, Billboard, FrameResult, Clip, View, Stopped, Target
+    Context, Compute, ComputeImage, Uniform, ShaderPixel, BlendPixel(i32)
+}
 
 priv const GLSL_330: str = r#"#version 330
 uniform vec3 tint;
@@ -61,7 +64,8 @@ priv fn shader(frame: raylib.Frame, device: raylib.TextureDevice, mut target: ra
 
 /// Runs explicitly on a private display, or without a display for the memory build.
 pub fn main() fails { raylib.Camera2D.Error, raylib.Camera3D.Error, raylib.Compute.Error,
-                      raylib.Framebuffer.OpenError, raylib.Window.OpenError, raylib.Frame.ScreenshotError,
+                      raylib.Framebuffer.OpenError, raylib.Framebuffer.BufferTooSmall,
+                      raylib.Window.OpenError, raylib.Frame.ScreenshotError,
                       raylib.Texture.Error, raylib.Image.Error, raylib.Shader.Error, std.Malformed, Failure } {
     let args = provide { std.sys.Host } { std.os.args() }
     if args.len() != 1 { fail Failure.Target }
@@ -71,11 +75,16 @@ pub fn main() fails { raylib.Camera2D.Error, raylib.Camera3D.Error, raylib.Compu
             defer raylib.Framebuffer.close(move buffer)
             if buffer.textures.supports_shaders() || buffer.textures.supports_opengl_43() { fail Failure.Context }
             no_compute(buffer.textures)?
+            headless_results(mut buffer)?
+            let white = buffer.textures.take_image(raylib.Image.solid(2, 2, raylib.WHITE)?)?
+            defer raylib.Texture.close(move white)
             let target = buffer.textures.render_texture(48, 8)?
             defer raylib.RenderTexture.close(move target)
             buffer.draw { frame =>
                 gradients(frame)?
                 cylinders(frame)?
+                capsules(frame)?
+                billboards(frame, white)?
                 clipped_capture(frame, mut target)?
                 restored_views(frame, mut target)?
                 blends(frame, mut target)
@@ -100,6 +109,8 @@ pub fn main() fails { raylib.Camera2D.Error, raylib.Camera3D.Error, raylib.Compu
         if unavailable || !window.textures.supports_shaders() { fail Failure.Context }
         let modern = window.textures.supports_opengl_43()
         if (args[0] == "4.3" || args[0] == "newer") && !modern { fail Failure.Context }
+        let white = window.textures.take_image(raylib.Image.solid(2, 2, raylib.WHITE)?)?
+        defer raylib.Texture.close(move white)
         let target = window.textures.render_texture(48, 8)?
         defer raylib.RenderTexture.close(move target)
         let frame = window.begin_frame()
@@ -114,6 +125,8 @@ pub fn main() fails { raylib.Camera2D.Error, raylib.Camera3D.Error, raylib.Compu
         } else { no_compute(window.textures)? }
         gradients(frame)?
         cylinders(frame)?
+        capsules(frame)?
+        billboards(frame, white)?
         clipped_capture(frame, mut target)?
         restored_views(frame, mut target)?
         sampled_extent(frame, window.textures, mut target)?

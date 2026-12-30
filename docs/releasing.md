@@ -4,7 +4,7 @@ The [release workflow](../.github/workflows/release.yml) prepares a **draft** fo
 
 ## Before tagging
 
-For the 1.0 freeze, review the [post-RC5 API findings](v1-readiness.md) before finalizing the candidate.
+For 1.0, check any further API changes against the [RC6 freeze decisions](v1-readiness.md).
 
 1. Review compatibility, licensing and any changes to raylib or the toolchain. Check the installation instructions with the pinned compiler **from the consumer directory**.
 2. Update `package.blood`, `src/version.blood`, the README compatibility section and the [changelog](../CHANGELOG.md). Replace the unreleased summary with the first version heading (for example, `## 1.0.0` or `## 1.0.0-rc.6 — release candidate`). The [notes generator](../tools/release.blood) requires the exact manifest version as the first `##` entry and includes only that section. Update the README’s development notice, migration headings and links in the same change.

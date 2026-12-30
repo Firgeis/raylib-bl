@@ -12,7 +12,7 @@
 
 raylib-bl is a Blood wrapper for raylib 6.2. It uses Blood’s ownership rules to catch mistakes at compile time, such as closing a window while a frame still borrows it.
 
-This README describes the development branch. For the published RC5 API, see the [tagged README](https://github.com/Firgeis/raylib-bl/blob/v1.0.0-rc.5/README.md). The [changelog](CHANGELOG.md) and [migration guide](#upgrading-from-100-rc5-unreleased-changes) cover changes since then.
+This is **1.0.0-rc.6**, the API freeze candidate for v1. See the [changelog](CHANGELOG.md) and [migration guide](#upgrading-from-100-rc5) for changes since [RC5](https://github.com/Firgeis/raylib-bl/blob/v1.0.0-rc.5/README.md).
 
 ## Get started
 
@@ -314,7 +314,20 @@ make examples BACKEND=memory
 ./.native/framebuffer > postcard.ppm
 ```
 
-Use `raylib.Headless` and `Framebuffer.open` instead of `raylib.Desktop` and `Window.open`. Inside `buffer.draw`, use the same `Frame` methods as in a window. The callback returns `()`; its drawing is presented even if it fails. Call `buffer.read_pixels(mut pixels)` to copy the result into a slice of `Color`, starting at the top left. No input is polled and no screenshot is saved.
+Use `raylib.Headless` and `Framebuffer.open` instead of `raylib.Desktop` and `Window.open`. Inside `buffer.draw`, use the same `Frame` methods as in a window. The buffer publishes the frame before returning the callback’s result or propagating its failure. No input is polled and no screenshot is saved.
+
+Call `buffer.read_pixels(mut pixels)` after drawing to copy the last frame into a slice of `Color`, starting at the top left. To keep a separate image, return it directly from the callback:
+
+```blood
+let buffer = raylib.Framebuffer.open(320, 180)?
+defer raylib.Framebuffer.close(move buffer)
+let image = buffer.draw { frame =>
+    frame.clear(raylib.DARKBLUE)
+    frame.draw_rectangle_at(4, 4, 16, 8, raylib.WHITE)
+    frame.capture()?
+}?
+defer raylib.Image.close(move image)
+```
 
 ## Your first window
 
@@ -845,17 +858,19 @@ Use trusted mono or stereo WAV, Ogg Vorbis, MP3 or FLAC files at 8–192 kHz. Th
 
 ## Compatibility
 
-raylib-bl **1.0.0-rc.5** targets [raylib **6.2**](https://github.com/raysan5/raylib/tree/6.2). You can check both versions with `raylib.VERSION` and `raylib.UPSTREAM_VERSION`. With Blood 0.0.25, we test the four [Linux backends](#backends) and both [experimental Windows backends](#windows-experimental) on x86-64.
+raylib-bl **1.0.0-rc.6** targets [raylib **6.2**](https://github.com/raysan5/raylib/tree/6.2). You can check both versions with `raylib.VERSION` and `raylib.UPSTREAM_VERSION`. With Blood 0.0.25, we test the four [Linux backends](#backends) and both [experimental Windows backends](#windows-experimental) on x86-64.
 
 The [math implementation](src/math) and [its tests](tests/math) follow the wrapper version. Only the [raymath compatibility review](compat/raymath/6.2/README.md) and function mapping are keyed to the upstream release. Changing the raylib pin does not require renaming the math code or changing imports.
 
 Before 1.0, patch releases contain compatible fixes and minor releases may break existing code. From 1.0 on, compatible fixes increment the patch version, compatible additions increment the minor version and breaking changes increment the major version. This covers the public Blood API and its documented behavior, including ownership, borrows, required effects, failures and input limits. Removing a method, adding an enum variant that breaks exhaustive matches or narrowing the accepted inputs is a breaking change. The private native ABI is not covered. Rebuild the archive when you change versions.
 
-### Upgrading from 1.0.0-rc.5 (unreleased changes)
+### Upgrading from 1.0.0-rc.5
 
-- All eight [drawing scopes](#returning-values-from-drawing-scopes) return callback results. `with_clip` returns `Option<T>` even for a `()` callback. In a function returning `()`, write `let _ = frame.with_clip(rect) { … }?` instead of returning that call as the last expression.
+- The eight [`Frame.with_*` scopes](#returning-values-from-drawing-scopes) and [`Framebuffer.draw`](#render-without-a-display) return callback results, including owned images. Existing `buffer.draw` callbacks returning `()` still work. `with_clip` returns `Option<T>` even for a `()` callback. In a function returning `()`, write `let _ = frame.with_clip(rect) { … }?` instead of returning that call as the last expression.
 - `Frame.draw_vertical_gradient` and `draw_horizontal_gradient` take a `ClipRect` in place of the four integer coordinates. `Frame.draw_rectangle_gradient` and `Image.draw_rectangle_gradient` keep the floating-point `Rectangle` and take `GradientCorners` instead of four positional colors. For example: `frame.draw_rectangle_gradient(rect, top_left: sky, top_right: sky, bottom_left: sea, bottom_right: sea)`.
 - For solid and wire [cylinders](src/scene_3d.blood), pass the color after the base or endpoints, then name the dimensions. Use `scene.draw_cylinder(base, color, base_radius: 1.0, top_radius: 0.5, height: 2.0)` or `scene.draw_cylinder_between(start, end, color, start_radius: 1.0, end_radius: 0.5)`. Both default to 16 sides and still clamp `sides` to 3–512. Reuse `Cylinder.Dimensions` or `Cylinder.Profile` for the corresponding wire draw.
+- For `draw_capsule` and `draw_capsule_wires`, use `scene.draw_capsule(start, end, color, radius: 0.5, rings: 8, slices: 16)`. The final `Capsule.Dimensions` record defaults to 8 rings per cap and 16 slices. The limits remain 1–512 rings and 3–512 slices.
+- For `draw_billboard_pro`, move `tint` before the geometry: `scene.draw_billboard_pro(texture, source, position, tint, size: size, origin: pivot, up: camera.up, rotation: 25.0)`. `Billboard.Transform` requires a world-space `size` and defaults to a bottom-left origin, +Y up and zero rotation. Rotation is counterclockwise in degrees. Use `draw_billboard_region` for a centered, unrotated sprite.
 - The memory renderer now interpolates all four named corners of a rectangle gradient. Previously it could extrapolate the fourth color from the other three.
 
 `Desktop` and `Headless` now include `GpuCompute`. If you use `provide { raylib.Desktop }` or `provide { raylib.Headless }` directly, no source change is needed. The default desktop target is still OpenGL 3.3.
@@ -891,7 +906,7 @@ In 0.23.0, file loaders require regular files and check read limits before alloc
 
 [CI](.github/workflows/ci.yml) builds `memory`, `x11`, `wayland` and `desktop` on Ubuntu 24.04 and `memory` and `win32` on Windows Server 2025. Each job runs the Blood tests in development and release and builds the examples. Both memory jobs verify the same [framebuffer digest](.github/framebuffer.sha256). Windows also runs the native memory checks. All windowed jobs also build [rlgl Lab](#rlgl-lab) with `OPENGL=4.3`. The X11 job uses private Xvfb displays and Mesa to check both targets, including a rejected 4.3 request on a 3.3-only driver. CI does not access the clipboard.
 
-`make test-renderer BACKEND=memory` checks device capabilities and six blends without a display. On an isolated desktop, `make test-renderer OPENGL=4.3` also checks a hidden window, GLSL 330 and 430 output, an explicit uniform location and restoration of the default shader by [reading back pixels](tests/renderer/main.blood). It also checks [compute dispatch and image writes](tests/renderer/compute.blood) on the 4.3 build and rejection on the other targets.
+`make test-renderer BACKEND=memory` checks callback results and recovery, device capabilities, named geometry and six blends without a display. On an isolated desktop, `make test-renderer OPENGL=4.3` also checks a hidden window, GLSL 330 and 430 output, an explicit uniform location and restoration of the default shader by [reading back pixels](tests/renderer/main.blood). It also checks [compute dispatch and image writes](tests/renderer/compute.blood) on the 4.3 build and rejection on the other targets.
 
 Changes limited to top-level Markdown files and `docs/` skip builds and tests. Pull requests still report the required `CI passed` check. Manual runs and releases always run the full suite.
 
