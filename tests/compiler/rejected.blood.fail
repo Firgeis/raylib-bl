@@ -35,6 +35,11 @@ pub fn present_memory(mut buffer: raylib.Framebuffer)
     buffer.draw() { frame => raylib.Frame.finish(move frame)? }?
 }
 
+/// Attempts to return a borrowed frame after the offscreen draw has published it.
+pub fn escape_memory(mut buffer: raylib.Framebuffer) -> view raylib.Frame needs { raylib.Headless } {
+    buffer.draw { frame => frame }
+}
+
 /// Attempts to read desktop input without the input service.
 pub fn poll(window: raylib.Window) -> bool needs { raylib.Headless } {
     window.is_key_down(.A)

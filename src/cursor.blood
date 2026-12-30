@@ -42,7 +42,7 @@ pub fn Window.is_cursor_hidden(window: Window) -> bool needs { Input } {
     Input.is_cursor_hidden()
 }
 
-/// Releases the cursor lock and shows the pointer. Recenters only on focused X11 windows.
+/// Releases the cursor lock and shows the pointer. Recenters on focused X11 and Win32 windows.
 /// Wayland resumes the last physical position. Synchronous GLFW errors propagate.
 pub fn Window.enable_cursor(mut window: Window) needs { WindowHost, Input, Diagnostics } fails { GlfwError } {
     renew_frame_slot(mut window.slot)

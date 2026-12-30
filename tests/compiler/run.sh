@@ -23,6 +23,7 @@ expect sealed_field_write bypass
 expect sealed_field_read read_raw
 expect service_wiring missing_effect
 expect moved_read_param present_memory
+expect view_escapes escape_memory
 expect service_wiring poll
 expect service_wiring capture
 expect service_wiring draw_with_math

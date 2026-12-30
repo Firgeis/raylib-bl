@@ -25,8 +25,9 @@ pub fn Window.monitor_count(window: Window) -> i32 needs { WindowHost } {
 }
 
 /// Returns the current monitor index, or None if no output can be identified.
-/// X11 uses the window center. Wayland uses the fullscreen output or the first entered
-/// output still connected; an unmapped or hidden window may not have one yet.
+/// On X11 and Win32, a windowed position selects the monitor nearest the window center.
+/// Wayland uses the fullscreen output or the first entered output still connected.
+/// An unmapped or hidden window may not have one yet.
 pub fn Window.current_monitor(window: Window) -> Option<i32>
     needs { WindowHost, Diagnostics } fails { Window.Error } {
     let index = -1i32
@@ -48,8 +49,9 @@ priv fn monitor_snapshot(info: NativeMonitor, bytes: [u8]) -> Monitor fails { st
 }
 
 /// Copies an output's name, reported layout position, pixel mode, physical size and Hz.
-/// Physical dimensions or refresh may be estimated or zero. An invalid or stale index
-/// fails with InvalidMonitor. The name must be UTF-8. No native monitor pointer escapes.
+/// Physical dimensions or refresh may be estimated or zero. An out-of-range index
+/// fails with `InvalidMonitor`. Names over 128 bytes fail with `OutOfRange`; invalid UTF-8
+/// fails with `std.Malformed`. No native monitor pointer escapes.
 pub fn Window.monitor(window: Window, index: i32) -> Monitor
     needs { WindowHost, Diagnostics } fails { Window.Error, std.Malformed } {
     let info = NativeMonitor {}
@@ -58,7 +60,8 @@ pub fn Window.monitor(window: Window, index: i32) -> Monitor
     monitor_snapshot(info, bytes)?
 }
 
-/// Selects a fullscreen output or centers an X11 window in the selected work area.
+/// Selects the fullscreen output or moves an X11 or Win32 window to the selected work area.
+/// Centers the window if smaller on both axes, otherwise aligns it to the top left.
 /// Windowed placement is unsupported on Wayland. Leave borderless mode before switching.
 pub fn Window.set_monitor(mut window: Window, index: i32)
     needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error } {

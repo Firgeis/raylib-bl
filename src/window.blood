@@ -97,7 +97,7 @@ priv fn window_options(width: i32, height: i32, options: Window.Options) -> u32 
 
 /// Opens a window with per-open hints. All options default to false, as in `open`.
 /// Hidden and zero-dimension fullscreen are incompatible. Titles are limited to 4000 UTF-8
-/// bytes on both platforms. Transparency, HiDPI, multisampling and vsync depend on the driver.
+/// bytes on all windowed backends. Transparency, HiDPI, multisampling and vsync depend on the driver.
 /// Like `open`, the returned window must be closed on every exit.
 pub fn Window.open_with(width: i32, height: i32, title: str, options: Window.Options) -> Window
     needs { WindowHost, Graphics, Input, Timing, WorkingDirectory, RandomSeed, Diagnostics }

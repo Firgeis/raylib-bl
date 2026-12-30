@@ -34,7 +34,8 @@ priv fn open_audio(silent: bool) -> AudioDevice needs { Playback } fails { Audio
     AudioDevice { rate }
 }
 
-/// Starts the default PulseAudio or ALSA playback device on the main thread, without a window.
+/// Opens the default playback device on the main thread, without a window.
+/// Linux uses PulseAudio or ALSA. Windows tries WASAPI, DirectSound, then WinMM.
 /// Fails for a second device or if initialization fails. Close after releasing all voices.
 pub fn AudioDevice.open() -> AudioDevice needs { Playback } fails { AudioError } { open_audio(false)? }
 

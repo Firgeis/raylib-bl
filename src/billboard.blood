@@ -33,12 +33,21 @@ pub fn Scene3D.draw_billboard_region(scene: Scene3D, texture: Texture, source: R
     Graphics.billboard_region(texture.raw, billboard_source(source, texture.raw.height, texture.inverted), position, size, tint)
 }
 
-/// Anchors a camera-facing region at `position` with the supplied unit up vector. Measure
-/// `origin` from the bottom left in world units. Rotation is counterclockwise in degrees.
-/// Use negative source dimensions to mirror. Invalid sizes and non-finite angles draw nothing.
+@derive(Copy)
+pub struct Billboard.Transform {
+    pub size: Vector2
+    pub origin: Vector2 = Vector2 { x: 0.0, y: 0.0 }
+    pub up: Vector3 = Vector3 { y: 1.0 }
+    pub rotation: f32 = 0.0
+}
+
+/// Anchors a camera-facing region at `position`. Measure `size` and `origin` in world units.
+/// The origin defaults to the bottom left and the unit up vector to +Y. Positive rotation
+/// is counterclockwise in degrees (default 0). Negative source dimensions mirror the region.
+/// Nonpositive or non-finite sizes and non-finite angles draw nothing.
 pub fn Scene3D.draw_billboard_pro(scene: Scene3D, texture: Texture, source: Rectangle, position: Vector3,
-                                 up: Vector3, size: Vector2, origin: Vector2, rotation: f32, tint: Color) needs { Graphics } {
-    if !billboard_size(size) || !rotation.is_finite() { return }
+                                 tint: Color, transform: Billboard.Transform) needs { Graphics } {
+    if !billboard_size(transform.size) || !transform.rotation.is_finite() { return }
     Graphics.billboard_pro(texture.raw, billboard_source(source, texture.raw.height, texture.inverted),
-                           position, up, size, origin, rotation, tint)
+                           position, transform.up, transform.size, transform.origin, transform.rotation, tint)
 }

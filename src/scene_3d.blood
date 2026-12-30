@@ -119,17 +119,26 @@ pub fn Scene3D.draw_cylinder_between_wires(scene: Scene3D, start: Vector3, end: 
                                     std.num.clamp(profile.sides, 3, 512), color)
 }
 
-/// Draws a capsule between cap centers. Coincident centers form a sphere.
-/// Rings per cap clamp to 1–512 and slices to 3–512.
-pub fn Scene3D.draw_capsule(scene: Scene3D, start: Vector3, end: Vector3, radius: f32, rings: i32,
-                            slices: i32, color: Color) needs { Graphics } {
-    Graphics.capsule(start, end, radius, std.num.clamp(rings, 1, 512), std.num.clamp(slices, 3, 512), color)
+@derive(Copy)
+pub struct Capsule.Dimensions {
+    pub radius: f32
+    pub rings: i32 = 8
+    pub slices: i32 = 16
 }
 
-/// Outlines a capsule using the same cap centers and resolution limits as draw_capsule.
-pub fn Scene3D.draw_capsule_wires(scene: Scene3D, start: Vector3, end: Vector3, radius: f32, rings: i32,
-                                  slices: i32, color: Color) needs { Graphics } {
-    Graphics.capsule_wires(start, end, radius, std.num.clamp(rings, 1, 512), std.num.clamp(slices, 3, 512), color)
+/// Draws a capsule between cap centers. Coincident centers form a sphere.
+/// Each cap defaults to 8 rings (clamped to 1–512) and 16 slices (clamped to 3–512).
+pub fn Scene3D.draw_capsule(scene: Scene3D, start: Vector3, end: Vector3, color: Color,
+                           dimensions: Capsule.Dimensions) needs { Graphics } {
+    Graphics.capsule(start, end, dimensions.radius, std.num.clamp(dimensions.rings, 1, 512),
+                     std.num.clamp(dimensions.slices, 3, 512), color)
+}
+
+/// Outlines a capsule with the same cap centers, dimensions and limits as `draw_capsule`.
+pub fn Scene3D.draw_capsule_wires(scene: Scene3D, start: Vector3, end: Vector3, color: Color,
+                                 dimensions: Capsule.Dimensions) needs { Graphics } {
+    Graphics.capsule_wires(start, end, dimensions.radius, std.num.clamp(dimensions.rings, 1, 512),
+                           std.num.clamp(dimensions.slices, 3, 512), color)
 }
 
 /// Draws an upward-facing rectangle with size.x along X and size.y along Z.

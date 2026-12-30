@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0-rc.6 — release candidate
+
+RC6 targets raylib **6.2** and Blood **0.0.25**. [Rebuild the native archive](README.md#use-in-your-project) from the same revision as the Blood package.
+
+- **Breaking changes:** [drawing scopes](README.md#returning-values-from-drawing-scopes) now return callback results. `Frame.with_clip` returns `Option<T>` and skips empty clips. [`Framebuffer.draw`](README.md#render-without-a-display) can return an owned image and still publishes the frame if the callback fails.
+- **Named geometry:** gradients take `ClipRect` or `GradientCorners`, cylinders take `Cylinder.Dimensions` or `Cylinder.Profile`, and capsules take `Capsule.Dimensions`. `draw_billboard_pro` takes `Billboard.Transform` after the tint. See the [RC5 migration guide](README.md#upgrading-from-100-rc5) for call-site changes and the `GpuCompute` effect added to `Desktop` and `Headless`.
+- The software renderer now interpolates all four corners of a rectangle gradient.
+- Windowed builds can opt into [OpenGL 4.3](README.md#opengl-43) with `OPENGL=4.3`. OpenGL 3.3 remains the default. The new [compute API](README.md#compute-shaders-and-storage-buffers) supports scoped storage buffers, image bindings, numeric uniforms and device-limit queries. Try the [rlgl ripple tank](README.md#rlgl-lab) with `make rlgl-lab OPENGL=4.3`.
+- `Vector3.rotated_by_quaternion` now inlines into `Matrix.compose`. The [benchmark tools](README.md#investigating-performance-regressions) compare complete runs and test individual inline hints without changing the working tree.
+
 ## 1.0.0-rc.5 — release candidate
 
 RC5 adds a [pure Blood port of raymath](README.md#raymath) for raylib **6.2** and Blood **0.0.25**. The [function index](compat/raymath/6.2/functions.txt) maps all 146 C functions to their Blood counterparts.

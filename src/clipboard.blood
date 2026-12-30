@@ -36,8 +36,9 @@ priv fn selection_bytes(png: bool) -> Option<Vec<u8>> needs { Clipboard } fails 
 }
 
 /// Offers a copied UTF-8 string with no embedded NUL. X11 writes are limited to 262,080 bytes;
-/// Wayland needs keyboard focus and a seat serial and accepts up to 16 MiB. Keep polling
-/// to serve other applications. Persistence after close depends on a clipboard manager.
+/// Win32 and Wayland accept up to 16 MiB. Wayland needs keyboard focus and a seat serial.
+/// On X11 and Wayland, keep polling to serve other applications. On these platforms,
+/// persistence after close depends on a clipboard manager.
 /// On Windows a timed-out read may still hold the clipboard open. If a write fails with
 /// `Clipboard.Error.Glfw(.PlatformError)`, retry later.
 pub fn Window.set_clipboard_text(window: Window, text: str)
@@ -49,10 +50,11 @@ pub fn Window.set_clipboard_text(window: Window, text: str)
     }
 }
 
-/// Reads owned UTF-8 text, including the empty string. None means no UTF-8 offer.
+/// Reads owned UTF-8 text, including the empty string. `None` means no text offer.
 /// Wayland requires keyboard focus. The transfer waits up to one second for the owner,
 /// accepts up to 16 MiB and reports invalid UTF-8 with `std.Malformed`.
-/// On Windows `Clipboard.Error.Timeout` stops waiting but does not cancel the read. The
+/// On Windows invalid UTF-16 fails with `Clipboard.Error.Transfer`.
+/// `Clipboard.Error.Timeout` stops waiting but does not cancel a Windows read. The
 /// result is discarded. Further reads or writes may fail until the owner responds.
 pub fn Window.clipboard_text(window: Window) -> Option<str>
     needs { WindowHost, Clipboard, Diagnostics } fails { Clipboard.Error, std.Malformed } {
@@ -67,7 +69,7 @@ priv fn clipboard_png(bytes: [u8]) -> Image needs { Images } fails { Image.Error
     Image.decode(bytes)?
 }
 
-/// Decodes a trusted image/png clipboard offer into an independently owned image.
+/// Decodes a trusted PNG offer (`image/png` on Linux, `PNG` on Windows) into an owned image.
 /// A missing PNG is None. The text transfer timeout, focus and 16 MiB limits apply.
 /// As with `clipboard_text`, a timed-out Windows read may keep the clipboard busy.
 /// Decoding can fail as in `Image.decode`. Close each returned image with `Image.close`.

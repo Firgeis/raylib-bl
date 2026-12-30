@@ -233,7 +233,8 @@ pub fn main() fails { DrawError, raylib.Window.OpenError, std.Malformed, raylib.
             draw_sample("billboard_pro", scene) { world =>
                 let position = raylib.Vector3 { x: 0.25, y: 8.5, z: -3.25 }
                 for _ in 0..SWEEP {
-                    world.draw_billboard_pro(atlas, source, position, camera.up, size, origin, 25.0, INK)
+                    world.draw_billboard_pro(atlas, source, position, INK, size: size, origin: origin,
+                                             up: camera.up, rotation: 25.0)
                     position.x += 1.0
                 }
             }?

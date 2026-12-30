@@ -41,3 +41,41 @@ priv fn cylinders(frame: raylib.Frame) needs { raylib.Graphics, raylib.CameraMat
         if !wide { fail Failure.Cylinder(center) }
     }
 }
+
+/// One ring makes the cap triangular in profile; eight slices put wires at both extremes.
+priv fn capsules(frame: raylib.Frame) needs { raylib.Graphics, raylib.CameraMath, raylib.Images, raylib.Diagnostics }
+    fails { raylib.Camera3D.Error, raylib.Image.Error, Failure } {
+    frame.clear(raylib.BLACK)
+    frame.with_3d(raylib.Camera3D { projection: .Orthographic, fovy: 8.0 }) { scene =>
+        let shape = raylib.Capsule.Dimensions { radius: 2.5, slices: 8, rings: 1 }
+        scene.draw_capsule(.{ x: -4.0, y: -1.0 }, .{ x: -4.0, y: 1.0 }, raylib.WHITE, shape)
+        scene.draw_capsule_wires(.{ x: 4.0, y: -1.0 }, .{ x: 4.0, y: 1.0 }, raylib.WHITE, shape)
+    }?
+    let image = frame.capture()?
+    defer raylib.Image.close(move image)
+    if image.pixel(8, 16)? != raylib.WHITE || image.pixel(16, 5)? != raylib.WHITE ||
+       image.pixel(22, 5)? != raylib.BLACK { fail Failure.Capsule }
+    for edge in [38i32, 58] {
+        if image.pixel(edge - 1, 16)? != raylib.WHITE && image.pixel(edge, 16)? != raylib.WHITE {
+            fail Failure.Capsule
+        }
+    }
+}
+
+/// Compares a bottom-left anchor with a quarter-turn around an off-center origin.
+priv fn billboards(frame: raylib.Frame, texture: raylib.Texture)
+    needs { raylib.Graphics, raylib.CameraMath, raylib.Images, raylib.Diagnostics }
+    fails { raylib.Camera3D.Error, raylib.Image.Error, Failure } {
+    frame.clear(raylib.BLACK)
+    frame.with_3d(raylib.Camera3D { projection: .Orthographic, fovy: 8.0 }) { scene =>
+        scene.draw_billboard_pro(texture, texture.bounds(), .{ x: -5.0 }, raylib.WHITE,
+                                 size: .{ x: 2.0, y: 1.0 })
+        scene.draw_billboard_pro(texture, texture.bounds(), .{}, raylib.RED,
+                                 rotation: 90.0, size: .{ x: 4.0, y: 2.0 }, origin: .{ x: 1.0, y: 0.5 })
+    }?
+    let image = frame.capture()?
+    defer raylib.Image.close(move image)
+    if image.pixel(17, 14)? != raylib.WHITE || image.pixel(10, 14)? != raylib.BLACK ||
+       image.pixel(28, 7)? != raylib.RED || image.pixel(32, 18)? != raylib.RED ||
+       image.pixel(36, 14)? != raylib.BLACK { fail Failure.Billboard }
+}

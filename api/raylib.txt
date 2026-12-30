@@ -42,6 +42,7 @@ pub const BLACK: Color = Color { r: 0, g: 0, b: 0 }
 pub const BLANK: Color = Color { r: 0, g: 0, b: 0, a: 0 }
 pub const BLUE: Color = Color { r: 0, g: 121, b: 241 }
 pub const BROWN: Color = Color { r: 127, g: 106, b: 79 }
+@derive(Copy) pub struct Billboard.Transform { pub size: Vector2 pub origin: Vector2 = Vector2 { x: 0.0, y: 0.0 } pub up: Vector3 = Vector3 { y: 1.0 } pub rotation: f32 = 0.0 }
 @derive(Copy, Eq) pub enum BlendMode { Alpha, Additive, Multiplied, AddColors, SubtractColors, Premultiplied }
 @repr(C) @derive(Copy) pub struct BoundingBox { pub min: Vector3, pub max: Vector3 }
 pub fn BoundingBox.intersects(box: BoundingBox, other: BoundingBox) -> bool needs { Collision }
@@ -62,6 +63,7 @@ pub fn Camera3D.moved(camera: Camera3D, movement: Vector3, rotation: Vector3, zo
 pub fn Camera3D.screen_to_world_ray(camera: Camera3D, screen: Vector2, viewport: Size) -> Ray needs { CameraMath } fails { Camera3D.Error }
 pub fn Camera3D.world_to_screen(camera: Camera3D, world: Vector3, viewport: Size) -> Vector2 needs { CameraMath } fails { Camera3D.Error }
 pub extern service CameraMath
+@derive(Copy) pub struct Capsule.Dimensions { pub radius: f32 pub rings: i32 = 8 pub slices: i32 = 16 }
 @derive(Copy) pub struct Circle { pub center: Vector2, pub radius: f32 }
 pub fn Circle.contains(circle: Circle, point: Vector2) -> bool needs { Collision }
 pub fn Circle.intersects(circle: Circle, other: Circle) -> bool needs { Collision }
@@ -268,7 +270,7 @@ impl Eq for raylib.Framebuffer.BufferTooSmall
 impl Eq for raylib.Framebuffer.OpenError
 @derive(Copy, Eq) pub enum Framebuffer.OpenError { InvalidSize TooLarge AlreadyOpen WrongThread WorkingDirectory(std.os.Errno) BackendUnavailable Allocation Unknown(i32) }
 pub fn Framebuffer.close(move buffer: Framebuffer) needs { FramebufferHost, Graphics, Diagnostics }
-pub fn Framebuffer.draw(mut buffer: Framebuffer, draw: |Frame| -> () fails E) needs { FramebufferHost, Graphics, Timing, Diagnostics } fails E
+pub fn Framebuffer.draw<T: ?Discard>(mut buffer: Framebuffer, draw: |Frame| -> T fails E) -> T from { draw } needs { FramebufferHost, Graphics, Timing, Diagnostics } fails E
 pub fn Framebuffer.open(width: i32, height: i32) -> Framebuffer needs { FramebufferHost, Graphics, Timing, WorkingDirectory, RandomSeed, Diagnostics } fails { Framebuffer.OpenError }
 pub fn Framebuffer.read_pixels(buffer: Framebuffer, mut out: [Color]) needs { FramebufferHost } fails { Framebuffer.BufferTooSmall }
 pub extern service FramebufferHost
@@ -623,11 +625,11 @@ pub fn RenderTexture.texture(target: RenderTexture) -> view Texture
 pub const SKYBLUE: Color = Color { r: 102, g: 191, b: 255 }
 pub linear struct Scene3D { priv slot: view FrameSlot }
 pub fn Scene3D.draw_billboard(scene: Scene3D, texture: Texture, position: Vector3, height: f32, tint: Color) needs { Graphics }
-pub fn Scene3D.draw_billboard_pro(scene: Scene3D, texture: Texture, source: Rectangle, position: Vector3, up: Vector3, size: Vector2, origin: Vector2, rotation: f32, tint: Color) needs { Graphics }
+pub fn Scene3D.draw_billboard_pro(scene: Scene3D, texture: Texture, source: Rectangle, position: Vector3, tint: Color, transform: Billboard.Transform) needs { Graphics }
 pub fn Scene3D.draw_billboard_region(scene: Scene3D, texture: Texture, source: Rectangle, position: Vector3, size: Vector2, tint: Color) needs { Graphics }
 pub fn Scene3D.draw_bounding_box(scene: Scene3D, box: BoundingBox, color: Color) needs { Graphics }
-pub fn Scene3D.draw_capsule(scene: Scene3D, start: Vector3, end: Vector3, radius: f32, rings: i32, slices: i32, color: Color) needs { Graphics }
-pub fn Scene3D.draw_capsule_wires(scene: Scene3D, start: Vector3, end: Vector3, radius: f32, rings: i32, slices: i32, color: Color) needs { Graphics }
+pub fn Scene3D.draw_capsule(scene: Scene3D, start: Vector3, end: Vector3, color: Color, dimensions: Capsule.Dimensions) needs { Graphics }
+pub fn Scene3D.draw_capsule_wires(scene: Scene3D, start: Vector3, end: Vector3, color: Color, dimensions: Capsule.Dimensions) needs { Graphics }
 pub fn Scene3D.draw_circle(scene: Scene3D, center: Vector3, radius: f32, axis: Vector3, angle: f32, color: Color) needs { Graphics }
 pub fn Scene3D.draw_cube(scene: Scene3D, position: Vector3, size: Vector3, color: Color) needs { Graphics }
 pub fn Scene3D.draw_cube_wires(scene: Scene3D, position: Vector3, size: Vector3, color: Color) needs { Graphics }
@@ -767,7 +769,7 @@ pub fn Uniform.set_ints(uniform: Uniform, values: [i32]) needs { Graphics } fail
 pub fn Uniform.set_matrix(uniform: Uniform, matrix: Matrix) needs { Graphics } fails { Shader.Error }
 pub fn Uniform.set_uint(uniform: Uniform, value: u32) needs { Graphics } fails { Shader.Error }
 pub fn Uniform.set_uints(uniform: Uniform, values: [u32]) needs { Graphics } fails { Shader.Error }
-pub const VERSION: str = "1.0.0-rc.5"
+pub const VERSION: str = "1.0.0-rc.6"
 pub const VIOLET: Color = Color { r: 135, g: 60, b: 190 }
 @repr(C) @derive(Copy) pub struct Vector2 { pub x: f32, pub y: f32 }
 pub fn Vector2.add(a: Vector2, b: Vector2) -> Vector2

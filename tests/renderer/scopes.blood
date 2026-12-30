@@ -86,3 +86,28 @@ priv fn sampled_extent(frame: raylib.Frame, device: raylib.TextureDevice, mut ta
     defer raylib.Image.close(move image)
     if image.pixel(12, 4)? != raylib.RED || image.pixel(36, 4)? != raylib.WHITE { fail Failure.ShaderPixel }
 }
+
+/// Publishes commands issued before failure and returns a linear snapshot on the next frame.
+priv fn headless_results(mut buffer: raylib.Framebuffer)
+    needs { raylib.FramebufferHost, raylib.Graphics, raylib.Timing, raylib.Diagnostics, raylib.Images }
+    fails { raylib.Framebuffer.BufferTooSmall, raylib.Image.Error, Failure } {
+    let x = buffer.draw { frame =>
+        frame.clear(raylib.BLACK)
+        13i32
+    }
+    if x != 13 { fail Failure.FrameResult }
+    let stopped = try buffer.draw { frame =>
+        frame.draw_rectangle_at(x, 0, 8, 8, raylib.RED)
+        fail Failure.Stopped
+    }
+    if !(stopped is .Err(.Stopped)) { fail Failure.FrameResult }
+    let pixels = [raylib.BLANK; 2048]
+    buffer.read_pixels(mut pixels)?
+    if pixels[16] != raylib.RED || pixels[4] != raylib.BLACK { fail Failure.FrameResult }
+    let image = buffer.draw { frame =>
+        frame.clear(raylib.GOLD)
+        frame.capture()?
+    }?
+    defer raylib.Image.close(move image)
+    if image.pixel(16, 4)? != raylib.GOLD { fail Failure.FrameResult }
+}
