@@ -75,14 +75,14 @@ pub fn Window.maximize(mut window: Window) needs { WindowHost, Graphics, Input, 
 }
 
 /// Requests minimization. Wayland does not report whether a window was minimized.
-/// Unless AlwaysRun is set, presentation can wait for events while iconified on X11.
+/// Unless AlwaysRun is set, presentation can wait for events while minimized on X11 or Win32.
 pub fn Window.minimize(mut window: Window) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error } {
     renew_frame_slot(mut window.slot)
     check_window(WindowHost.action(1))?
 }
 
-/// Restores a maximized window or an iconified X11 window in windowed mode.
-/// Only the compositor can unminimize on Wayland; there this only requests unmaximization.
+/// Restores a maximized window or, on X11 and Win32, a minimized window in windowed mode.
+/// Wayland can only unmaximize resizable windows here; the compositor controls unminimizing.
 pub fn Window.restore(mut window: Window) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error } {
     renew_frame_slot(mut window.slot)
     check_window(WindowHost.action(2))?
@@ -121,7 +121,7 @@ priv fn icon_words(raw: NativeImage, used: u64) -> u64 fails { Window.Error } {
 }
 
 /// Copies one RGBA8 image as the window icon. Wayland does not accept application icons.
-/// The image may be closed immediately. The X11 property limit is shared with `set_icons`.
+/// The image may be closed immediately. The same combined size limit as `set_icons` applies.
 pub fn Window.set_icon(mut window: Window, icon: Image)
     needs { WindowHost, Images, Diagnostics } fails { Window.Error } {
     renew_frame_slot(mut window.slot)
@@ -129,7 +129,8 @@ pub fn Window.set_icon(mut window: Window, icon: Image)
     check_window(WindowHost.icons([icon.raw]))?
 }
 
-/// Copies a set of RGBA8 icons for X11. An empty list restores the default icon.
+/// Copies RGBA8 icons on X11 or Win32. An empty list restores the default icon.
+/// Wayland returns `Unsupported`.
 /// The combined pixel count plus two words per image may not exceed 65,520.
 pub fn Window.set_icons(mut window: Window, icons: [view Image])
     needs { WindowHost, Images, Diagnostics } fails { Window.Error } {
@@ -148,7 +149,7 @@ priv fn check_opacity(opacity: f32) fails { Window.Error } {
     if !opacity.is_finite() || opacity < 0.0 || opacity > 1.0 { fail .InvalidOpacity }
 }
 
-/// Requests whole-window opacity from zero to one on composited X11 desktops.
+/// Requests whole-window opacity from zero to one on Win32 or composited X11 desktops.
 /// Unsupported on Wayland and incompatible with a transparent framebuffer.
 pub fn Window.set_opacity(mut window: Window, opacity: f32)
     needs { WindowHost, Diagnostics } fails { Window.Error } {
@@ -157,7 +158,7 @@ pub fn Window.set_opacity(mut window: Window, opacity: f32)
     check_window(WindowHost.opacity(opacity))?
 }
 
-/// Returns the top-left desktop coordinates of the X11 content area. Wayland returns Unsupported.
+/// Returns the top-left content coordinates on the X11 or Win32 desktop. Wayland returns `Unsupported`.
 pub fn Window.position(window: Window) -> Vector2 needs { WindowHost, Diagnostics } fails { Window.Error } {
     let out = Vector2 { x: 0.0, y: 0.0 }
     check_window(WindowHost.position(mut out))?
@@ -169,7 +170,7 @@ priv fn check_window_position(x: i32, y: i32) fails { Window.Error } {
     if x < -32768 || y < -32768 || x > 32767 || y > 32767 { fail .OutOfRange }
 }
 
-/// Requests an X11 windowed position in signed 16-bit desktop coordinates.
+/// Requests a windowed position on X11 or Win32. Both coordinates must fit a signed 16-bit integer.
 /// Wayland leaves placement to the compositor and returns Unsupported.
 pub fn Window.set_position(mut window: Window, x: i32, y: i32)
     needs { WindowHost, Diagnostics } fails { Window.Error } {

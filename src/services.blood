@@ -45,7 +45,7 @@ pub extern service WindowHost {
     priv fn set_mode(mode: i32) -> i32 = "rlb_window_set_mode";
     /// Requests maximization, minimization, restoration or focus.
     priv fn action(action: i32) -> i32 = "rlb_window_action";
-    /// Sets whole-window opacity on X11.
+    /// Sets whole-window opacity on X11 or Win32.
     priv fn opacity(opacity: f32) -> i32 = "rlb_window_opacity";
     /// Returns global window coordinates where supported.
     priv fn position(mut out: Vector2) -> i32 = "rlb_window_position";
@@ -61,7 +61,7 @@ pub extern service WindowHost {
     priv fn current_monitor(mut index: i32) -> i32 = "rlb_current_monitor";
     /// Copies one monitor's metrics and name while the index is valid.
     priv fn monitor(index: i32, mut info: NativeMonitor, mut name: [u8]) -> i32 = "rlb_monitor_info";
-    /// Changes fullscreen output or moves an X11 window to the requested work area.
+    /// Changes fullscreen output or moves an X11 or Win32 window to the requested work area.
     priv fn set_monitor(index: i32) -> i32 = "rlb_window_monitor";
     /// Waits for events at the end of each frame.
     priv fn wait_events() = "EnableEventWaiting";

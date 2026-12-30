@@ -4,9 +4,14 @@ The [release workflow](../.github/workflows/release.yml) prepares a **draft** fo
 
 ## Before tagging
 
-1. Review compatibility, licensing and any changes to raylib or the toolchain. Update `package.blood`, `src/version.blood`, the README compatibility section and the [changelog](../CHANGELOG.md). Start the first changelog entry with `## 1.0.0` or `## 1.0.0-rc.2 — release candidate`, substituting the actual version. Include the complete user-facing notes in that section.
-2. Run `make test-raymath` for changes to the [math implementation](../src/math). When upgrading raylib, follow the [raymath compatibility checklist](../compat/raymath/6.2/README.md#upgrading); move only the compatibility review and mapping, not the implementation or tests. Run `make check-api BACKEND=memory`. Review the declaration diff before using `make update-api BACKEND=memory`. Merge the reviewed changes into `main` and require **CI passed** on that commit, including workspace and locked Git installations on Linux and Windows.
-3. On Linux, from a clean checkout of that commit with the pinned raylib repository available, run:
+For the 1.0 freeze, review the [post-RC5 API findings](v1-readiness.md) before finalizing the candidate.
+
+1. Review compatibility, licensing and any changes to raylib or the toolchain. Check the installation instructions with the pinned compiler **from the consumer directory**.
+2. Update `package.blood`, `src/version.blood`, the README compatibility section and the [changelog](../CHANGELOG.md). Replace the unreleased summary with the first version heading (for example, `## 1.0.0` or `## 1.0.0-rc.6 — release candidate`). The [notes generator](../tools/release.blood) requires the exact manifest version as the first `##` entry and includes only that section. Update the README’s development notice, migration headings and links in the same change.
+3. Run `make test-raymath` for changes to the [math implementation](../src/math). When upgrading raylib, follow the [raymath compatibility checklist](../compat/raymath/6.2/README.md#upgrading); move only the compatibility review and mapping, not the implementation or tests.
+4. Run `make check-api BACKEND=memory` and compare `api/raylib.txt` with the last published tag as well as the working tree. Review fields, defaults, variants, borrows, effects, failures and documented input limits before using `make update-api BACKEND=memory` for intentional changes.
+5. Merge the reviewed changes into `main` and require **CI passed** on that commit, including workspace and locked Git installations on Linux and Windows.
+6. On Linux, from a clean checkout of that commit with the pinned raylib repository available, run:
 
    ```sh
    make release-preview BACKEND=memory
@@ -17,11 +22,11 @@ The [release workflow](../.github/workflows/release.yml) prepares a **draft** fo
 
 ## Create the draft
 
-Protect `main` and restrict creation, movement and deletion of `v*` tags to trusted maintainers. The repository must allow GitHub Actions to create draft releases, and its source must be publicly fetchable without credentials. With approval, push **only** the intended tag. For example:
+Protect `main` and restrict creation, movement and deletion of `v*` tags to trusted maintainers. The repository must allow GitHub Actions to create draft releases, and its source must be publicly fetchable without credentials. After approval, set `version` to the reviewed version without its leading `v`. From the verified commit, push **only** that tag:
 
 ```sh
-git tag -a v1.0.0-rc.2 -m 'raylib-bl 1.0.0-rc.2'
-git push origin refs/tags/v1.0.0-rc.2
+git tag -a "v${version:?Set the approved version}" -m "raylib-bl $version"
+git push origin "refs/tags/v$version"
 ```
 
 GitHub checks the version and requires the tagged commit to be on `main`. It reruns [CI](../.github/workflows/ci.yml), generates a prefixed source archive with `git archive` and `gzip -n`, then builds and renders from that archive and a fresh `blood pkg add --tag` installation from GitHub. The locked revision must be the tested commit. Only the final job can write a draft. It checks the artifact, verifies the remote tag has not changed and refuses to replace an existing release or draft. No personal access token is needed.

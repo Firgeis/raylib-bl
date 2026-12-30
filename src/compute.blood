@@ -108,6 +108,7 @@ pub fn TextureDevice.compute_shader(device: TextureDevice, source: str) -> Compu
 }
 
 /// Borrows an active numeric uniform from this compute program. Use array base names.
+/// Lookup and setters use `Graphics` and `Shader.Error`, not `GpuCompute` and `Compute.Error`.
 /// Image units are bound on `Compute.Bindings`, not changed through uniform setters.
 pub fn ComputeShader.uniform(shader: ComputeShader, name: str) -> Uniform from { shader }
     needs { Graphics } fails { Shader.Error, std.Malformed } {
@@ -249,6 +250,8 @@ pub fn Compute.ImageFormat.glsl(format: Compute.ImageFormat) -> str {
 /// Uploads one tightly packed, top-down level of compute image data in native byte order.
 /// Floating-point textures can be drawn or bound for compute, but cannot be converted into
 /// integer CPU `Image` owners. Extra bytes are ignored. Close the texture before its device.
+/// Invalid dimensions and short data fail before the capability check. Without compute support,
+/// valid uploads fail with `Texture.Error.Unsupported`, not `Compute.Error.Unsupported`.
 pub fn TextureDevice.upload_compute_texture(device: TextureDevice, width: i32, height: i32, format: Compute.ImageFormat,
     data: [u8]) -> Texture from { device } needs { GpuCompute, Graphics, Diagnostics, ColorMath } fails { Texture.Error } {
     let pixels = format.pixel_format()
@@ -308,7 +311,7 @@ priv fn check_dispatch(limit: Compute.Groups, bindings: [NativeBinding], groups:
 /// Dispatches positive workgroup counts, not individual threads. Supply `x:`; `y:` and `z:` default to one.
 /// All active slots must be bound. Flushes queued draws, orders writes before subsequent dispatches,
 /// reads and drawing, and restores prior bindings. The shader must keep all accesses in bounds
-/// and synchronize its own invocations.
+/// and synchronize its own invocations. A later callback failure does not undo writes.
 pub fn Compute.Bindings.dispatch(bindings: Compute.Bindings, groups: Compute.Groups)
     needs { GpuCompute, Diagnostics } fails { Compute.Error } {
     check_dispatch(bindings.shader.limits.group_counts, bindings.entries, groups)?

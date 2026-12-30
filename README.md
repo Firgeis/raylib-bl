@@ -12,7 +12,7 @@
 
 raylib-bl is a Blood wrapper for raylib 6.2. It uses Blood’s ownership rules to catch mistakes at compile time, such as closing a window while a frame still borrows it.
 
-See the [release notes](CHANGELOG.md) for changes and known limits.
+This README describes the development branch. For the published RC5 API, see the [tagged README](https://github.com/Firgeis/raylib-bl/blob/v1.0.0-rc.5/README.md). The [changelog](CHANGELOG.md) and [migration guide](#upgrading-from-100-rc5-unreleased-changes) cover changes since then.
 
 ## Get started
 
@@ -91,9 +91,11 @@ Differences from Linux:
 
 ## Use in your project
 
-The Blood package is called `raylib`. Run `blood --version` in your application to check that it uses 0.0.25. To pin it there, run `blood toolchain use 0.0.25` from your application root. The native archive is built from source, not shipped in Git. Use the same revision for the Blood package and the C code.
+The Blood package is called `raylib`. Pin **Blood 0.0.25 in your own project**. A Git dependency does not select your application’s compiler. From the application root, run `blood toolchain use 0.0.25` and verify `blood --version`. Commit the updated package or workspace manifest.
 
-**In a workspace**, clone `raylib-bl` next to your program. For example, if the two directories are `game` and `raylib-bl`, use `Workspace { members: ["game", "raylib-bl"] }` in `workspace.blood`. Add `Dep { name: "raylib", allow_ffi: true }` to `game/package.blood`. From the workspace root:
+The native archive is built from source, not shipped in Git. Use the same revision for the Blood package and the C code.
+
+**In a workspace**, clone `raylib-bl` next to your program. For example, if the two directories are `game` and `raylib-bl`, use `Workspace { toolchain: "0.0.25", members: ["game", "raylib-bl"] }` in `workspace.blood`. Add `Dep { name: "raylib", allow_ffi: true }` to `game/package.blood`. From the workspace root:
 
 ```sh
 make -C raylib-bl native RAYLIB_REPO=/path/to/raylib
@@ -105,6 +107,7 @@ blood run game.main
 ```blood
 Package {
     name: "game"
+    toolchain: "0.0.25"
     ffi: Ffi { common: Link { lib_dirs: [".native"] } }
 }
 ```
@@ -132,7 +135,7 @@ make -B -f "${dep:?Missing package cache path}/Makefile" native RAYLIB_REPO=/pat
 blood run game.main
 ```
 
-Use a path like `/c/src/raylib` on Windows. Replace `game.main` with your entry point. Add `BACKEND=memory` to the Make command for headless rendering. The manifest supplies the library directory on both platforms. Don’t set `LIB` to just `.native` on Windows: it disables automatic detection of the SDK and C runtime libraries.
+Use a path like `/c/src/raylib` on Windows. Replace `game.main` with your entry point. Add `BACKEND=memory` for headless rendering or `OPENGL=4.3` for compute on a windowed backend. Do not combine these flags. The manifest supplies the library directory on both platforms. Don’t set `LIB` to just `.native` on Windows: it disables automatic detection of the SDK and C runtime libraries.
 
 ## Examples
 
@@ -219,7 +222,7 @@ Drag the divider to compare a sunset with its [fragment shader](examples/assets/
 
 ### rlgl Lab
 
-Drag through the water to make waves. Press **Space** to freeze the ripples, then switch between **1** (water) and **2** (height). Mint marks the crests and coral marks the troughs. **A** toggles automatic rain. **R** clears the tank and turns off the rain.
+Drag through the water to make waves. Press **Space** to freeze the ripples, then switch between **1** (water) and **2** (height). Mint marks the crests and coral marks the troughs. **A** toggles rain. When it’s on, a drop lands every 32 simulation steps unless you’re dragging. When it’s off, ripples fade and you can still make waves by hand. **R** clears the tank and turns rain off.
 
 Build with [OpenGL 4.3](#opengl-43) and run from the repository root:
 
@@ -311,7 +314,7 @@ make examples BACKEND=memory
 ./.native/framebuffer > postcard.ppm
 ```
 
-Use `raylib.Headless` and `Framebuffer.open` instead of `raylib.Desktop` and `Window.open`. Inside `buffer.draw`, use the same `Frame` methods as in a window. Call `buffer.read_pixels(mut pixels)` to copy the result into a slice of `Color`, starting at the top left. No input is polled and no screenshot is saved.
+Use `raylib.Headless` and `Framebuffer.open` instead of `raylib.Desktop` and `Window.open`. Inside `buffer.draw`, use the same `Frame` methods as in a window. The callback returns `()`; its drawing is presented even if it fails. Call `buffer.read_pixels(mut pixels)` to copy the result into a slice of `Color`, starting at the top left. No input is polled and no screenshot is saved.
 
 ## Your first window
 
@@ -371,7 +374,11 @@ blood map --sig --docs 'raylib.*'
 blood show raylib.Window.open
 ```
 
-File loaders use `std.sys.Fs` and follow symbolic links to regular files. Use trusted assets. Oversized files and non-regular inputs fail with `std.sys.IoError`. Images, fonts, audio, glTF, GLB and individual model buffers or maps have a 256 MiB read limit per file. OBJ parsing accepts up to 64 MiB, and material libraries and recordings up to 4 MiB each. These are not limits on total decoded memory.
+File loaders use `std.sys.Fs` and follow symbolic links to regular files. Use trusted assets. Non-regular files and files above a loader’s read limit fail with `std.sys.IoError`. These limits are per file, not limits on total decoded memory:
+
+- Encoded images, fonts, audio, glTF, GLB and individual model buffers or maps: 256 MiB. `Image.load_raw` reads just the requested pixel range.
+- `Model.load_obj`: 64 MiB. `Model.load` reads up to 256 MiB to identify the format and reports `Model.Error.TooLarge` for OBJ data over 64 MiB. Material libraries and recordings: 4 MiB each.
+- `TextureDevice.load_shader`: 2,147,483,647 bytes per UTF-8 stage.
 
 Save and export methods encode the data before opening the destination. A write error can leave a partial file. If you need to keep a previous version, write to a temporary file in the same directory and rename it after a successful save. For `image.export_code`, `mesh.export_code` and `wave.export_code`, choose a name such as `hero_2`: an ASCII letter followed by letters, digits or underscores, up to 63 characters in all. The name becomes the uppercase prefix in the C header, independent of the file path.
 
@@ -454,7 +461,7 @@ let advanced = player.next(window) { input =>
 }
 ```
 
-Each call advances one sample and returns `false` at the end. The callback sees the recorded state. Outside it, the window sees live input again, even if the callback failed. You control playback speed. A recording doesn’t set the clock or reproduce text input, key repeats, device names or gesture timing.
+Each call advances one sample and returns `false` at the end. The callback sees the recorded state. Outside it, the window sees live input again. A failed callback still consumes that sample. You control playback speed. A recording doesn’t set the clock or reproduce text input, key repeats, device names or gesture timing.
 
 Use [`track.save("run.rae")?` and `raylib.InputRecording.load("run.rae")?`](src/replay_io.blood) with `std.sys.Fs`, or `encode()` and `decode(bytes)` in memory. The reader accepts up to 4 MiB of raylib automation text. It checks event order and parameters and rejects window, screenshot and frame-rate commands. A comment preserves trailing idle frames. Treat recordings as input to your program: keep commands such as saving or quitting on the live controls.
 
@@ -485,7 +492,7 @@ provide { raylib.Images, std.sys.Host } {
 
 [Image files](src/image_io.blood) use `std.sys.Fs`. For in-memory PNGs, use `Image.decode` and `image.encode_png()` instead. Load trusted PNG, BMP, QOI, GIF or raw integer pixels. `Image.load_raw` reads just the requested pixel range after the header, even in a larger file. `ImageAnimation` keeps all GIF frames but not their delays. Close each animation and each image you own, including any frame you copy from an animation.
 
-Images can have up to 16,384 pixels per side and 16,777,216 pixels in total. Use `image.pad_to_power_of_two(raylib.BLANK)?` to extend the right and bottom edges without scaling the pixels. If both dimensions are already powers of two, the image and its mipmaps stay intact. Edits invalidate smaller mipmap levels. Call `image.generate_mipmaps()` after your last edit.
+Images can have up to 16,384 pixels per side and 16,777,216 pixels in total. Use `image.pad_to_power_of_two(raylib.BLANK)?` to extend the right and bottom edges without scaling the pixels. If both dimensions are already powers of two, the image and its mipmaps stay intact. Edits invalidate smaller mipmap levels. Call `image.generate_mipmaps()?` after your last edit.
 
 ### Textures and sprites
 
@@ -749,13 +756,13 @@ let bytes = [0u8; 16]
 data.read(0, mut bytes)?
 ```
 
-`shader.bindings()` returns a reusable `raylib.Compute.Bindings` view, not a GPU owner or a command queue. A `with_*` callback borrows one additional resource and can dispatch multiple times. It may return an owned result (even a linear `Image`) or propagate its own failures. Its bindings cannot escape, and writable resources are restored on both success and failure. The shader and buffer are linear and borrow the device; close them before the device.
+`shader.bindings()` returns a reusable `raylib.Compute.Bindings` view, not a GPU owner or a command queue. A `with_*` callback borrows one additional resource and can dispatch multiple times. It may return an owned result (even a linear `Image`) or propagate its own failures. The temporary bindings cannot escape. Leaving the scope releases the borrows even on failure; it does not undo writes from earlier dispatches. The shader and buffer are linear and borrow the device; close them before the device.
 
 Both `Desktop` and `Headless` include `raylib.GpuCompute`. Having the service authorizes a call; it does **not** guarantee driver or backend support. For helpers that declare only the services they use:
 
 - `bindings()`, `with_buffer`, `with_image` and `with_read_image` need no service themselves. The callback still requires the effects of whatever it calls.
-- Capability queries and buffer transfers need `GpuCompute`. Creating or closing compute programs and storage buffers, and dispatching work, need `GpuCompute` and `Diagnostics`. A buffer-only kernel can run without `Graphics` in its effect list.
-- Uniform lookup and setters share the graphics shader API and use `Graphics`. `upload_compute_texture` checks `GpuCompute` support and uses `Graphics`, `Diagnostics` and `ColorMath` to upload a regular texture.
+- Capability queries and buffer transfers need `GpuCompute`. Creating or closing compute programs and storage buffers, and dispatching work, need `GpuCompute` and `Diagnostics`. A buffer-only kernel with no uniform calls can run without `Graphics` in its effect list.
+- Uniform lookup and setters use `Graphics` and report `Shader.Error`. Lookup also rejects embedded NULs with `std.Malformed`. `upload_compute_texture` needs `GpuCompute`, `Graphics`, `Diagnostics` and `ColorMath` and reports `Texture.Error`.
 
 `shader_buffer` zeroes its storage. `upload_shader_buffer(bytes)` copies initial data instead. `size`, `update`, `read` and `copy_from` use **bytes**; transfers must be nonempty and in bounds. For GPU copies use distinct buffers: `dest.copy_from(source, bytes: 12, source_offset: 4)?`. Both `source_offset` and `destination_offset` default to zero. CPU readback may stall.
 
@@ -786,8 +793,6 @@ Both bind **level zero** of an uploaded 2D texture, with `(0,0)` at the top left
 Use an uploaded texture or `window.textures.upload_compute_texture(width, height, .Rgba16f, bytes)?` with tightly packed, top-down data in native byte order. The latter requires compute support. `raylib.Compute.ImageFormat.from_pixel_format(texture.format())` returns `None` for unsupported formats. `format.glsl()` supplies the corresponding GLSL qualifier. Floating-point textures can be sampled and used for compute, but `texture.to_image()` reports `Texture.Error.UnsupportedFormat` because CPU images only own integer layouts. To read floating-point results, write them into a storage buffer and use `read`.
 
 The [Blood API](src/compute.blood) checks device limits, required bindings and reflected minimum block sizes. Match failures such as `.MissingBinding(.Buffer(3))`, `.MissingBinding(.Image(3))` or `.BufferTooSmall { binding, required, actual }`. Use trusted GLSL: the shader must match the byte layout, image format and access qualifier (GL reflection does not report the latter two), keep dynamic indices in bounds and synchronize its own invocations. The [native adapter](native/compute.inc) flushes prior draws, dispatches through `rlgl`, issues OpenGL memory barriers for subsequent dispatches, transfers and sampling, then restores the program and bindings. See [rlgl Lab](#rlgl-lab) for an interactive example and the [renderer checks](tests/renderer/compute.blood) for individual operations.
-
-**Migrating from the unreleased compute draft:** replace `ComputePass` with `Compute.Bindings` and `shader.run { pass => … }` or `shader.pass()` with `shader.bindings()`. Use `GpuCompute` instead of `Graphics` for compute-only operations. Replace positional dispatch and copy arguments with the named records above, `ComputeLimits` with `Compute.Limits`, and upload `PixelFormat` values with `Compute.ImageFormat`. `InvalidBinding` is now `InactiveBinding` or `DuplicateBinding`. `MissingBinding`, `BufferTooSmall`, `InvalidImage` and `InvalidGroups` now carry details.
 
 ### Fonts and text
 
@@ -834,7 +839,7 @@ while !window.should_close() {
 }
 ```
 
-Open one [device](src/audio.blood) on the main thread. `open()` uses PulseAudio (including PipeWire’s PulseAudio server) or ALSA. `open_silent()` runs the same mixer without using a physical output. Close [sounds and aliases](src/sound.blood), music and [PCM streams](src/audio_stream.blood) before closing the device. An alias shares its source’s samples but has its own playback controls.
+Open one [device](src/audio.blood) on the main thread. On Linux `open()` uses PulseAudio (including PipeWire’s PulseAudio server) or ALSA. On Windows it tries WASAPI, DirectSound, then WinMM. `open_silent()` runs the same mixer without using a physical output. Close [sounds and aliases](src/sound.blood), music and [PCM streams](src/audio_stream.blood) before closing the device. An alias shares its source’s samples but has its own playback controls. Close all aliases before calling `sound.update` or closing the source.
 
 Use trusted mono or stereo WAV, Ogg Vorbis, MP3 or FLAC files at 8–192 kHz. The entire encoded file must fit the 256 MiB limit, even for streaming music. Decoded waves hold up to 33,554,432 individual samples. For your own interleaved float buffers, call `stream.play()` before the first refill and check `stream.needs_data()` each frame. Peak metering and mono mixing run in native code; the audio thread never calls Blood.
 
@@ -884,7 +889,7 @@ In 0.23.0, file loaders require regular files and check read limits before alloc
 
 ## Testing
 
-[CI](.github/workflows/ci.yml) builds `memory`, `x11`, `wayland` and `desktop` on Ubuntu 24.04 and `memory` and `win32` on Windows Server 2025. Each job runs the Blood tests in development and release and builds the examples. Both memory jobs verify the same [framebuffer digest](.github/framebuffer.sha256). Windows also runs the native memory checks. All windowed backends also compile with `OPENGL=4.3`. The X11 job uses private Xvfb displays and Mesa to check both targets, including a rejected 4.3 request on a 3.3-only driver. CI does not access the clipboard.
+[CI](.github/workflows/ci.yml) builds `memory`, `x11`, `wayland` and `desktop` on Ubuntu 24.04 and `memory` and `win32` on Windows Server 2025. Each job runs the Blood tests in development and release and builds the examples. Both memory jobs verify the same [framebuffer digest](.github/framebuffer.sha256). Windows also runs the native memory checks. All windowed jobs also build [rlgl Lab](#rlgl-lab) with `OPENGL=4.3`. The X11 job uses private Xvfb displays and Mesa to check both targets, including a rejected 4.3 request on a 3.3-only driver. CI does not access the clipboard.
 
 `make test-renderer BACKEND=memory` checks device capabilities and six blends without a display. On an isolated desktop, `make test-renderer OPENGL=4.3` also checks a hidden window, GLSL 330 and 430 output, an explicit uniform location and restoration of the default shader by [reading back pixels](tests/renderer/main.blood). It also checks [compute dispatch and image writes](tests/renderer/compute.blood) on the 4.3 build and rejection on the other targets.
 
@@ -901,7 +906,7 @@ The stress test runs separately. It runs 1,024 cycles of failed and successful i
 
 Run `make test-raymath` to build and test the [math sources](src/math), including `QuaternionArc`, in a temporary Blood package without FFI, a raylib checkout or a native archive. `make check-api BACKEND=memory` also checks the pristine `raymath.h` fingerprint and the C-to-Blood function index.
 
-Run `make test-compiler` for the compile-time ownership and effect checks. Run `make check-api BACKEND=memory` to compare the public Blood declarations with the [API baseline](api/raylib.txt) and verify the native symbols with `nm`. Run `make check-patches` to verify the [raylib 6.2 patch inventory](native/compat/6.2/README.md) against a fresh copy of the pinned source. These checks are separate from the unit tests.
+Run `blood run tools.main -- lint` for strict linting and `make test-compiler` for the compile-time ownership and effect checks. Run `make check-api BACKEND=memory` to compare the public Blood declarations with the [API baseline](api/raylib.txt) and verify the native symbols with `nm`. Run `make check-patches` to verify the [raylib 6.2 patch inventory](native/compat/6.2/README.md) against a fresh copy of the pinned source. These checks are separate from the unit tests.
 
 CI runs `make test-consumers` on Linux and Windows. Run it in a Git checkout to test the **committed `HEAD`**, not uncommitted changes. The [consumer check](tools/consumers.blood) builds the framebuffer example from a source archive in a separate workspace and from a locked local Git dependency. Both profiles must render the reference image. An offline fetch must succeed, and the package cache and lockfile must stay unchanged.
 

@@ -30,7 +30,8 @@ pub enum Frame.ScreenshotError {
     Export
 }
 
-/// Starts drawing and borrows the window until the frame finishes.
+/// Starts drawing and borrows the window’s frame slot until the frame finishes.
+/// Textures may stay live across frames. Finish before resizing or consuming queued input.
 /// Register `defer raylib.Frame.finish(move frame)?` before drawing.
 pub fn Window.begin_frame(mut window: Window) -> Frame
     needs { WindowHost, Timing, Graphics, Diagnostics } {
