@@ -128,9 +128,9 @@ jobs:
       - name: Detect a newer driver context on the default build
         if: matrix.backend == 'x11'
         run: LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a .native/renderer-check newer
-      - name: Build the optional OpenGL 4.3 target without cleaning
+      - name: Build the optional OpenGL 4.3 target and rlgl Lab without cleaning
         if: matrix.backend != 'memory'
-        run: make -j2 native OPENGL=4.3
+        run: make -j2 rlgl-lab OPENGL=4.3
       - name: Check GLSL, compute and image writes and reject an insufficient context
         if: matrix.backend == 'x11'
         env:

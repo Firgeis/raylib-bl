@@ -1,0 +1,135 @@
+namespace examples.rlgl_lab
+
+priv const GRID: raylib.Size = raylib.Size { width: 416, height: 192 }
+priv const ORIGIN: raylib.Vector2 = raylib.Vector2 { x: 32.0, y: 80.0 }
+priv const SCALE: f32 = 2.0
+priv const INK: raylib.Color = raylib.Color { r: 16, g: 22, b: 39 }
+priv const MINT: raylib.Color = raylib.Color { r: 96, g: 239, b: 209 }
+priv const FAINT: raylib.Color = raylib.Color { r: 161, g: 184, b: 217 }
+priv const PEACH: raylib.Color = raylib.Color { r: 255, g: 156, b: 115 }
+
+/// Compiles one trusted compute kernel from the example assets.
+priv fn kernel(device: raylib.TextureDevice, path: str) -> raylib.ComputeShader from { device }
+    needs { std.sys.Fs, raylib.GpuCompute, raylib.Diagnostics }
+    fails { std.sys.IoError, std.Malformed, raylib.Compute.Error } {
+    let source = std.sys.Fs.read_regular_bounded(path, 65536)?.into_str()?
+    device.compute_shader(source)?
+}
+
+/// Supplies a position in grid cells and a kick to the vertical velocity. Dragging overrides rain.
+priv fn drop(window: raylib.Window, tick: u64, rain: bool) -> raylib.Vector3 needs { raylib.Input } {
+    let p = window.mouse_position().subtract(ORIGIN).scale(1.0 / SCALE)
+    if window.is_mouse_button_down(.Left) && p.x >= 0.0 && p.y >= 0.0 &&
+       p.x < GRID.width.to_f32() && p.y < GRID.height.to_f32() {
+        return raylib.Vector3 { x: p.x, y: p.y, z: if window.is_mouse_button_pressed(.Left) { 1.5 } else { 0.22 } }
+    }
+    if rain && tick % 32 == 0 {
+        let i = tick / 32
+        let x = 32 + (i * 137 + 58) % (GRID.width.to_u64() - 64)
+        let y = 32 + (i * 47 + 45) % (GRID.height.to_u64() - 64)
+        return raylib.Vector3 { x: x.to_f32(), y: y.to_f32(), z: 1.5 }
+    }
+    raylib.Vector3 {}
+}
+
+/// Reads one snapshot and writes the next so neighbors never see a partially updated grid.
+/// Each std430 vec2 holds two four-byte floats: height and vertical velocity.
+priv fn advance(shader: raylib.ComputeShader, groups: raylib.Compute.Groups,
+                mut current: raylib.ShaderBuffer, mut next: raylib.ShaderBuffer)
+    needs { raylib.GpuCompute, raylib.Diagnostics } fails { raylib.Compute.Error } {
+    shader.bindings().with_buffer(0, mut current) { input =>
+        input.with_buffer(1, mut next) { ready => ready.dispatch(groups)? }?
+    }?
+}
+
+/// Writes the newest heights to a drawable texture. Buffer and image slots are independent.
+priv fn shade(shader: raylib.ComputeShader, groups: raylib.Compute.Groups,
+              mut current: raylib.ShaderBuffer, mut surface: raylib.Texture)
+    needs { raylib.GpuCompute, raylib.Diagnostics } fails { raylib.Compute.Error } {
+    shader.bindings().with_buffer(0, mut current) { input =>
+        input.with_image(0, mut surface) { ready => ready.dispatch(groups)? }?
+    }?
+}
+
+/// Samples the compute output directly with raylib's ordinary sprite shader.
+priv fn draw(frame: raylib.Frame, surface: raylib.Texture, height: bool, rain: bool, paused: bool)
+    needs { raylib.Graphics, raylib.Diagnostics } fails { raylib.Frame.TextError, std.Malformed } {
+    frame.clear(INK)
+    frame.draw_text("rlgl Lab", 32, 22, 36, raylib.WHITE)?
+    frame.draw_text("OpenGL 4.3   /   Compute", 222, 30, 20, FAINT)?
+    let x = if height { 724.0f32 } else { 576.0f32 }
+    frame.draw_rounded_rectangle(.{ x, y: 21.0, width: 140.0, height: 38.0 }, 1.0, 12, if height { PEACH } else { MINT })
+    frame.draw_text("1  Water", 602, 30, 20, if height { FAINT } else { INK })?
+    frame.draw_text("2  Height", 747, 30, 20, if height { INK } else { FAINT })?
+    frame.draw_transformed_texture(surface, ORIGIN, 0.0, SCALE, raylib.WHITE)
+    frame.draw_text("Drag   Make waves", 32, 494, 20, PEACH)?
+    frame.draw_text(if rain { "A   Rain on" } else { "A   Rain off" }, 300, 494, 20, if rain { MINT } else { FAINT })?
+    frame.draw_text(if paused { "Space   Resume" } else { "Space   Pause" }, 504, 494, 20, raylib.GOLD)?
+    frame.draw_text("R   Clear", 770, 494, 20, raylib.WHITE)?
+}
+
+/// Runs a ripple tank with two compute dispatches per step. Build with OPENGL=4.3 and run from the repository root.
+/// Each workgroup covers a 16 by 16 tile. Both kernels skip cells outside the grid.
+pub fn main() fails { raylib.Window.OpenError, raylib.Frame.ScreenshotError, raylib.Frame.TextError,
+                      raylib.Compute.Error, raylib.Shader.Error, raylib.Texture.Error, std.Malformed, std.sys.IoError } {
+    provide { raylib.Desktop, std.sys.Host } {
+        let window = raylib.Window.open(896, 544, "raylib • rlgl lab")?
+        defer raylib.Window.close(move window)
+        if !window.textures.supports_compute() {
+            std.sys.Stdio.eprintln("rlgl Lab needs OpenGL 4.3. Rebuild with: make rlgl-lab OPENGL=4.3")
+            fail raylib.Compute.Error.Unsupported
+        }
+        window.set_target_fps(60)
+        let step = kernel(window.textures, "examples/assets/ripple_step.glsl")?
+        defer raylib.ComputeShader.close(move step)
+        let view = kernel(window.textures, "examples/assets/ripple_view.glsl")?
+        defer raylib.ComputeShader.close(move view)
+        step.uniform("grid")?.set_ints([GRID.width, GRID.height])?
+        let impulse = step.uniform("drop")?
+        let clear_tank = step.uniform("clearTank")?
+        let show_height = view.uniform("showHeight")?
+        let groups = raylib.Compute.Groups { x: (GRID.width.to_u32() + 15) / 16, y: (GRID.height.to_u32() + 15) / 16 }
+        let cells = GRID.width.to_u64() * GRID.height.to_u64()
+        let state_bytes = cells * 2 * 4
+        let current = window.textures.shader_buffer(state_bytes)?
+        defer raylib.ShaderBuffer.close(move current)
+        let next = window.textures.shader_buffer(state_bytes)?
+        defer raylib.ShaderBuffer.close(move next)
+        let surface = window.textures.upload_compute_texture(GRID.width, GRID.height, .Rgba8, Vec.filled(cells * 4, 0u8))?
+        defer raylib.Texture.close(move surface)
+        surface.set_filter(.Bilinear)?
+        surface.set_wrap(.Clamp)?
+        let tick = 0u64
+        let paused = false
+        let rain = true
+        let height = false
+        let refresh = true
+        while !window.should_close() {
+            if window.is_key_pressed(.One) { height = false; refresh = true }
+            if window.is_key_pressed(.Two) { height = true; refresh = true }
+            if window.is_key_pressed(.Space) { paused = !paused }
+            if window.is_key_pressed(.A) { rain = !rain }
+            let clear = window.is_key_pressed(.R)
+            if clear { tick = 0; rain = false }
+            if !paused || clear {
+                let kick = drop(window, tick, rain)
+                impulse.set_floats([kick.x, kick.y, kick.z])?
+                clear_tank.set_bool(clear)?
+                advance(step, groups, mut current, mut next)?
+                let old = move current
+                current = move next
+                next = move old
+                if !clear { tick += 1 }
+                refresh = true
+            }
+            if refresh {
+                show_height.set_bool(height)?
+                shade(view, groups, mut current, mut surface)?
+                refresh = false
+            }
+            let frame = window.begin_frame()
+            defer raylib.Frame.finish(move frame)?
+            draw(frame, surface, height, rain, paused)?
+        }
+    }
+}

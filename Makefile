@@ -300,6 +300,17 @@ endif
 stress: native .native/stress-limits
 	blood build stress.main --release -o .native/asset-stress
 	blood run stress.runner.main
+
+.PHONY: rlgl-lab
+ifeq ($(OPENGL),4.3)
+examples: rlgl-lab
+rlgl-lab: native
+	blood build examples.rlgl_lab.main -o .native/rlgl-lab$(EXE)
+else
+rlgl-lab:
+	$(error rlgl-lab requires a GLFW backend with OPENGL=4.3)
+endif
+
 examples: native
 	blood build examples.image_lab.main -o .native/image-lab$(EXE)
 ifeq ($(BACKEND),memory)

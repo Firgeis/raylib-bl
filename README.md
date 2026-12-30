@@ -51,7 +51,7 @@ Add `OPENGL=4.3` to request a **4.3 core** context on `x11`, `wayland`, `desktop
 
 ```sh
 make native BACKEND=desktop OPENGL=4.3
-blood run examples.shader_lab.main
+blood run examples.rlgl_lab.main
 ```
 
 Use `OPENGL=3.3` (the default) for wider compatibility. In either build, `window.textures.supports_opengl_43()` checks the **actual context**, which may be newer than requested. The software `memory` backend returns `false` and does not accept `OPENGL`.
@@ -138,7 +138,7 @@ Use a path like `/c/src/raylib` on Windows. Replace `game.main` with your entry 
 
 Click a screenshot to open the source code. You can also [run the examples](#run-the-examples) or [render without a display](#render-without-a-display).
 
-[Collision Lab](#collision-lab) · [Camera Lab](#camera-lab) · [Spline Lab](#spline-lab) · [Color Lab](#color-lab) · [Image Lab](#image-lab) · [Sprite Lab](#sprite-lab) · [Font Lab](#font-lab) · [Window Lab](#window-lab) · [Gamepad Lab](#gamepad-lab) · [Audio Lab](#audio-lab) · [Shader Lab](#shader-lab) · [Picking Lab](#picking-lab) · [Mesh Lab](#mesh-lab) · [Material Lab](#material-lab) · [Model Lab](#model-lab) · [Animation Lab](#animation-lab) · [Replay Lab](#replay-lab)
+[Collision Lab](#collision-lab) · [Camera Lab](#camera-lab) · [Spline Lab](#spline-lab) · [Color Lab](#color-lab) · [Image Lab](#image-lab) · [Sprite Lab](#sprite-lab) · [Font Lab](#font-lab) · [Window Lab](#window-lab) · [Gamepad Lab](#gamepad-lab) · [Audio Lab](#audio-lab) · [Shader Lab](#shader-lab) · [rlgl Lab](#rlgl-lab) · [Picking Lab](#picking-lab) · [Mesh Lab](#mesh-lab) · [Material Lab](#material-lab) · [Model Lab](#model-lab) · [Animation Lab](#animation-lab) · [Replay Lab](#replay-lab)
 
 ### Collision Lab
 
@@ -217,6 +217,21 @@ Drag the divider to compare a sunset with its [fragment shader](examples/assets/
 
 <a href="examples/shader_lab.blood"><img src="docs/assets/shader-lab.png" alt="Shader Lab splits a skyline and its reflection between a pink sunset on the left and a blue night scene on the right." width="640"></a>
 
+### rlgl Lab
+
+Drag through the water to make waves. Press **Space** to freeze the ripples, then switch between **1** (water) and **2** (height). Mint marks the crests and coral marks the troughs. **A** toggles automatic rain. **R** clears the tank and turns off the rain.
+
+Build with [OpenGL 4.3](#opengl-43) and run from the repository root:
+
+```sh
+make rlgl-lab OPENGL=4.3
+./.native/rlgl-lab
+```
+
+The [wave shader](examples/assets/ripple_step.glsl) reads height and velocity from one storage buffer and writes the next step to another. Blood swaps the two handles. The [display shader](examples/assets/ripple_view.glsl) then writes an RGBA8 texture that raylib draws without reading pixels back to the CPU.
+
+<a href="examples/rlgl_lab.blood"><img src="docs/assets/rlgl-lab.png" alt="rlgl Lab showing intersecting ripples bending the grid of blue tiles beneath the water." width="640"></a>
+
 ### Picking Lab
 
 Point at a building to see its name. Click to pin the selection, then hold **Q** or **E** to orbit the island. Press **P** to switch between orthographic and perspective views. Click again to release or press **R** to reset.
@@ -257,7 +272,7 @@ Press **S** to write `replay.rae` in the current directory, replacing any previo
 
 ### Run the examples
 
-`make examples` builds Image Lab and all twenty windowed programs. Follow the links to read the source.
+On a windowed backend, `make examples` builds Image Lab and the twenty windowed programs that work with OpenGL 3.3. `make examples OPENGL=4.3` also builds rlgl Lab.
 
 | Example | Run | Try it |
 |---|---|---|
@@ -274,6 +289,7 @@ Press **S** to write `replay.rae` in the current directory, replacing any previo
 | [Gamepad Lab](examples/gamepad_lab.blood) | `./.native/gamepad-lab` | Check a controller’s layout or trace mouse gestures without one. |
 | [Audio Lab](examples/audio_lab.blood) | `./.native/audio-lab examples/assets/bach-bwv846.ogg` | Play the Bach loop or pass your own WAV, Ogg Vorbis, MP3 or FLAC file. |
 | [Shader Lab](examples/shader_lab.blood) | `./.native/shader-lab` | Run from the repository root and drag to compare four effects on a render texture. |
+| [rlgl Lab](examples/rlgl_lab.blood) | `./.native/rlgl-lab` | Requires `OPENGL=4.3`. Run from the repository root to make waves with two compute shaders. |
 | [Picking Lab](examples/picking_lab.blood) | `./.native/picking-lab` | Select a building with a ray and orbit the island. |
 | [Mesh Lab](examples/mesh_lab.blood) | `./.native/mesh-lab` | Raise peaks and carve channels in a textured mesh. |
 | [Material Lab](examples/material_lab.blood) | `./.native/material-lab` | Move a ripple through hundreds of instances of one cube. |
@@ -769,7 +785,7 @@ Both bind **level zero** of an uploaded 2D texture, with `(0,0)` at the top left
 
 Use an uploaded texture or `window.textures.upload_compute_texture(width, height, .Rgba16f, bytes)?` with tightly packed, top-down data in native byte order. The latter requires compute support. `raylib.Compute.ImageFormat.from_pixel_format(texture.format())` returns `None` for unsupported formats. `format.glsl()` supplies the corresponding GLSL qualifier. Floating-point textures can be sampled and used for compute, but `texture.to_image()` reports `Texture.Error.UnsupportedFormat` because CPU images only own integer layouts. To read floating-point results, write them into a storage buffer and use `read`.
 
-The [Blood API](src/compute.blood) checks device limits, required bindings and reflected minimum block sizes. Match failures such as `.MissingBinding(.Buffer(3))`, `.MissingBinding(.Image(3))` or `.BufferTooSmall { binding, required, actual }`. Use trusted GLSL: the shader must match the byte layout, image format and access qualifier (GL reflection does not report the latter two), keep dynamic indices in bounds and synchronize its own invocations. The [native adapter](native/compute.inc) flushes prior draws, dispatches through `rlgl`, issues OpenGL memory barriers for subsequent dispatches, transfers and sampling, then restores the program and bindings. See the [renderer checks](tests/renderer/compute.blood) for examples.
+The [Blood API](src/compute.blood) checks device limits, required bindings and reflected minimum block sizes. Match failures such as `.MissingBinding(.Buffer(3))`, `.MissingBinding(.Image(3))` or `.BufferTooSmall { binding, required, actual }`. Use trusted GLSL: the shader must match the byte layout, image format and access qualifier (GL reflection does not report the latter two), keep dynamic indices in bounds and synchronize its own invocations. The [native adapter](native/compute.inc) flushes prior draws, dispatches through `rlgl`, issues OpenGL memory barriers for subsequent dispatches, transfers and sampling, then restores the program and bindings. See [rlgl Lab](#rlgl-lab) for an interactive example and the [renderer checks](tests/renderer/compute.blood) for individual operations.
 
 **Migrating from the unreleased compute draft:** replace `ComputePass` with `Compute.Bindings` and `shader.run { pass => … }` or `shader.pass()` with `shader.bindings()`. Use `GpuCompute` instead of `Graphics` for compute-only operations. Replace positional dispatch and copy arguments with the named records above, `ComputeLimits` with `Compute.Limits`, and upload `PixelFormat` values with `Compute.ImageFormat`. `InvalidBinding` is now `InactiveBinding` or `DuplicateBinding`. `MissingBinding`, `BufferTooSmall`, `InvalidImage` and `InvalidGroups` now carry details.
 
