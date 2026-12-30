@@ -67,7 +67,7 @@ priv fn scene(frame: raylib.Frame, fox: raylib.Texture, source: raylib.Rectangle
     let ridge = raylib.Color { r: 62, g: 69, b: 128 }
     let pine = raylib.Color { r: 28, g: 54, b: 87 }
     let grass = raylib.Color { r: 38, g: 145, b: 136 }
-    frame.draw_vertical_gradient(0, 0, 208, 52, sky, dusk)
+    frame.draw_vertical_gradient(.{ x: 0, y: 0, width: 208, height: 52 }, sky, dusk)
     for i in 0..28 {
         let x = ((i * 67 + 15) % 208).to_i32()
         let y = (i * i % 23).to_i32() + 3

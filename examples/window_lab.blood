@@ -25,7 +25,7 @@ priv fn preview(frame: raylib.Frame, size: raylib.Size, center: i32, bottom: i32
     let horizon = if selected { PEACH } else { raylib.SKYBLUE }
     let sea = if selected { raylib.Color { r: 88, g: 74, b: 150 } } else { PANEL }
     let area = raylib.Rectangle { x: x.to_f32(), y: y.to_f32(), width: w.to_f32(), height: h.to_f32() }
-    frame.draw_rectangle_gradient(area, sky, horizon, horizon, sky)
+    frame.draw_rectangle_gradient(area, top_left: sky, top_right: sky, bottom_left: horizon, bottom_right: horizon)
     let line = y + h * 3 / 5
     let sun = x + w * 2 / 3
     let radius = std.num.min(w, h) / 5

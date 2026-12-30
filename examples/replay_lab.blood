@@ -20,7 +20,8 @@ priv fn sample(mut trail: Trail, window: raylib.Window) needs { raylib.Input } {
 
 /// Draws the last 144 samples as a tapered ribbon. Pressing the button changes its color.
 priv fn ribbon(frame: raylib.Frame, trail: Trail) needs { raylib.Graphics } {
-    frame.draw_vertical_gradient(32, 80, 832, 324, raylib.Color { r: 32, g: 48, b: 80 }, raylib.Color { r: 24, g: 32, b: 56 })
+    frame.draw_vertical_gradient(.{ x: 32, y: 80, width: 832, height: 324 },
+                                 raylib.Color { r: 32, g: 48, b: 80 }, raylib.Color { r: 24, g: 32, b: 56 })
     for x in 0i32..25 {
         for y in 0i32..9 { frame.draw_circle_at(64 + 32 * x, 114 + 32 * y, 1.5, GRID) }
     }

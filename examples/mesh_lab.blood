@@ -80,7 +80,7 @@ priv fn draw(frame: raylib.Frame, terrain: raylib.GpuMesh, ramp: raylib.Texture,
     fails { raylib.Camera3D.Error, raylib.Mesh.Error, raylib.Frame.TextError, std.Malformed } {
     frame.clear(INK)
     frame.with_clip(PANEL) { panel =>
-        panel.draw_vertical_gradient(32, 80, 832, 372, raylib.Color { r: 42, g: 63, b: 101 },
+        panel.draw_vertical_gradient(PANEL, raylib.Color { r: 42, g: 63, b: 101 },
                                      raylib.Color { r: 26, g: 37, b: 60 })
         let grid = raylib.Color { r: 141, g: 194, b: 255, a: 22 }
         for col in 1i32..26 { panel.draw_rectangle_at(32 + col * 32, 80, 1, 372, grid) }

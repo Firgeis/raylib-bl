@@ -495,6 +495,35 @@ Use [`draw_sprite`](src/sprite.blood) for scaling, rotation and flips. To draw a
 
 On the memory backend, use `buffer.textures` instead. It supports RGBA8 render targets, point or bilinear filtering, and repeat or clamp wrapping. Cubemaps, mipmaps and advanced sampler modes require desktop graphics.
 
+### Returning values from drawing scopes
+
+`Frame.with_target`, `with_camera`, `with_3d`, `with_blend`, `with_shader`, `with_sampler` and `with_shapes_texture` return their callback’s result. The renderer restores the previous state before you receive the value or a callback failure. You can return a linear owner such as an `Image`, but not a borrow of the callback’s `Frame` or `Scene3D`.
+
+For example, given a live `frame` and a `target`, capture the target before switching back to the parent frame:
+
+```rust
+let image = frame.with_target(mut target) { layer =>
+    layer.clear(raylib.DARKBLUE)
+    layer.draw_rectangle_at(4, 4, 16, 8, raylib.WHITE)
+    layer.capture()?
+}?
+defer raylib.Image.close(move image)
+```
+
+[`with_clip`](src/clip.blood) returns `Option<T>`. An empty intersection with the parent clip or target skips the callback and returns `None`. A visible clip returns `Some(value)` on success. Failures propagate after the previous clip is restored.
+
+```rust
+let area = raylib.ClipRect { x: 16, y: 24, width: 320, height: 80 }
+let label = frame.with_clip(area) { panel =>
+    panel.draw_vertical_gradient(area, raylib.DARKBLUE, raylib.BLUE)
+    panel.draw_text("Score", area.x, area.y, 20, raylib.WHITE)?
+    panel.measure_text("Score", 20)?
+}?
+if label is .Some(size) {
+    frame.draw_rectangle_at(area.x, area.y + 24, size.x.to_i32(), 2, raylib.WHITE)
+}
+```
+
 ### 3D cameras and picking
 
 Point at the cube to turn it gold. This example assumes an open `window` and `raylib.Desktop`. Cast the ray before starting the frame, while you can still read the mouse.
@@ -803,7 +832,12 @@ Before 1.0, patch releases contain compatible fixes and minor releases may break
 
 ### Upgrading from 1.0.0-rc.5 (unreleased changes)
 
-All RC5 function signatures are unchanged. `Desktop` and `Headless` now include `GpuCompute`. If you use `provide { raylib.Desktop }` or `provide { raylib.Headless }` directly, no source change is needed. The default desktop target is still OpenGL 3.3.
+- All eight [drawing scopes](#returning-values-from-drawing-scopes) return callback results. `with_clip` returns `Option<T>` even for a `()` callback. In a function returning `()`, write `let _ = frame.with_clip(rect) { … }?` instead of returning that call as the last expression.
+- `Frame.draw_vertical_gradient` and `draw_horizontal_gradient` take a `ClipRect` in place of the four integer coordinates. `Frame.draw_rectangle_gradient` and `Image.draw_rectangle_gradient` keep the floating-point `Rectangle` and take `GradientCorners` instead of four positional colors. For example: `frame.draw_rectangle_gradient(rect, top_left: sky, top_right: sky, bottom_left: sea, bottom_right: sea)`.
+- For solid and wire [cylinders](src/scene_3d.blood), pass the color after the base or endpoints, then name the dimensions. Use `scene.draw_cylinder(base, color, base_radius: 1.0, top_radius: 0.5, height: 2.0)` or `scene.draw_cylinder_between(start, end, color, start_radius: 1.0, end_radius: 0.5)`. Both default to 16 sides and still clamp `sides` to 3–512. Reuse `Cylinder.Dimensions` or `Cylinder.Profile` for the corresponding wire draw.
+- The memory renderer now interpolates all four named corners of a rectangle gradient. Previously it could extrapolate the fourth color from the other three.
+
+`Desktop` and `Headless` now include `GpuCompute`. If you use `provide { raylib.Desktop }` or `provide { raylib.Headless }` directly, no source change is needed. The default desktop target is still OpenGL 3.3.
 
 **Manual service lists:** if a caller lists the individual RC5 services and calls a helper declaring `needs { raylib.Desktop }` or `needs { raylib.Headless }`, Blood now reports `service_wiring`. Prefer narrowing that helper to its actual services (for example, `needs { raylib.Graphics }` for drawing alone). If it needs the whole bundle, add `raylib.GpuCompute` to the caller's list. This does not require enabling [OpenGL 4.3](#opengl-43).
 

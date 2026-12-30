@@ -50,7 +50,8 @@ priv fn lab(frame: raylib.Frame, font: raylib.Font, choice: u64, gap: i32, angle
         let pos = raylib.Vector2 { x: x + 62.0 - w * 0.5, y: 24.0 }
         frame.draw_text_ex(font, WORDS[i], pos, style, if i == choice { INK } else { raylib.WHITE })?
     }
-    frame.draw_vertical_gradient(32, 80, 832, 232, PANEL, raylib.Color { r: 54, g: 44, b: 91 })
+    let preview = raylib.ClipRect { x: 32, y: 80, width: 832, height: 232 }
+    frame.draw_vertical_gradient(preview, PANEL, raylib.Color { r: 54, g: 44, b: 91 })
     let grid = raylib.Color { r: 145, g: 155, b: 219, a: 36 }
     for i in 0..21 { frame.draw_rectangle_at(48 + i.to_i32() * 40, 80, 1, 232, grid) }
     for i in 0..6 { frame.draw_rectangle_at(32, 96 + i.to_i32() * 40, 832, 1, grid) }
@@ -60,7 +61,7 @@ priv fn lab(frame: raylib.Frame, font: raylib.Font, choice: u64, gap: i32, angle
     let origin = raylib.Vector2 { x: size.x * 0.5, y: size.y * 0.5 }
     let center = raylib.Vector2 { x: 448.0, y: 196.0 }
     let shadow = raylib.Vector2 { x: 451.0, y: 202.0 }
-    frame.with_clip(raylib.ClipRect { x: 32, y: 80, width: 832, height: 232 }) { panel =>
+    frame.with_clip(preview) { panel =>
         panel.draw_rotated_text(font, word, shadow, origin, angle.to_f32(), style, INK)?
         panel.draw_rotated_text(font, word, center, origin, angle.to_f32(), style, MINT)?
     }?

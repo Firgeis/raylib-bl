@@ -95,9 +95,10 @@ pub fn Image.draw_rectangle_outline(mut image: Image, rect: Rectangle, thickness
     Images.draw_rectangle_outline(mut image.raw, rect, thickness, color)
 }
 
-/// Fills a rectangle from four colors ordered down the left edge then up the right.
-pub fn Image.draw_rectangle_gradient(mut image: Image, rect: Rectangle, top_left: Color, bottom_left: Color, bottom_right: Color, top_right: Color) needs { Images } {
-    Images.draw_rectangle_gradient(mut image.raw, rect, top_left, bottom_left, bottom_right, top_right)
+/// Fills a rectangle from the same named corner colors as `Frame.draw_rectangle_gradient`.
+pub fn Image.draw_rectangle_gradient(mut image: Image, rect: Rectangle, corners: GradientCorners) needs { Images } {
+    Images.draw_rectangle_gradient(mut image.raw, rect, corners.top_left, corners.bottom_left,
+                                   corners.bottom_right, corners.top_right)
 }
 
 /// Fills a circle with an integer center and nonnegative radius.

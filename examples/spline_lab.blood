@@ -56,7 +56,7 @@ priv fn plot(frame: raylib.Frame, kind: raylib.SplineKind, p: [raylib.Vector2; 4
     needs { raylib.Graphics, raylib.SplineMath } fails { std.Overflow } {
     let left = raylib.Color { r: 30, g: 57, b: 79 }
     let right = raylib.Color { r: 51, g: 40, b: 83 }
-    frame.draw_rectangle_gradient(PANEL, left, INK, right, left)
+    frame.draw_rectangle_gradient(PANEL, top_left: left, top_right: left, bottom_left: INK, bottom_right: right)
     for i in 1..26 {
         let x = 32 + 32 * i.to_i32()
         frame.draw_line_at(x, 80, x, 432, GRID)

@@ -53,7 +53,9 @@ pub fn Camera2D.screen_to_world(camera: Camera2D, screen: Vector2) -> Vector2
 /// Draws in world coordinates for the duration of the callback.
 /// A nested camera replaces its parent. The previous view is restored even on failure.
 /// Invalid cameras fail before the callback runs. The screen-space clip is unchanged.
-pub fn Frame.with_camera(frame: Frame, camera: Camera2D, draw: |Frame| -> () fails E)
+/// Returns the callback's result, including linear values, after restoring the previous state.
+pub fn Frame.with_camera<T: ?Discard>(frame: Frame, camera: Camera2D,
+    draw: |Frame| -> T fails E) -> T from { draw }
     needs { Graphics } fails { Camera2D.Error, E } {
     check_camera(camera)?
     let previous = NativeView {}

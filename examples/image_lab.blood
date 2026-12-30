@@ -19,7 +19,7 @@ priv fn sunset() -> raylib.Image needs { raylib.Images } fails { raylib.Image.Er
     let sky = raylib.Image.linear_gradient(224, 82, 0, SKY, ROSE)?
     let warm = raylib.Rectangle { x: 0.0, y: 51.0, width: 224.0, height: 31.0 }
     let dusk = raylib.Color { r: 173, g: 76, b: 106 }
-    sky.draw_rectangle_gradient(warm, dusk, GOLD, GOLD, dusk)
+    sky.draw_rectangle_gradient(warm, top_left: dusk, top_right: dusk, bottom_left: GOLD, bottom_right: GOLD)
     for i in 0..43 {
         sky.draw_pixel_at(((73 * i + 7) % 224).to_i32(), ((i * i + 8) % 39).to_i32(), CREAM)
     }

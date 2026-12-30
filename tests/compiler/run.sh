@@ -86,6 +86,9 @@ expect service_wiring shader_no_graphics
 expect service_wiring shader_no_fs
 expect live_view sampler_feedback
 expect service_wiring scene_without_graphics
+expect view_escapes escape_scene
+expect view_escapes escape_clip
+expect linear_not_consumed leak_capture
 expect service_wiring controller_without_input
 expect privacy_violation forge_scene
 expect live_view close_with_mesh

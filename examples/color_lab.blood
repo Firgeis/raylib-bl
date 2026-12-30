@@ -37,7 +37,7 @@ priv fn picker(frame: raylib.Frame, hsv: raylib.Hsv)
         let top = raylib.Color.from_hsv(raylib.Hsv { hue: hsv.hue, saturation: t, value: 1.0 })?
         let hue = raylib.Color.from_hsv(raylib.Hsv { hue: 360.0 * t, saturation: 1.0, value: 1.0 })?
         let x = 32 + i.to_i32()
-        frame.draw_vertical_gradient(x, 80, 1, 304, top, raylib.BLACK)
+        frame.draw_vertical_gradient(.{ x, y: 80, width: 1, height: 304 }, top, raylib.BLACK)
         frame.draw_rectangle_at(x, 408, 1, 32, hue)
     }
     let point = raylib.Vector2 { x: 32.0 + hsv.saturation * 495.0, y: 383.0 - hsv.value * 303.0 }

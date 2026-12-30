@@ -41,8 +41,8 @@ priv fn skyline(frame: raylib.Frame, distant: bool) needs { raylib.Graphics } {
 priv fn scene(frame: raylib.Frame) needs { raylib.Graphics } {
     let dusk = raylib.Color { r: 64, g: 43, b: 120 }
     frame.clear(INK)
-    frame.draw_vertical_gradient(0, 0, 832, 146, dusk, PINK)
-    frame.draw_vertical_gradient(0, 146, 832, 102, PINK, SUN)
+    frame.draw_vertical_gradient(.{ x: 0, y: 0, width: 832, height: 146 }, dusk, PINK)
+    frame.draw_vertical_gradient(.{ x: 0, y: 146, width: 832, height: 102 }, PINK, SUN)
     for i in 0i32..87 {
         let x = (i * 353 + 201) % 832
         let y = (i * i * 17 + i * 13 + 7) % 109

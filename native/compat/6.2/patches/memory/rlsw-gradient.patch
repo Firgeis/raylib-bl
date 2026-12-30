@@ -1,0 +1,19 @@
+--- a/src/external/rlsw.h
++++ b/src/external/rlsw.h
+@@ -3503,5 +3503,15 @@
+     state &= SW_RASTER_QUAD_STATE_MASK;
+
+-    if ((RLSW.primitive.vertexCount == 4) && sw_quad_is_axis_aligned())
++    bool useQuad = (RLSW.primitive.vertexCount == 4) && sw_quad_is_axis_aligned();
++    if (useQuad && (state & SW_STATE_COLOR_INTERP))
++    {
++        // raylib-bl: The affine quad path extrapolates the fourth color from the other three.
++        const sw_vertex_t *v = RLSW.primitive.buffer;
++        for (int i = 0; i < 4; i++)
++        {
++            if (v[0].color[i] + v[2].color[i] != v[1].color[i] + v[3].color[i]) useQuad = false;
++        }
++    }
++    if (useQuad)
+     {
+         SW_RASTER_QUAD_TABLE[state](

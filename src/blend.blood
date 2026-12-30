@@ -20,7 +20,9 @@ priv fn restore_blend(previous: i32) needs { Graphics } {
 /// restore the previous mode. `Additive` scales the source by its alpha; `AddColors` does
 /// not. `SubtractColors` computes source minus destination. `Premultiplied` expects RGB
 /// already scaled by alpha. The default is `Alpha`. Clears do not use blending.
-pub fn Frame.with_blend(frame: Frame, mode: BlendMode, draw: |Frame| -> () fails E)
+/// Returns the callback's result, including linear values, after restoring the previous state.
+pub fn Frame.with_blend<T: ?Discard>(frame: Frame, mode: BlendMode,
+    draw: |Frame| -> T fails E) -> T from { draw }
     needs { Graphics } fails E {
     let previous = Graphics.blend_mode(blend_code(mode))
     defer restore_blend(previous)

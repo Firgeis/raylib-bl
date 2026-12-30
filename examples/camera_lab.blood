@@ -87,7 +87,7 @@ priv fn label(frame: raylib.Frame, camera: raylib.Camera2D, stop: raylib.Vector2
 priv fn draw_map(frame: raylib.Frame, camera: raylib.Camera2D)
     needs { raylib.CameraMath, raylib.Graphics, raylib.Diagnostics }
     fails { raylib.Camera2D.Error, raylib.Frame.TextError, std.Malformed } {
-    frame.with_clip(PANEL) { panel =>
+    let _ = frame.with_clip(PANEL) { panel =>
         panel.clear(PAPER)
         panel.with_camera(camera) { world => map(world) }?
         label(panel, camera, point(0.0, 0.0), "Central")?

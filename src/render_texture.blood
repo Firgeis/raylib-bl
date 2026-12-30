@@ -71,7 +71,9 @@ pub fn RenderTexture.set_wrap(mut target: RenderTexture, wrap: Texture.Wrap)
 /// Draws into the target with its own pixel coordinates, initially unclipped and without a camera.
 /// The target is exclusive during the callback; another target may be nested. Pending drawing
 /// is flushed and the parent target, clip and camera are restored even if the callback fails.
-pub fn Frame.with_target(frame: Frame, mut target: RenderTexture, draw: |Frame| -> () fails E)
+/// Returns the callback's result, including linear values, after restoring the previous state.
+pub fn Frame.with_target<T: ?Discard>(frame: Frame, mut target: RenderTexture,
+    draw: |Frame| -> T fails E) -> T from { draw }
     needs { Graphics } fails E {
     let previous = NativePass {}
     Graphics.begin_target(target.id, mut target.color.raw, mut previous)

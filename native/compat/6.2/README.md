@@ -313,6 +313,12 @@ The tables below cover every selected hunk. Each patch is authored against prist
 | rlgl.h:2313 | memory | fix | patch | SW-04: `rlglInit` must not terminate the process after failed software initialization. Pair with `rcore.c:677`. | Force `swInit` failure; caller survives and sees a failed open. |
 | rcore.c:677 | memory | contract | hook | Propagate the previous failure through `InitWindow` and release the platform once. | Same process opens and draws after a failed initialization, without stale ready state or leaks. |
 
+## [memory/rlsw-gradient.patch](patches/memory/rlsw-gradient.patch) `e2ca041bb497`
+
+| Source:starts | Scope | Class | Route | Change | Retirement check |
+|---|---|---|---|---|---|
+| rlsw.h:3503 | memory | fix | patch | SW-12: RLSW extrapolates one corner of axis-aligned quads. Use its triangle path when opposite RGBA sums differ. | Compare all four corners of a non-affine rectangle gradient on memory and OpenGL, then horizontal and vertical gradients and the framebuffer digest. |
+
 ## [memory/rlsw-log.patch](patches/memory/rlsw-log.patch) `51cbb33b2459`
 
 | Source:starts | Scope | Class | Route | Change | Retirement check |

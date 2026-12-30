@@ -1,0 +1,88 @@
+namespace renderercheck
+
+priv const LEFT: raylib.ClipRect = raylib.ClipRect { x: 0, y: 0, width: 24, height: 8 }
+priv const RIGHT: raylib.ClipRect = raylib.ClipRect { x: 24, y: 0, width: 24, height: 8 }
+
+/// Carries a linear image through three scopes. A disjoint child must not run.
+priv fn clipped_capture(frame: raylib.Frame, mut target: raylib.RenderTexture)
+    needs { raylib.Graphics, raylib.Images, raylib.Diagnostics } fails { raylib.Image.Error, Failure } {
+    let result = frame.with_target(mut target) { layer =>
+        layer.clear(raylib.BLACK)
+        layer.with_clip(LEFT) { left =>
+            left.clear(raylib.RED)
+            let hidden = left.with_clip(RIGHT) { _ => fail Failure.Clip }?
+            if hidden is .Some(_) { fail Failure.Clip }
+            left.with_blend(.Alpha) { pass => pass.capture()? }?
+        }?
+    }?
+    let .Some(image) = move result else { fail Failure.Clip }
+    defer raylib.Image.close(move image)
+    frame.clear(raylib.BLUE)
+    let parent = frame.capture()?
+    defer raylib.Image.close(move parent)
+    if parent.pixel(60, 28)? != raylib.BLUE { fail Failure.Target }
+    if image.pixel(12, 4)? != raylib.RED || image.pixel(36, 4)? != raylib.BLACK { fail Failure.Clip }
+}
+
+/// Shifts the origin for the callback and propagates its failures.
+priv fn shifted(frame: raylib.Frame, draw: |raylib.Frame| -> () fails E)
+    needs { raylib.Graphics } fails { raylib.Camera2D.Error, E } {
+    frame.with_camera(raylib.Camera2D { offset: raylib.Vector2 { x: 8.0, y: 0.0 } }, draw)?
+}
+
+/// Unwinds a failed 3D scope through a clip and a camera before drawing in the parent view.
+priv fn restored_views(frame: raylib.Frame, mut target: raylib.RenderTexture)
+    needs { raylib.Graphics, raylib.CameraMath, raylib.Images, raylib.Diagnostics }
+    fails { raylib.Camera2D.Error, raylib.Camera3D.Error, raylib.Image.Error, Failure } {
+    let image = frame.with_target(mut target) { layer =>
+        layer.clear(raylib.BLACK)
+        let x = layer.with_camera(raylib.Camera2D {}) { view =>
+            view.with_3d(raylib.Camera3D {}) { _ => 32i32 }?
+        }?
+        let stopped = try {
+            shifted(layer) { view =>
+                let _ = view.with_clip(LEFT) { clipped =>
+                    clipped.with_3d(raylib.Camera3D {}) { _ => fail Failure.Stopped }?
+                }?
+            }?
+            false
+        } catch { Failure.Stopped => true, _ => ? }
+        if !stopped { fail Failure.View }
+        layer.draw_rectangle_at(x, 0, 8, 8, raylib.WHITE)
+        layer.capture()?
+    }?
+    defer raylib.Image.close(move image)
+    if image.pixel(36, 4)? != raylib.WHITE || image.pixel(44, 4)? != raylib.BLACK { fail Failure.View }
+}
+
+priv const SAMPLE: str = r#"#version 330
+uniform sampler2D extra;
+out vec4 color;
+void main() { color = texture(extra, vec2(0.5)); }"#
+
+/// Returns a draw extent through three borrowed texture scopes and uses it after restoration.
+priv fn sampled_extent(frame: raylib.Frame, device: raylib.TextureDevice, mut target: raylib.RenderTexture)
+    needs { raylib.Graphics, raylib.Images, raylib.Diagnostics }
+    fails { raylib.Image.Error, raylib.Texture.Error, raylib.Shader.Error, std.Malformed, Failure } {
+    let program = device.shader("", SAMPLE)?
+    defer raylib.Shader.close(move program)
+    let texture = device.take_image(raylib.Image.solid(2, 2, raylib.RED)?)?
+    defer raylib.Texture.close(move texture)
+    let texels = raylib.ClipRect { x: 0, y: 0, width: 2, height: 2 }
+    let image = frame.with_target(mut target) { layer =>
+        layer.clear(raylib.BLACK)
+        let width = layer.with_shader(program) { pass =>
+            let extra = program.uniform("extra")?
+            pass.with_sampler(extra, texture) { bound =>
+                bound.with_shapes_texture(texture, texels) { shapes =>
+                    shapes.draw_rectangle_at(0, 0, LEFT.width, 8, raylib.WHITE)
+                    LEFT.width
+                }?
+            }?
+        }?
+        layer.draw_rectangle_at(width, 0, width, 8, raylib.WHITE)
+        layer.capture()?
+    }?
+    defer raylib.Image.close(move image)
+    if image.pixel(12, 4)? != raylib.RED || image.pixel(36, 4)? != raylib.WHITE { fail Failure.ShaderPixel }
+}

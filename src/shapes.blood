@@ -150,23 +150,27 @@ pub fn Frame.draw_rotated_rectangle(frame: Frame, rect: Rectangle, origin: Vecto
     Graphics.rotated_rectangle(rect, origin, rotation, color)
 }
 
-/// Fills a rectangle with a gradient from its top edge to its bottom edge.
-pub fn Frame.draw_vertical_gradient(frame: Frame, x: i32, y: i32, width: i32, height: i32, top: Color, bottom: Color)
-    needs { Graphics } {
-    Graphics.vertical_gradient(x, y, width, height, top, bottom)
+/// Fills an integer rectangle from its top edge to its bottom edge in the current view.
+pub fn Frame.draw_vertical_gradient(frame: Frame, rect: ClipRect, top: Color, bottom: Color) needs { Graphics } {
+    Graphics.vertical_gradient(rect.x, rect.y, rect.width, rect.height, top, bottom)
 }
 
-/// Fills a rectangle with a gradient from its left edge to its right edge.
-pub fn Frame.draw_horizontal_gradient(frame: Frame, x: i32, y: i32, width: i32, height: i32, left: Color, right: Color)
-    needs { Graphics } {
-    Graphics.horizontal_gradient(x, y, width, height, left, right)
+/// Fills an integer rectangle from its left edge to its right edge in the current view.
+pub fn Frame.draw_horizontal_gradient(frame: Frame, rect: ClipRect, left: Color, right: Color) needs { Graphics } {
+    Graphics.horizontal_gradient(rect.x, rect.y, rect.width, rect.height, left, right)
 }
 
-/// Interpolates four vertex colors across a rectangle's two triangles.
-/// Supply colors counterclockwise: top left, bottom left, bottom right, top right.
-pub fn Frame.draw_rectangle_gradient(frame: Frame, rect: Rectangle, top_left: Color, bottom_left: Color,
-                                     bottom_right: Color, top_right: Color) needs { Graphics } {
-    Graphics.rectangle_gradient(rect, top_left, bottom_left, bottom_right, top_right)
+@derive(Copy, Eq)
+pub struct GradientCorners {
+    pub top_left: Color
+    pub top_right: Color
+    pub bottom_left: Color
+    pub bottom_right: Color
+}
+
+/// Interpolates named corner colors across a rectangle's two triangles.
+pub fn Frame.draw_rectangle_gradient(frame: Frame, rect: Rectangle, corners: GradientCorners) needs { Graphics } {
+    Graphics.rectangle_gradient(rect, corners.top_left, corners.bottom_left, corners.bottom_right, corners.top_right)
 }
 
 /// Outlines an integer rectangle with four thin lines rather than the strips of `draw_rectangle_outline`.
