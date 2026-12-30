@@ -1,0 +1,305 @@
+namespace renderercheck
+
+priv const ADD: str = r#"#version 430 core
+layout(local_size_x = 2) in;
+layout(std430, binding=1) readonly buffer Inputs { uint addends[4]; };
+layout(std430, binding=3) buffer Outputs { uint results[4]; };
+void main() { uint i = gl_GlobalInvocationID.x; results[i] += addends[i]; }"#
+
+priv const WRITE_IMAGE: str = r#"#version 430 core
+layout(local_size_x=1) in;
+layout(rgba8, binding=2) uniform image2D pixels;
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    imageStore(pixels, p, imageLoad(pixels, p).brga);
+}"#
+
+/// Requires the declared program failure and releases an unexpected success before reporting it.
+priv fn rejected(device: raylib.TextureDevice, code: str, expected: raylib.Compute.Error)
+    needs { raylib.GpuCompute, raylib.Diagnostics } fails { Failure, std.Malformed } {
+    let program = try { device.compute_shader(code)? } catch {
+        std.Malformed { at } => fail std.Malformed { at },
+        error => { if error == expected { return }; fail Failure.Compute },
+    }
+    raylib.ComputeShader.close(move program)
+    fail Failure.Compute
+}
+
+/// A newer driver context must not enable the rlgl stubs in a 3.3 build.
+priv fn no_compute(device: raylib.TextureDevice) needs { raylib.GpuCompute, raylib.Diagnostics }
+    fails { raylib.Compute.Error, Failure, std.Malformed } {
+    if device.supports_compute() { fail Failure.Context }
+    if !((try device.compute_limits()) is .Err(.Unsupported)) { fail Failure.Context }
+    rejected(device, ADD, .Unsupported)?
+    let buffer = try { device.shader_buffer(16)? } catch {
+        raylib.Compute.Error.Unsupported => { return }, _ => ?,
+    }
+    raylib.ShaderBuffer.close(move buffer)
+    fail Failure.Compute
+}
+
+/// Exits before dispatch without any device capability. The caller reuses the same output.
+priv fn interrupt_buffer(shader: raylib.ComputeShader, mut output: raylib.ShaderBuffer) fails { Failure } {
+    let result: Result<(), raylib.Compute.Error> = try shader.bindings().with_buffer(3, mut output) { _ =>
+        fail raylib.Compute.Error.Device
+    }
+    if !(result is .Err(.Device)) { fail Failure.Compute }
+}
+
+/// A failed writable scope must hand back the full texture record, including its mip count.
+priv fn interrupt_image(shader: raylib.ComputeShader, mut texture: raylib.Texture) fails { Failure } {
+    let result: Result<(), raylib.Compute.Error> = try shader.bindings().with_image(2, mut texture) { _ =>
+        fail raylib.Compute.Error.Device
+    }
+    if !(result is .Err(.Device)) || texture.mipmaps() != 3 { fail Failure.ComputeImage }
+}
+
+/// Checks a partial upload, zeroed allocation, two dependent dispatches and a GPU-only copy.
+priv fn storage(device: raylib.TextureDevice) needs { raylib.GpuCompute, raylib.Diagnostics }
+    fails { raylib.Compute.Error, Failure, std.Malformed } {
+    if !device.supports_compute() { fail Failure.Context }
+    rejected(device, "#version 430 core\ninvalid", .Compile)?
+    rejected(device, "#version 430 core\nvoid main() {}", .Link)?
+    rejected(device, "#version 430 core\nlayout(local_size_x=1) in; uniform sampler2D tex; layout(std430) buffer B{ vec4 x; }; void main(){x=texture(tex, vec2(0));}", .UnsupportedLayout)?
+    let shader = device.compute_shader(ADD)?
+    defer raylib.ComputeShader.close(move shader)
+    let input = device.upload_shader_buffer([3u8,0,0,0, 5,0,0,0, 0,0,0,0, 9,0,0,0])?
+    defer raylib.ShaderBuffer.close(move input)
+    let output = device.shader_buffer(16)?
+    defer raylib.ShaderBuffer.close(move output)
+    let copy = device.shader_buffer(15)?
+    defer raylib.ShaderBuffer.close(move copy)
+    if output.size() != 16 { fail Failure.Compute }
+    input.update(8, [7u8])?
+    let bindings = shader.bindings()
+    interrupt_buffer(shader, mut output)?
+    let short = try bindings.with_buffer(3, mut copy) { _ => () }
+    if !(short is .Err(.BufferTooSmall { binding: 3, required: 16, actual: 15 })) { fail Failure.Compute }
+    let result = bindings.with_buffer(1, mut input) { first =>
+        let missing = try first.dispatch(x: 2)
+        if !(missing is .Err(.MissingBinding(.Buffer(3)))) { fail Failure.Compute }
+        first.with_buffer(3, mut output) { ready =>
+            let groups = raylib.Compute.Groups { x: 2 }
+            ready.dispatch(groups)?
+            ready.dispatch(groups)?
+            groups.x
+        }?
+    }?
+    if result != 2 { fail Failure.Compute }
+    copy.copy_from(output, bytes: 12, source_offset: 4, destination_offset: 3)?
+    let bytes = [0u8; 13]
+    copy.read(2, mut bytes)?
+    if bytes != [0u8, 10,0,0,0, 14,0,0,0, 18,0,0,0] { fail Failure.Compute }
+}
+
+/// Uses the texture before and after an image store in one target, then checks top-left readback.
+priv fn compute_image(frame: raylib.Frame, device: raylib.TextureDevice, mut target: raylib.RenderTexture)
+    needs { raylib.GpuCompute, raylib.Graphics, raylib.Images, raylib.Diagnostics }
+    fails { raylib.Shader.Error, raylib.Compute.Error, raylib.Texture.Error, raylib.Image.Error, Failure, std.Malformed } {
+    let shader = device.compute_shader(WRITE_IMAGE)?
+    defer raylib.ComputeShader.close(move shader)
+    let red = raylib.Color { r: 255, g: 0, b: 0 }
+    let green = raylib.Color { r: 0, g: 255, b: 0 }
+    let texture = device.take_image(raylib.Image.solid(4, 4, red)?)?
+    defer raylib.Texture.close(move texture)
+    texture.generate_mipmaps()?
+    interrupt_image(shader, mut texture)?
+    texture.set_filter(.Trilinear)?
+    let inspect = device.shader("", r#"#version 430 core
+uniform sampler2D texture0;
+out vec4 color;
+void main() { color = textureLod(texture0, vec2(0.25), 1.0); }"#)?
+    defer raylib.Shader.close(move inspect)
+    frame.with_target(mut target) { layer =>
+        layer.clear(raylib.BLACK)
+        layer.draw_texture_at(texture, 0, 0, raylib.WHITE)
+        shader.bindings().with_image(2, mut texture) { bound => bound.dispatch(x: 4, y: 2)? }?
+        layer.draw_texture_at(texture, 4, 0, raylib.WHITE)
+        layer.with_shader(inspect) { pass => pass.draw_texture_at(texture, 8, 0, raylib.WHITE) }
+    }?
+    if texture.mipmaps() != 3 { fail Failure.ComputeImage }
+    let image = target.texture().to_image()?
+    defer raylib.Image.close(move image)
+    let pixels = texture.to_image()?
+    defer raylib.Image.close(move pixels)
+    if image.pixel(9, 0)? != green || image.pixel(1, 0)? != red || image.pixel(5, 0)? != green || image.pixel(5, 3)? != red ||
+        pixels.pixel(1, 0)? != green || pixels.pixel(1, 3)? != red { fail Failure.ComputeImage }
+}
+
+priv const PARAMETERS: str = r#"#version 430 core
+layout(local_size_x=1) in;
+layout(std430, binding=SLOT) buffer Output { uvec4 result; };
+uniform uint n;
+uniform ivec2 steps;
+uniform vec2 weights[2];
+uniform bool enabled;
+uniform mat4 mvp;
+void main() {
+    if (enabled) result = uvec4(n, steps.y - steps.x, weights[0].x + weights[1].y, mvp[3].y);
+}"#
+
+/// Uses the last storage binding, not the smaller limit on active blocks per program.
+priv fn parameters(device: raylib.TextureDevice) needs { raylib.GpuCompute, raylib.Graphics, raylib.Diagnostics }
+    fails { raylib.Compute.Error, raylib.Shader.Error, Failure, std.Malformed } {
+    let limits = device.compute_limits()?
+    if limits.storage_bindings < 8 || limits.storage_blocks < 8 || limits.image_units < 8 ||
+        limits.image_uniforms < 8 || limits.storage_block_bytes < 134217728 { fail Failure.Context }
+    let slot = limits.storage_bindings - 1
+    let shader = device.compute_shader(PARAMETERS.replace("SLOT", std.text.show(slot)))?
+    defer raylib.ComputeShader.close(move shader)
+    let weights = shader.uniform("weights")?
+    if weights.kind() != .Float || weights.count() != 2 || weights.components() != 2 { fail Failure.Uniform }
+    if !((try weights.set_uint(2)) is .Err(.TypeMismatch)) ||
+        !((try weights.set_floats([1.0, 2.0, 3.0, 4.0, 5.0, 6.0])) is .Err(.InvalidCount)) { fail Failure.Uniform }
+    rejected_uniform(shader, "inactive", .MissingUniform)?
+    weights.set_floats([3.0, 4.0, 5.0, 6.0])?
+    shader.uniform("steps")?.set_ints([-2, 5])?
+    shader.uniform("enabled")?.set_bool(true)?
+    shader.uniform("mvp")?.set_matrix(raylib.Matrix.translation(raylib.Vector3 { y: 13.0 }))?
+    let n = shader.uniform("n")?
+    if !((try n.set_bool(false)) is .Err(.TypeMismatch)) { fail Failure.Uniform }
+    n.set_uint(23)?
+    let output = device.shader_buffer(16)?
+    defer raylib.ShaderBuffer.close(move output)
+    let bindings = shader.bindings()
+    let outside = try bindings.with_buffer(limits.storage_bindings, mut output) { _ => () }
+    if !(outside is .Err(.InactiveBinding(.Buffer(_)))) { fail Failure.Compute }
+    bindings.with_buffer(slot, mut output) { ready =>
+        ready.dispatch(x: 1)?
+        n.set_uint(17)?
+        ready.dispatch(x: 1)?
+    }?
+    let bytes = [0u8; 16]
+    output.read(0, mut bytes)?
+    if bytes != [17u8,0,0,0, 7,0,0,0, 9,0,0,0, 13,0,0,0] { fail Failure.Uniform }
+}
+
+priv const FILL: str = r#"#version 430 core
+layout(local_size_x=1) in;
+layout(FORMAT, binding=SLOT) writeonly uniform image2D pixels;
+void main() { imageStore(pixels, ivec2(0), vec4(1, 1, 0, 0)); }"#
+
+priv const READ: str = r#"#version 430 core
+layout(local_size_x=1) in;
+layout(FORMAT, binding=SLOT) readonly uniform image2D pixels;
+layout(std430, binding=0) buffer Output { uint result; };
+void main() { result = packUnorm4x8(imageLoad(pixels, ivec2(0))); }"#
+
+/// Stores a known texel, then independently loads it through a shared image binding.
+priv fn image_format(device: raylib.TextureDevice, format: raylib.Compute.ImageFormat, expected: [u8; 4])
+    needs { raylib.GpuCompute, raylib.Graphics, raylib.Diagnostics, raylib.ColorMath }
+    fails { raylib.Compute.Error, raylib.Texture.Error, Failure, std.Malformed } {
+    let limits = device.compute_limits()?
+    let slot = limits.image_units - 1
+    let number = std.text.show(slot)
+    let write = device.compute_shader(FILL.replace("FORMAT", format.glsl()).replace("SLOT", number))?
+    defer raylib.ComputeShader.close(move write)
+    let read = device.compute_shader(READ.replace("FORMAT", format.glsl()).replace("SLOT", number))?
+    defer raylib.ComputeShader.close(move read)
+    rejected_uniform(read, "pixels", .UnsupportedUniform)?
+    let texture = device.upload_compute_texture(1, 1, format, [0u8; 16])?
+    defer raylib.Texture.close(move texture)
+    if texture.format() != format.pixel_format() { fail Failure.ComputeImage }
+    write.bindings().with_image(slot, mut texture) { bound => bound.dispatch(x: 1)? }?
+    let output = device.shader_buffer(16)?
+    defer raylib.ShaderBuffer.close(move output)
+    read.bindings().with_read_image(slot, texture) { first =>
+        let duplicate = try first.with_read_image(slot, texture) { _ => () }
+        if !(duplicate is .Err(.DuplicateBinding(.Image(_)))) { fail Failure.ComputeImage }
+        first.with_buffer(0, mut output) { ready => ready.dispatch(x: 1)? }?
+    }?
+    let bytes = [0u8; 4]
+    output.read(0, mut bytes)?
+    if bytes != expected { fail Failure.ComputeImage }
+}
+
+/// Exercises every sized format shared by rlgl and GLSL, including half-float textures.
+priv fn image_formats(device: raylib.TextureDevice) needs { raylib.GpuCompute, raylib.Graphics, raylib.Diagnostics, raylib.ColorMath }
+    fails { raylib.Compute.Error, raylib.Texture.Error, Failure, std.Malformed } {
+    image_format(device, .R8, [255, 0, 0, 255])?
+    image_format(device, .Rg8, [255, 255, 0, 255])?
+    image_format(device, .Rgba8, [255, 255, 0, 0])?
+    image_format(device, .R16f, [255, 0, 0, 255])?
+    image_format(device, .R32f, [255, 0, 0, 255])?
+    image_format(device, .Rgba16f, [255, 255, 0, 0])?
+    image_format(device, .Rgba32f, [255, 255, 0, 0])?
+}
+
+/// Distinguishes missing and unsupported uniform locations from malformed names.
+priv fn rejected_uniform(shader: raylib.ComputeShader, name: str, expected: raylib.Shader.Error)
+    needs { raylib.Graphics } fails { Failure, std.Malformed } {
+    let _ = try { shader.uniform(name)? } catch {
+        std.Malformed { at } => fail std.Malformed { at },
+        error => { if error == expected { return }; fail Failure.Uniform },
+    }
+    fail Failure.Uniform
+}
+
+priv const MANY_IMAGES: str = r#"#version 430 core
+layout(local_size_x=1) in;
+layout(rgba8, binding=0) readonly uniform image2D a;
+layout(rgba8, binding=1) readonly uniform image2D b;
+layout(rgba8, binding=2) readonly uniform image2D c;
+layout(rgba8, binding=3) readonly uniform image2D d;
+layout(rgba8, binding=4) readonly uniform image2D e;
+layout(rgba8, binding=5) readonly uniform image2D f;
+layout(rgba8, binding=6) readonly uniform image2D g;
+layout(rgba8, binding=7) readonly uniform image2D h;
+layout(rgba8, binding=8) writeonly uniform image2D dest;
+void main() {
+    ivec2 p = ivec2(0);
+    vec4 sum = imageLoad(a,p) + imageLoad(b,p) + imageLoad(c,p) + imageLoad(d,p)
+             + imageLoad(e,p) + imageLoad(f,p) + imageLoad(g,p) + imageLoad(h,p);
+    imageStore(dest, p, sum);
+}"#
+
+/// Shares one source across four consecutive read-only image units.
+priv fn four_sources<T: ?Discard>(bindings: raylib.Compute.Bindings, source: raylib.Texture, slot: u32, run: |raylib.Compute.Bindings| -> T from {} fails E)
+    -> T from {} fails { raylib.Compute.Error, E } {
+    bindings.with_read_image(slot, source) { a =>
+        a.with_read_image(slot + 1, source) { b =>
+            b.with_read_image(slot + 2, source) { c => c.with_read_image(slot + 3, source, run)? }?
+        }?
+    }?
+}
+
+/// Exceeds the original eight active image slots when both driver limits permit it.
+priv fn many_images(device: raylib.TextureDevice) needs { raylib.GpuCompute, raylib.Graphics, raylib.Images, raylib.Diagnostics }
+    fails { raylib.Compute.Error, raylib.Texture.Error, raylib.Image.Error, Failure, std.Malformed } {
+    let limits = device.compute_limits()?
+    if limits.image_units < 9 || limits.image_uniforms < 9 { return }
+    let shader = device.compute_shader(MANY_IMAGES)?
+    defer raylib.ComputeShader.close(move shader)
+    let source = device.take_image(raylib.Image.solid(1, 1, raylib.Color { r: 3, g: 5, b: 7 })?)?
+    defer raylib.Texture.close(move source)
+    let dest = device.take_image(raylib.Image.solid(1, 1, raylib.BLACK)?)?
+    defer raylib.Texture.close(move dest)
+    let pixels = four_sources(shader.bindings(), source, 0) { first =>
+        first.with_image(8, mut dest) { next =>
+            four_sources(next, source, 4) { ready => ready.dispatch(x: 1)? }?
+        }?
+        dest.to_image()?
+    }?
+    defer raylib.Image.close(move pixels)
+    if pixels.pixel(0, 0)? != (raylib.Color { r: 24, g: 40, b: 56 }) { fail Failure.ComputeImage }
+}
+
+/// Rejects a short float upload and prevents float readback through integer-only CPU images.
+priv fn float_upload(device: raylib.TextureDevice)
+    needs { raylib.GpuCompute, raylib.Graphics, raylib.ColorMath, raylib.Images, raylib.Diagnostics }
+    fails { raylib.Texture.Error, Failure } {
+    let short = try { device.upload_compute_texture(2, 1, .Rgba32f, [0u8; 31])? } catch {
+        raylib.Texture.Error.BufferTooSmall => {
+            let texture = device.upload_compute_texture(1, 1, .R32f, [0u8, 0, 128, 63])?
+            defer raylib.Texture.close(move texture)
+            let image = try { texture.to_image()? } catch {
+                raylib.Texture.Error.UnsupportedFormat => { return }, _ => ?,
+            }
+            raylib.Image.close(move image)
+            fail Failure.ComputeImage
+        },
+        _ => ?,
+    }
+    raylib.Texture.close(move short)
+    fail Failure.ComputeImage
+}

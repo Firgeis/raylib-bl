@@ -1,0 +1,316 @@
+namespace raylib
+
+@repr(C) @derive(Copy, Eq, Show)
+pub struct Compute.Groups { pub x: u32, pub y: u32 = 1, pub z: u32 = 1 }
+
+@repr(C) @derive(Copy, Eq, Show)
+pub struct Compute.Limits {
+    pub storage_bindings: u32 = 0
+    pub storage_blocks: u32 = 0
+    pub image_units: u32 = 0
+    pub image_uniforms: u32 = 0
+    pub storage_block_bytes: u64 = 0
+    pub group_counts: Compute.Groups = Compute.Groups { x: 0, y: 0, z: 0 }
+}
+
+@derive(Copy, Eq, Show)
+pub enum Compute.Binding { Buffer(u32), Image(u32) }
+
+@derive(Copy, Eq, Show)
+pub enum Compute.ImageFormat { R8, Rg8, Rgba8, R16f, R32f, Rgba16f, Rgba32f }
+
+@derive(Copy, Eq, Show)
+pub struct ShaderBuffer.Transfer {
+    pub bytes: u64
+    pub source_offset: u64 = 0
+    pub destination_offset: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+priv struct NativeBinding {
+    slot: u32 = 0
+    minimum: u32 = 0
+    buffer: u32 = 0
+    image: NativeTexture = NativeTexture {}
+    read_only: u32 = 0
+}
+
+@repr(C) @derive(Copy)
+priv struct NativeStorage { id: u32 = 0, bytes: u32 = 0 }
+
+pub linear struct ComputeShader {
+    priv program: Shader
+    priv limits: Compute.Limits
+    priv layout: Vec<NativeBinding>
+}
+pub linear struct ShaderBuffer { priv raw: NativeStorage, priv device: view TextureDevice }
+@derive(Copy)
+pub struct Compute.Bindings { priv shader: view ComputeShader, priv entries: [NativeBinding] }
+
+@derive(Copy, Eq, Show)
+pub enum Compute.Error {
+    Unsupported, MissingSource, TooLong, Compile, Link, Allocation, Device, UnsupportedLayout
+    InvalidSize, OutOfBounds
+    InactiveBinding(Compute.Binding)
+    DuplicateBinding(Compute.Binding)
+    MissingBinding(Compute.Binding)
+    BufferTooSmall { binding: u32, required: u64, actual: u64 }
+    InvalidImage(u32)
+    InvalidGroups { requested: Compute.Groups, limit: Compute.Groups }
+    Unknown(i32)
+}
+
+/// Separates GLSL errors from resource limits and driver failures.
+priv fn check_compute(code: i32) fails { Compute.Error } {
+    match code {
+        0 => (), 1 => fail .Unsupported, 2 => fail .Allocation, 3 => fail .Device,
+        4 => fail .Compile, 5 => fail .Link, 6 => fail .UnsupportedLayout,
+        7 => fail .InvalidSize, n => fail .Unknown(n),
+    }
+}
+
+/// Reports whether rlgl compute and storage buffers were compiled in and the context supports them.
+/// Unlike `supports_opengl_43`, this is always false on the default OpenGL 3.3 target.
+pub fn TextureDevice.supports_compute(device: TextureDevice) -> bool needs { GpuCompute } {
+    GpuCompute.supported()
+}
+
+/// Queries this device's compute limits or fails with `Unsupported` on non-compute builds.
+/// Binding indices are below `storage_bindings` and `image_units`; `storage_blocks` and
+/// `image_uniforms` limit the active resource counts, not the highest slot number.
+/// `group_counts` holds the maximum dispatch count on each axis, not the local group size.
+pub fn TextureDevice.compute_limits(device: TextureDevice) -> Compute.Limits
+    needs { GpuCompute } fails { Compute.Error } {
+    let limits = Compute.Limits {}
+    check_compute(GpuCompute.limits(mut limits))?
+    limits
+}
+
+/// Compiles trusted compute GLSL on the OpenGL 4.3 target. Use explicit bindings for storage
+/// blocks and individual image2D uniforms. Numeric uniforms use the same types as `Shader`.
+/// Samplers, uniform blocks, atomic counter buffers and image arrays are unsupported.
+/// See `Diagnostic.next()` for compile and link errors. Close the program before its device.
+pub fn TextureDevice.compute_shader(device: TextureDevice, source: str) -> ComputeShader from { device }
+    needs { GpuCompute, Diagnostics } fails { Compute.Error, std.Malformed } {
+    if source.is_empty() { fail .MissingSource }
+    if source.len() > 2147483647 { fail .TooLong }
+    let raw = NativeShader {}
+    let count = 0u32
+    let limits = device.compute_limits()?
+    provide { std.mem.Arena } {
+        check_compute(GpuCompute.link(std.ffi.CStr.from_str(source)?, mut raw, mut count))?
+    }
+    errdefer GpuCompute.close(raw.id)
+    let slots = Vec.filled(count.to_u64(), NativeBinding {})
+    check_compute(GpuCompute.layout(raw.id, limits, mut slots, mut count))?
+    let layout = slots.slice(0, count.to_u64())
+    ComputeShader { program: Shader { raw, device }, limits, layout: move layout }
+}
+
+/// Borrows an active numeric uniform from this compute program. Use array base names.
+/// Image units are bound on `Compute.Bindings`, not changed through uniform setters.
+pub fn ComputeShader.uniform(shader: ComputeShader, name: str) -> Uniform from { shader }
+    needs { Graphics } fails { Shader.Error, std.Malformed } {
+    shader.program.uniform(name)?
+}
+
+/// Releases a compute program, not the graphics shader currently used for drawing.
+pub fn ComputeShader.close(move shader: ComputeShader) needs { GpuCompute, Diagnostics } {
+    let ComputeShader { program, limits, layout } = move shader
+    let Shader { raw, device } = move program
+    GpuCompute.close(raw.id)
+}
+
+/// Rejects empty stores and counts that would truncate at the rlgl boundary.
+priv fn storage_size(bytes: u64) -> u32 fails { Compute.Error } {
+    if bytes == 0 || bytes > 4294967295 { fail .InvalidSize }
+    bytes.to_u32()
+}
+
+/// Allocates a zero-filled shader storage buffer. Size must be positive and fit both
+/// rlgl's unsigned count and the device's maximum shader storage block size.
+pub fn TextureDevice.shader_buffer(device: TextureDevice, bytes: u64) -> ShaderBuffer from { device }
+    needs { GpuCompute, Diagnostics } fails { Compute.Error } {
+    let raw = NativeStorage {}
+    check_compute(GpuCompute.storage_open(storage_size(bytes)?, [], mut raw))?
+    ShaderBuffer { raw, device }
+}
+
+/// Copies a nonempty byte slice into a new shader storage buffer. The slice is not retained.
+pub fn TextureDevice.upload_shader_buffer(device: TextureDevice, data: [u8]) -> ShaderBuffer from { device }
+    needs { GpuCompute, Diagnostics } fails { Compute.Error } {
+    let raw = NativeStorage {}
+    check_compute(GpuCompute.storage_open(storage_size(data.len())?, data, mut raw))?
+    ShaderBuffer { raw, device }
+}
+
+/// Releases the buffer. Its device must still be live.
+pub fn ShaderBuffer.close(move buffer: ShaderBuffer) needs { GpuCompute, Diagnostics } {
+    let ShaderBuffer { raw, device } = move buffer
+    GpuCompute.storage_close(raw.id)
+}
+
+/// Returns the fixed byte capacity verified at allocation.
+pub fn ShaderBuffer.size(buffer: ShaderBuffer) -> u64 { buffer.raw.bytes.to_u64() }
+
+/// Checks a nonempty byte span without adding potentially overflowing offsets.
+priv fn storage_range(capacity: u64, offset: u64, bytes: u64) fails { Compute.Error } {
+    if bytes == 0 { fail .InvalidSize }
+    if offset > capacity || bytes > capacity - offset { fail .OutOfBounds }
+}
+
+/// Replaces a nonempty in-bounds byte range. The source is only borrowed for the upload.
+pub fn ShaderBuffer.update(mut buffer: ShaderBuffer, offset: u64, data: [u8])
+    needs { GpuCompute } fails { Compute.Error } {
+    storage_range(buffer.size(), offset, data.len())?
+    check_compute(GpuCompute.storage_update(mut buffer.raw, offset.to_u32(), data))?
+}
+
+/// Reads exactly the nonempty destination slice from a byte offset. This may stall the GPU.
+pub fn ShaderBuffer.read(buffer: ShaderBuffer, offset: u64, mut out: [u8])
+    needs { GpuCompute } fails { Compute.Error } {
+    storage_range(buffer.size(), offset, out.len())?
+    check_compute(GpuCompute.storage_read(buffer.raw, offset.to_u32(), mut out))?
+}
+
+/// Copies bytes between distinct buffers on the GPU. Supply `bytes:` and optionally
+/// `source_offset:` and `destination_offset:` in bytes. Both offsets default to zero.
+pub fn ShaderBuffer.copy_from(mut buffer: ShaderBuffer, source: ShaderBuffer, transfer: ShaderBuffer.Transfer)
+    needs { GpuCompute } fails { Compute.Error } {
+    storage_range(buffer.size(), transfer.destination_offset, transfer.bytes)?
+    storage_range(source.size(), transfer.source_offset, transfer.bytes)?
+    check_compute(GpuCompute.storage_copy(mut buffer.raw, transfer.destination_offset.to_u32(), source.raw,
+        transfer.source_offset.to_u32(), transfer.bytes.to_u32()))?
+}
+
+/// Borrows the program's empty binding layout. No GPU state changes until `dispatch`.
+/// Reuse this view to start independent scopes. Only the callback sees each added binding.
+/// A callback may return an owned value, even a linear resource, but not its temporary bindings.
+/// Building a binding set requires no service; dispatch needs `GpuCompute` and `Diagnostics`.
+pub fn ComputeShader.bindings(shader: ComputeShader) -> Compute.Bindings from { shader } {
+    Compute.Bindings { shader, entries: shader.layout }
+}
+
+/// Decodes rlgl's reflected layout. Only storage blocks have a positive minimum size.
+priv fn compute_binding(entry: NativeBinding) -> Compute.Binding {
+    if entry.minimum == 0 { .Image(entry.slot) } else { .Buffer(entry.slot) }
+}
+
+/// Finds a free active binding without confusing equal storage and image indices.
+priv fn compute_slot(binding: Compute.Binding, bindings: [NativeBinding]) -> u64 fails { Compute.Error } {
+    for i in 0..bindings.len() {
+        let entry = bindings[i]
+        if compute_binding(entry) == binding {
+            if entry.buffer != 0 || entry.image.id != 0 { fail .DuplicateBinding(binding) }
+            return i
+        }
+    }
+    fail .InactiveBinding(binding)
+}
+
+/// Exclusively borrows a storage buffer for the callback and returns its result.
+/// Checks the reflected minimum block size, not dynamic indexing inside trusted shader code.
+pub fn Compute.Bindings.with_buffer<T: ?Discard>(bindings: Compute.Bindings, binding: u32, mut buffer: ShaderBuffer,
+    run: |Compute.Bindings| -> T from {} fails E) -> T from {} fails { Compute.Error, E } {
+    let slot = compute_slot(.Buffer(binding), bindings.entries)?
+    let required = bindings.entries[slot].minimum.to_u64()
+    if buffer.size() < required { fail .BufferTooSmall { binding, required, actual: buffer.size() } }
+    let entries = bindings.entries.to_vec()
+    std.mem.swap(mut buffer.raw.id, mut entries[slot].buffer)
+    defer std.mem.swap(mut buffer.raw.id, mut entries[slot].buffer)
+    run(Compute.Bindings { shader: bindings.shader, entries })?
+}
+
+/// Returns the image layout for a texture format, or `None` for packed, RGB or compressed data.
+pub fn Compute.ImageFormat.from_pixel_format(format: PixelFormat) -> Option<Compute.ImageFormat> {
+    match format {
+        .Grayscale => .Some(.R8), .GrayAlpha => .Some(.Rg8), .Rgba8 => .Some(.Rgba8),
+        .R16 => .Some(.R16f), .R32 => .Some(.R32f), .Rgba16 => .Some(.Rgba16f), .Rgba32 => .Some(.Rgba32f),
+        _ => .None,
+    }
+}
+
+/// Returns the raylib pixel layout used for uploading this image format.
+pub fn Compute.ImageFormat.pixel_format(format: Compute.ImageFormat) -> PixelFormat {
+    match format {
+        .R8 => .Grayscale, .Rg8 => .GrayAlpha, .Rgba8 => .Rgba8,
+        .R16f => .R16, .R32f => .R32, .Rgba16f => .Rgba16, .Rgba32f => .Rgba32,
+    }
+}
+
+/// Returns the matching GLSL format qualifier for `layout(..., binding=N) uniform image2D`.
+pub fn Compute.ImageFormat.glsl(format: Compute.ImageFormat) -> str {
+    match format {
+        .R8 => "r8", .Rg8 => "rg8", .Rgba8 => "rgba8",
+        .R16f => "r16f", .R32f => "r32f", .Rgba16f => "rgba16f", .Rgba32f => "rgba32f",
+    }
+}
+
+/// Uploads one tightly packed, top-down level of compute image data in native byte order.
+/// Floating-point textures can be drawn or bound for compute, but cannot be converted into
+/// integer CPU `Image` owners. Extra bytes are ignored. Close the texture before its device.
+pub fn TextureDevice.upload_compute_texture(device: TextureDevice, width: i32, height: i32, format: Compute.ImageFormat,
+    data: [u8]) -> Texture from { device } needs { GpuCompute, Graphics, Diagnostics, ColorMath } fails { Texture.Error } {
+    let pixels = format.pixel_format()
+    let size = try { pixels.data_size(width, height)? } catch {
+        PixelFormat.SizeError.InvalidSize => fail Texture.Error.InvalidSize,
+        PixelFormat.SizeError.TooLarge => fail Texture.Error.TooLarge,
+    }
+    if data.len() < size { fail .BufferTooSmall }
+    if !device.supports_compute() { fail Texture.Error.Unsupported }
+    let raw = NativeTexture {}
+    check_texture(Graphics.upload_texture_bytes(width, height, pixel_format_code(pixels), data[0..size], mut raw))?
+    Texture { raw, device, inverted: false }
+}
+
+/// Checks that a non-inverted uploaded texture can be bound as an image at this slot.
+priv fn image_slot(bindings: Compute.Bindings, binding: u32, texture: Texture) -> u64 fails { Compute.Error } {
+    let slot = compute_slot(.Image(binding), bindings.entries)?
+    if texture.inverted || Compute.ImageFormat.from_pixel_format(texture.format()).is_none() { fail .InvalidImage(binding) }
+    slot
+}
+
+/// Exclusively borrows level zero of an uploaded texture for image load/store. Texel (0,0)
+/// is the uploaded top-left pixel. Existing mipmaps are regenerated after each dispatch.
+/// The trusted shader's layout must match the texture format, as for `with_read_image`.
+pub fn Compute.Bindings.with_image<T: ?Discard>(bindings: Compute.Bindings, binding: u32, mut texture: Texture,
+    run: |Compute.Bindings| -> T from {} fails E) -> T from {} fails { Compute.Error, E } {
+    let slot = image_slot(bindings, binding, texture)?
+    let entries = bindings.entries.to_vec()
+    std.mem.swap(mut texture.raw, mut entries[slot].image)
+    defer std.mem.swap(mut texture.raw, mut entries[slot].image)
+    run(Compute.Bindings { shader: bindings.shader, entries })?
+}
+
+/// Shares level zero for `readonly image2D` access without regenerating mipmaps.
+/// Match `Compute.ImageFormat.glsl()` and the access qualifier in your trusted shader:
+/// neither can be reflected.
+pub fn Compute.Bindings.with_read_image<T: ?Discard>(bindings: Compute.Bindings, binding: u32, texture: Texture,
+    run: |Compute.Bindings| -> T from {} fails E) -> T from {} fails { Compute.Error, E } {
+    let slot = image_slot(bindings, binding, texture)?
+    let entries = bindings.entries.to_vec()
+    entries[slot].image = texture.raw
+    entries[slot].read_only = 1
+    run(Compute.Bindings { shader: bindings.shader, entries })?
+}
+
+/// Checks the complete resource set and device workgroup limits before any draw flush.
+priv fn check_dispatch(limit: Compute.Groups, bindings: [NativeBinding], groups: Compute.Groups) fails { Compute.Error } {
+    if groups.x == 0 || groups.y == 0 || groups.z == 0 ||
+        groups.x > limit.x || groups.y > limit.y || groups.z > limit.z {
+        fail .InvalidGroups { requested: groups, limit }
+    }
+    for entry in bindings {
+        if entry.buffer == 0 && entry.image.id == 0 { fail .MissingBinding(compute_binding(entry)) }
+    }
+}
+
+/// Dispatches positive workgroup counts, not individual threads. Supply `x:`; `y:` and `z:` default to one.
+/// All active slots must be bound. Flushes queued draws, orders writes before subsequent dispatches,
+/// reads and drawing, and restores prior bindings. The shader must keep all accesses in bounds
+/// and synchronize its own invocations.
+pub fn Compute.Bindings.dispatch(bindings: Compute.Bindings, groups: Compute.Groups)
+    needs { GpuCompute, Diagnostics } fails { Compute.Error } {
+    check_dispatch(bindings.shader.limits.group_counts, bindings.entries, groups)?
+    check_compute(GpuCompute.dispatch(bindings.shader.program.raw.id, bindings.entries, groups.x, groups.y, groups.z))?
+}

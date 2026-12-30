@@ -58,6 +58,8 @@ priv fn window_args(width: i32, height: i32, title: str) -> WindowArgs
 /// Either dimension may be zero to request fullscreen. Negative dimensions fail
 /// with `NegativeSize`. An embedded NUL in the title fails with `std.Malformed`.
 /// Titles over 4000 UTF-8 bytes fail with `TitleTooLong`.
+/// The driver must provide the build’s minimum OpenGL core version (3.3 or 4.3).
+/// If it cannot, opening fails instead of retrying with a lower version.
 /// A memory-only build fails with `BackendUnavailable` instead of simulating a window.
 /// Register `defer raylib.Window.close(move window)` after a successful open.
 pub fn Window.open(width: i32, height: i32, title: str) -> Window

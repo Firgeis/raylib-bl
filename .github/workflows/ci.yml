@@ -117,6 +117,27 @@ jobs:
         run: |
           .native/framebuffer > .native/postcard.ppm
           sha256sum -c .github/framebuffer.sha256
+          make test-renderer
+      - name: Check default renderer with a 3.3 context
+        if: matrix.backend == 'x11'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          MESA_GL_VERSION_OVERRIDE: "3.3"
+          MESA_GLSL_VERSION_OVERRIDE: "330"
+        run: xvfb-run -a make test-renderer
+      - name: Detect a newer driver context on the default build
+        if: matrix.backend == 'x11'
+        run: LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a .native/renderer-check newer
+      - name: Build the optional OpenGL 4.3 target without cleaning
+        if: matrix.backend != 'memory'
+        run: make -j2 native OPENGL=4.3
+      - name: Check GLSL, compute and image writes and reject an insufficient context
+        if: matrix.backend == 'x11'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          xvfb-run -a make test-renderer OPENGL=4.3
+          MESA_GL_VERSION_OVERRIDE=3.3 MESA_GLSL_VERSION_OVERRIDE=330 xvfb-run -a .native/renderer-check unavailable
 
   consumers:
     needs: changes

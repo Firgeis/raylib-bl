@@ -229,7 +229,7 @@ static int open_target(int width, int height, const char *title, unsigned flags,
         *code = 0;
         open_failure = WORKING_DIRECTORY;
     }
-#if defined(GRAPHICS_API_OPENGL_33)
+#if defined(PLATFORM_DESKTOP_GLFW)
     else if (!rlGetTextureIdDefault()) open_failure = DEFAULT_TEXTURE;
     else if (!rlGetShaderIdDefault()) open_failure = DEFAULT_SHADER;
 #elif defined(PLATFORM_MEMORY)
@@ -511,3 +511,5 @@ void rlb_target_clear(unsigned int id)
 #include "replay.inc"
 
 #include "shaders.inc"
+
+#include "compute.inc"

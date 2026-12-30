@@ -20,6 +20,15 @@ bool rlb_shaders_supported(void)
 #endif
 }
 
+bool rlb_supports_opengl_43(void)
+{
+#if defined(PLATFORM_MEMORY)
+    return false;
+#else
+    return GLAD_GL_VERSION_4_3 != 0;
+#endif
+}
+
 int rlb_shader_open(const char *vertex, const char *fragment, Shader *out)
 {
     if (!rlb_shaders_supported()) return SH_UNSUPPORTED;
@@ -61,6 +70,23 @@ int rlb_shader_attribute(const Shader *shader, const char *name)
     return GetShaderLocationAttrib(*shader, name);
 }
 
+#if !defined(PLATFORM_MEMORY)
+static int uniform_kind(GLint type)
+{
+    static const GLint types[] = {
+        GL_FLOAT, GL_FLOAT_VEC2, GL_FLOAT_VEC3, GL_FLOAT_VEC4,
+        GL_INT, GL_INT_VEC2, GL_INT_VEC3, GL_INT_VEC4,
+        GL_UNSIGNED_INT, GL_UNSIGNED_INT_VEC2, GL_UNSIGNED_INT_VEC3, GL_UNSIGNED_INT_VEC4,
+        GL_SAMPLER_2D, GL_FLOAT_MAT4, GL_BOOL, GL_BOOL_VEC2, GL_BOOL_VEC3, GL_BOOL_VEC4
+    };
+    int kind = -1;
+    for (int i = 0; i < (int)(sizeof(types)/sizeof(types[0])); i++) {
+        if (type == types[i]) kind = i;
+    }
+    return kind;
+}
+#endif
+
 int rlb_shader_uniform(const Shader *shader, const char *name, RlbUniform *out)
 {
 #if defined(PLATFORM_MEMORY)
@@ -75,21 +101,12 @@ int rlb_shader_uniform(const Shader *shader, const char *name, RlbUniform *out)
     glGetActiveUniformsiv(shader->id, 1, &index, GL_UNIFORM_TYPE, &type);
     glGetActiveUniformsiv(shader->id, 1, &index, GL_UNIFORM_SIZE, &size);
     if (size <= 0) return SH_DEVICE;
-    static const GLint types[] = {
-        GL_FLOAT, GL_FLOAT_VEC2, GL_FLOAT_VEC3, GL_FLOAT_VEC4,
-        GL_INT, GL_INT_VEC2, GL_INT_VEC3, GL_INT_VEC4,
-        GL_UNSIGNED_INT, GL_UNSIGNED_INT_VEC2, GL_UNSIGNED_INT_VEC3, GL_UNSIGNED_INT_VEC4,
-        GL_SAMPLER_2D, GL_FLOAT_MAT4, GL_BOOL, GL_BOOL_VEC2, GL_BOOL_VEC3, GL_BOOL_VEC4
-    };
-    int kind = -1;
-    for (int i = 0; i < (int)(sizeof(types)/sizeof(types[0])); i++) {
-        if (type == types[i]) kind = i;
-    }
+    int kind = uniform_kind(type);
     if (kind == -1) return SH_BAD_TYPE;
     const int reserved[] = { SHADER_LOC_MATRIX_MVP, SHADER_LOC_MATRIX_VIEW, SHADER_LOC_MATRIX_PROJECTION,
         SHADER_LOC_MATRIX_MODEL, SHADER_LOC_MATRIX_NORMAL, SHADER_LOC_COLOR_DIFFUSE, SHADER_LOC_MAP_DIFFUSE };
     int automatic = 0;
-    for (size_t i = 0; i < sizeof(reserved)/sizeof(reserved[0]); i++) {
+    for (size_t i = 0; shader->locs && i < sizeof(reserved)/sizeof(reserved[0]); i++) {
         if (loc == shader->locs[reserved[i]]) automatic = 1;
     }
     *out = (RlbUniform){ loc, kind, size, automatic };
@@ -97,21 +114,29 @@ int rlb_shader_uniform(const Shader *shader, const char *name, RlbUniform *out)
 #endif
 }
 
-static void before_uniform(const Shader *shader)
+static unsigned before_uniform(const Shader *shader)
 {
 #if !defined(PLATFORM_MEMORY)
+    if (!shader->locs) {
+        // SetShaderValue leaves the compute program active, outside rlgl's drawing state.
+        GLint previous = 0;
+        glGetIntegerv(GL_CURRENT_PROGRAM, &previous);
+        return (unsigned)previous;
+    }
     // rlgl evaluates uniforms at submission, not when a sprite is queued.
     if (shader->id == RLGL.State.currentShaderId && RLGL.State.vertexCounter) rlDrawRenderBatchActive();
 #endif
+    return 0;
 }
 
 static void upload_uniform(const Shader *shader, const RlbUniform *uniform, const void *values, int count)
 {
     int kind = uniform->type;
     if (kind >= 14) kind = SHADER_UNIFORM_INT + (kind - 14);
-    before_uniform(shader);
+    unsigned previous = before_uniform(shader);
     if (count == 1) SetShaderValue(*shader, uniform->location, values, kind);
     else SetShaderValueV(*shader, uniform->location, values, kind, count);
+    if (!shader->locs) rlEnableShader(previous);
 }
 
 void rlb_shader_floats(const Shader *shader, const RlbUniform *uniform, const float *values, int count)
@@ -131,8 +156,9 @@ void rlb_shader_uints(const Shader *shader, const RlbUniform *uniform, const uns
 
 void rlb_shader_matrix(const Shader *shader, const RlbUniform *uniform, const Matrix *matrix)
 {
-    before_uniform(shader);
+    unsigned previous = before_uniform(shader);
     SetShaderValueMatrix(*shader, uniform->location, *matrix);
+    if (!shader->locs) rlEnableShader(previous);
 }
 
 int rlb_sampler_begin(const Shader *shader, const RlbUniform *uniform, const Texture *texture, RlbSampler *saved)

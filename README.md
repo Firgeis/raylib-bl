@@ -32,7 +32,7 @@ If you already have raylib, skip the clone and use `make examples RAYLIB_REPO=/p
 
 ## Backends
 
-Choose a backend when you build. Windowed builds use GLFW and OpenGL 3.3. The table below covers Linux. For Windows, see [Windows (experimental)](#windows-experimental).
+Choose a backend when you build. Windowed builds use GLFW and default to OpenGL 3.3 core. The table below covers Linux. For Windows, see [Windows (experimental)](#windows-experimental).
 
 | Command | Runs on | Development packages |
 |---|---|---|
@@ -43,7 +43,22 @@ Choose a backend when you build. Windowed builds use GLFW and OpenGL 3.3. The ta
 
 With `BACKEND=desktop`, GLFW chooses the display protocol when you open the window. Call `window.backend()` to see which one it chose. XWayland reports `.X11`.
 
-For your own program, run `make native BACKEND=wayland`, for example, before `blood build` or `blood run`. You can switch backends without cleaning. A plain `make native` selects X11 on Linux or Win32 on Windows.
+For your own program, run `make native BACKEND=wayland`, for example, before `blood build` or `blood run`. A plain `make native` selects X11 on Linux or Win32 on Windows.
+
+### OpenGL 4.3
+
+Add `OPENGL=4.3` to request a **4.3 core** context on `x11`, `wayland`, `desktop` or `win32`. This sets the minimum version, not a maximum or the legacy compatibility profile. If the driver cannot provide it, opening the window fails instead of retrying at 3.3. Read `raylib.Diagnostic.next()` for details.
+
+```sh
+make native BACKEND=desktop OPENGL=4.3
+blood run examples.shader_lab.main
+```
+
+Use `OPENGL=3.3` (the default) for wider compatibility. In either build, `window.textures.supports_opengl_43()` checks the **actual context**, which may be newer than requested. The software `memory` backend returns `false` and does not accept `OPENGL`.
+
+Make caches each backend and version separately. No clean is needed, but build one configuration at a time. Repeat `OPENGL=4.3` on Make commands that select the native archive, including `make examples`, `make test` and `make bench`. Direct Blood commands use the last selected archive.
+
+For [compute shaders and storage buffers](#compute-shaders-and-storage-buffers), use `OPENGL=4.3`. Add `OPENGL_DEBUG=1` to request a debug context and raylib’s synchronous OpenGL diagnostic callback. This is a separate cached 4.3 build. Read messages with `raylib.Diagnostic.next()`.
 
 ### Windows (experimental)
 
@@ -659,11 +674,75 @@ while !window.should_close() {
 }
 ```
 
-For files, use `window.textures.load_shader("", "effect.fs")?` with filesystem access. Supply trusted GLSL 330. If compilation or linking fails, read the driver messages with `raylib.Diagnostic.next()`. The memory backend reports `false` from `buffer.textures.supports_shaders()` and rejects shaders with `Shader.Error.Unsupported`.
+For files, use `window.textures.load_shader("", "effect.fs")?` with filesystem access. Supply trusted GLSL 330 for either [OpenGL target](#opengl-43). When `window.textures.supports_opengl_43()` is true, vertex and fragment sources can also use `#version 430 core`, including explicit uniform locations. Raylib’s default stages stay at 330. For compute support check `supports_compute()` separately. If compilation or linking fails, read the driver messages with `raylib.Diagnostic.next()`. The memory backend reports `false` from `buffer.textures.supports_shaders()` and rejects shaders with `Shader.Error.Unsupported`.
 
 Use the base name of an active uniform array and pass whole vectors to `set_floats`, `set_ints` or `set_uints`. Draw a texture to supply `texture0`. For up to four extra textures, nest `pass.with_sampler(uniform, texture) { layer => … }?` inside `with_shader`.
 
 All backends support [`frame.with_blend`](src/blend.blood) with `.Alpha`, `.Additive`, `.Multiplied`, `.AddColors`, `.SubtractColors` and `.Premultiplied`. Shader, sampler and blend scopes restore the previous drawing state even when their callbacks fail.
+
+### Compute shaders and storage buffers
+
+Use [OpenGL 4.3](#opengl-43) and check `window.textures.supports_compute()`. Unlike `supports_opengl_43()`, this requires both a suitable context **and** a 4.3 build: raylib compiles the `rlgl` compute functions as stubs on the 3.3 target. That target and the memory backend report `Compute.Error.Unsupported` for compute and buffer creation.
+
+With an open `window` and `raylib.Desktop`, this example writes four unsigned integers and reads the result into caller-owned memory:
+
+```rust
+let shader = window.textures.compute_shader(r#"#version 430 core
+layout(local_size_x = 2) in;
+layout(std430, binding = 0) buffer Data { uint values[4]; };
+uniform uint base;
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    values[i] = base + i;
+}"#)?
+defer raylib.ComputeShader.close(move shader)
+shader.uniform("base")?.set_uint(10)?
+let data = window.textures.shader_buffer(16)?
+defer raylib.ShaderBuffer.close(move data)
+shader.bindings().with_buffer(0, mut data) { ready => ready.dispatch(x: 2)? }?
+let bytes = [0u8; 16]
+data.read(0, mut bytes)?
+```
+
+`shader.bindings()` returns a reusable `raylib.Compute.Bindings` view, not a GPU owner or a command queue. A `with_*` callback borrows one additional resource and can dispatch multiple times. It may return an owned result (even a linear `Image`) or propagate its own failures. Its bindings cannot escape, and writable resources are restored on both success and failure. The shader and buffer are linear and borrow the device; close them before the device.
+
+Both `Desktop` and `Headless` include `raylib.GpuCompute`. Having the service authorizes a call; it does **not** guarantee driver or backend support. For helpers that declare only the services they use:
+
+- `bindings()`, `with_buffer`, `with_image` and `with_read_image` need no service themselves. The callback still requires the effects of whatever it calls.
+- Capability queries and buffer transfers need `GpuCompute`. Creating or closing compute programs and storage buffers, and dispatching work, need `GpuCompute` and `Diagnostics`. A buffer-only kernel can run without `Graphics` in its effect list.
+- Uniform lookup and setters share the graphics shader API and use `Graphics`. `upload_compute_texture` checks `GpuCompute` support and uses `Graphics`, `Diagnostics` and `ColorMath` to upload a regular texture.
+
+`shader_buffer` zeroes its storage. `upload_shader_buffer(bytes)` copies initial data instead. `size`, `update`, `read` and `copy_from` use **bytes**; transfers must be nonempty and in bounds. For GPU copies use distinct buffers: `dest.copy_from(source, bytes: 12, source_offset: 4)?`. Both `source_offset` and `destination_offset` default to zero. CPU readback may stall.
+
+`dispatch(x: 4, y: 2)` submits **workgroups**, not invocations. `x` is required; `y` and `z` default to one. Reuse a `raylib.Compute.Groups { x: 4, y: 2 }` value for repeated dispatches. `window.textures.compute_limits()?` returns `raylib.Compute.Limits`:
+
+- `group_counts.x`, `.y` and `.z` are the maximum counts on each axis.
+- `storage_bindings` and `image_units` bound the two independent, zero-based slot numbers. `storage_blocks` and `image_uniforms` limit the **number** of resources active in one shader, not their slot numbers.
+- `storage_block_bytes` is the driver's byte limit; rlgl also requires the size to fit `u32`.
+
+Use `shader.uniform(name)?` for ordinary compute parameters. The same [uniform setters](src/shader.blood) as graphics shaders support floats, signed and unsigned integers, booleans (`set_bool(true)`), vectors, scalar and vector arrays, and individual `mat4` values. Uniforms borrow the program. Use the base name for arrays. Samplers, uniform blocks, atomic counter buffers and arrays of images are unsupported. `Diagnostic.next()` exposes compiler and linker messages.
+
+Nest `with_buffer`, `with_image` and `with_read_image` to supply all active bindings. Storage buffers and writable images require exclusive borrows. For a `readonly image2D` at slot 1 and a writable `image2D` at slot 2:
+
+```rust
+shader.bindings().with_read_image(1, source) { input =>
+    input.with_image(2, mut dest) { ready => ready.dispatch(x: 4, y: 2)? }?
+}?
+```
+
+Both bind **level zero** of an uploaded 2D texture, with `(0,0)` at the top left. Writable dispatches regenerate existing mipmaps; shared bindings leave them alone. Arbitrary mip levels, layered images and render attachments are not exposed.
+
+| `Compute.ImageFormat` | `PixelFormat` | GLSL `image2D` layout |
+|---|---|---|
+| `R8`, `Rg8`, `Rgba8` | `Grayscale`, `GrayAlpha`, `Rgba8` | `r8`, `rg8`, `rgba8` |
+| `R16f`, `Rgba16f` | `R16`, `Rgba16` | `r16f`, `rgba16f` |
+| `R32f`, `Rgba32f` | `R32`, `Rgba32` | `r32f`, `rgba32f` |
+
+Use an uploaded texture or `window.textures.upload_compute_texture(width, height, .Rgba16f, bytes)?` with tightly packed, top-down data in native byte order. The latter requires compute support. `raylib.Compute.ImageFormat.from_pixel_format(texture.format())` returns `None` for unsupported formats. `format.glsl()` supplies the corresponding GLSL qualifier. Floating-point textures can be sampled and used for compute, but `texture.to_image()` reports `Texture.Error.UnsupportedFormat` because CPU images only own integer layouts. To read floating-point results, write them into a storage buffer and use `read`.
+
+The [Blood API](src/compute.blood) checks device limits, required bindings and reflected minimum block sizes. Match failures such as `.MissingBinding(.Buffer(3))`, `.MissingBinding(.Image(3))` or `.BufferTooSmall { binding, required, actual }`. Use trusted GLSL: the shader must match the byte layout, image format and access qualifier (GL reflection does not report the latter two), keep dynamic indices in bounds and synchronize its own invocations. The [native adapter](native/compute.inc) flushes prior draws, dispatches through `rlgl`, issues OpenGL memory barriers for subsequent dispatches, transfers and sampling, then restores the program and bindings. See the [renderer checks](tests/renderer/compute.blood) for examples.
+
+**Migrating from the unreleased compute draft:** replace `ComputePass` with `Compute.Bindings` and `shader.run { pass => … }` or `shader.pass()` with `shader.bindings()`. Use `GpuCompute` instead of `Graphics` for compute-only operations. Replace positional dispatch and copy arguments with the named records above, `ComputeLimits` with `Compute.Limits`, and upload `PixelFormat` values with `Compute.ImageFormat`. `InvalidBinding` is now `InactiveBinding` or `DuplicateBinding`. `MissingBinding`, `BufferTooSmall`, `InvalidImage` and `InvalidGroups` now carry details.
 
 ### Fonts and text
 
@@ -722,6 +801,12 @@ The [math implementation](src/math) and [its tests](tests/math) follow the wrapp
 
 Before 1.0, patch releases contain compatible fixes and minor releases may break existing code. From 1.0 on, compatible fixes increment the patch version, compatible additions increment the minor version and breaking changes increment the major version. This covers the public Blood API and its documented behavior, including ownership, borrows, required effects, failures and input limits. Removing a method, adding an enum variant that breaks exhaustive matches or narrowing the accepted inputs is a breaking change. The private native ABI is not covered. Rebuild the archive when you change versions.
 
+### Upgrading from 1.0.0-rc.5 (unreleased changes)
+
+All RC5 function signatures are unchanged. `Desktop` and `Headless` now include `GpuCompute`. If you use `provide { raylib.Desktop }` or `provide { raylib.Headless }` directly, no source change is needed. The default desktop target is still OpenGL 3.3.
+
+**Manual service lists:** if a caller lists the individual RC5 services and calls a helper declaring `needs { raylib.Desktop }` or `needs { raylib.Headless }`, Blood now reports `service_wiring`. Prefer narrowing that helper to its actual services (for example, `needs { raylib.Graphics }` for drawing alone). If it needs the whole bundle, add `raylib.GpuCompute` to the caller's list. This does not require enabling [OpenGL 4.3](#opengl-43).
+
 ### Upgrading from 1.0.0-rc.4
 
 No call-site changes are required. You can remove `CameraMath` if you used it only for vector and matrix operations, `Model.bounds`, `Ray.hit_model` or the three `Scene3D` model draw methods. Keep it for camera conversions, movement and `Frame.with_3d`. Rebuild the native archive from the same revision as the Blood package.
@@ -749,7 +834,9 @@ In 0.23.0, file loaders require regular files and check read limits before alloc
 
 ## Testing
 
-[CI](.github/workflows/ci.yml) builds `memory`, `x11`, `wayland` and `desktop` on Ubuntu 24.04 and `memory` and `win32` on Windows Server 2025. Each job runs the Blood tests in development and release and builds the examples. Both memory jobs verify the same [framebuffer digest](.github/framebuffer.sha256). Windows also runs the native memory checks. CI does not open windows or access the clipboard.
+[CI](.github/workflows/ci.yml) builds `memory`, `x11`, `wayland` and `desktop` on Ubuntu 24.04 and `memory` and `win32` on Windows Server 2025. Each job runs the Blood tests in development and release and builds the examples. Both memory jobs verify the same [framebuffer digest](.github/framebuffer.sha256). Windows also runs the native memory checks. All windowed backends also compile with `OPENGL=4.3`. The X11 job uses private Xvfb displays and Mesa to check both targets, including a rejected 4.3 request on a 3.3-only driver. CI does not access the clipboard.
+
+`make test-renderer BACKEND=memory` checks device capabilities and six blends without a display. On an isolated desktop, `make test-renderer OPENGL=4.3` also checks a hidden window, GLSL 330 and 430 output, an explicit uniform location and restoration of the default shader by [reading back pixels](tests/renderer/main.blood). It also checks [compute dispatch and image writes](tests/renderer/compute.blood) on the 4.3 build and rejection on the other targets.
 
 Changes limited to top-level Markdown files and `docs/` skip builds and tests. Pull requests still report the required `CI passed` check. Manual runs and releases always run the full suite.
 

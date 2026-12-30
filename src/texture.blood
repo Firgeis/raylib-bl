@@ -79,17 +79,24 @@ pub fn Texture.size(texture: Texture) -> Size {
     Size { width: texture.raw.width, height: texture.raw.height }
 }
 
-/// Returns the integer pixel layout used by uploads and readback.
-pub fn Texture.format(texture: Texture) -> PixelFormat { integer_format(texture.raw.format) }
+/// Returns the stored pixel layout, including floating-point compute textures.
+pub fn Texture.format(texture: Texture) -> PixelFormat {
+    match texture.raw.format {
+        8 => .R32, 10 => .Rgba32, 11 => .R16, 13 => .Rgba16,
+        code => integer_format(code),
+    }
+}
 
 /// Returns the total number of levels, including the base image.
 pub fn Texture.mipmaps(texture: Texture) -> i32 { texture.raw.mipmaps }
 
 /// Flushes pending drawing and copies the base level to an independent CPU image.
 /// Preserves the stored alpha and pixel format. Render textures are returned top row first.
+/// Floating-point compute textures fail with `UnsupportedFormat`.
 /// This can stall the GPU or fail to allocate. Close the result with `Image.close`.
 pub fn Texture.to_image(texture: Texture) -> Image
     needs { Graphics, Images, Diagnostics } fails { Texture.Error } {
+    if texture.raw.format > 7 { fail .UnsupportedFormat }
     let raw = NativeImage {}
     check_texture(Graphics.download(texture.raw, texture.inverted, mut raw))?
     Image { raw }

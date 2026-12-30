@@ -1,0 +1,58 @@
+namespace raylib
+
+test "SSBO capacity cannot truncate to rlgl's unsigned byte count" {
+    assert storage_size(4294967295)? == 4294967295
+    assert (try storage_size(4294967296)) is .Err(.InvalidSize)
+}
+
+test "an empty storage operation never passes a dangling slice to the driver" {
+    assert (try storage_range(16, 0, 0)) is .Err(.InvalidSize)
+}
+
+test "storage ranges can end exactly at capacity without overflowing their endpoints" {
+    storage_range(17, 13, 4)?
+    assert (try storage_range(17, 14, 4)) is .Err(.OutOfBounds)
+    assert (try storage_range(17, std.u64.MAX, 4)) is .Err(.OutOfBounds)
+    assert (try storage_range(17, 1, std.u64.MAX)) is .Err(.OutOfBounds)
+}
+
+test "sparse compute slots reject inactive bindings without indexing by slot" {
+    let bindings = [NativeBinding { slot: 31, minimum: 16 }]
+    assert compute_slot(.Buffer(31), bindings)? == 0
+    for i in [0u32, 7, 4294967295] {
+        assert (try compute_slot(.Buffer(i), bindings)) == .Err(.InactiveBinding(.Buffer(i)))
+    }
+}
+
+test "an occupied buffer reports its own binding" {
+    let bindings = [NativeBinding { slot: 31, minimum: 16, buffer: 33 }]
+    assert (try compute_slot(.Buffer(31), bindings)) is .Err(.DuplicateBinding(.Buffer(31)))
+}
+
+test "workgroup counts use each device axis independently" {
+    let limit = Compute.Groups { x: 8, y: 5, z: 3 }
+    check_dispatch(limit, [], x: 8, y: 5, z: 3)?
+    let invalid: Vec<Compute.Groups> = [.{ x: 9 }, .{ x: 1, y: 6 }, .{ x: 1, z: 4 }, .{ x: 1, y: 0 }]
+    for groups in invalid {
+        assert (try check_dispatch(limit, [], groups)) == .Err(.InvalidGroups { requested: groups, limit })
+    }
+}
+
+test "a storage block and an image at the same index require separate bindings" {
+    let limit = Compute.Groups { x: 1 }
+    let bindings = [NativeBinding { slot: 2, minimum: 16, buffer: 7 }, NativeBinding { slot: 2 }]
+    assert compute_slot(.Image(2), bindings)? == 1
+    assert (try check_dispatch(limit, bindings, x: 1)) is .Err(.MissingBinding(.Image(2)))
+    bindings[1].image.id = 8
+    check_dispatch(limit, bindings, x: 1)?
+}
+
+test "compute images exclude packed, three-channel and compressed formats" {
+    let invalid: Vec<PixelFormat> = [.Rgb565, .Rgba5551, .Rgba4444, .Rgb8, .Rgb16, .Rgb32, .Dxt1Rgb, .Astc8x8Rgba]
+    for format in invalid { assert Compute.ImageFormat.from_pixel_format(format).is_none() }
+}
+
+test "each compute image layout round-trips through its raylib pixel format" {
+    let valid: Vec<Compute.ImageFormat> = [.R8, .Rg8, .Rgba8, .R16f, .R32f, .Rgba16f, .Rgba32f]
+    for format in valid { assert Compute.ImageFormat.from_pixel_format(format.pixel_format()) == .Some(format) }
+}
