@@ -11,7 +11,7 @@ FIXES_all := audio-buffer audio-device audio-playback audio-start defer-upload g
 FIXES_desktop := window-scale
 FIXES_glfw := cursor-allocation gamepad gestures glfw-gamepad instances monitor-modes samplers shader-stages \
               texture-readback title window-scale
-FIXES_memory := polygon renderer-init rlsw-log rlsw-pool rlsw-scissor rlsw-textures
+FIXES_memory := polygon renderer-init rlsw-gradient rlsw-log rlsw-pool rlsw-scissor rlsw-textures
 FIXES_wayland := clipboard drop-transfer fullscreen glfw-window monitor-output placement pointer-lock \
                  window-scale
 FIXES_win32 := drop-transfer

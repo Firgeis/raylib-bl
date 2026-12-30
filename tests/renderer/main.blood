@@ -1,7 +1,7 @@
 namespace renderercheck
 
 @derive(Copy)
-priv enum Failure { Target, Context, Compute, ComputeImage, Uniform, ShaderPixel, BlendPixel(i32) }
+priv enum Failure { Gradient, Cylinder(i32), Clip, View, Stopped, Target, Context, Compute, ComputeImage, Uniform, ShaderPixel, BlendPixel(i32) }
 
 priv const GLSL_330: str = r#"#version 330
 uniform vec3 tint;
@@ -60,7 +60,8 @@ priv fn shader(frame: raylib.Frame, device: raylib.TextureDevice, mut target: ra
 }
 
 /// Runs explicitly on a private display, or without a display for the memory build.
-pub fn main() fails { raylib.Compute.Error, raylib.Framebuffer.OpenError, raylib.Window.OpenError, raylib.Frame.ScreenshotError,
+pub fn main() fails { raylib.Camera2D.Error, raylib.Camera3D.Error, raylib.Compute.Error,
+                      raylib.Framebuffer.OpenError, raylib.Window.OpenError, raylib.Frame.ScreenshotError,
                       raylib.Texture.Error, raylib.Image.Error, raylib.Shader.Error, std.Malformed, Failure } {
     let args = provide { std.sys.Host } { std.os.args() }
     if args.len() != 1 { fail Failure.Target }
@@ -72,7 +73,13 @@ pub fn main() fails { raylib.Compute.Error, raylib.Framebuffer.OpenError, raylib
             no_compute(buffer.textures)?
             let target = buffer.textures.render_texture(48, 8)?
             defer raylib.RenderTexture.close(move target)
-            buffer.draw { frame => blends(frame, mut target) }
+            buffer.draw { frame =>
+                gradients(frame)?
+                cylinders(frame)?
+                clipped_capture(frame, mut target)?
+                restored_views(frame, mut target)?
+                blends(frame, mut target)
+            }?
             check_blends(target)?
         }
         return
@@ -105,6 +112,11 @@ pub fn main() fails { raylib.Compute.Error, raylib.Framebuffer.OpenError, raylib
             float_upload(window.textures)?
             compute_image(frame, window.textures, mut target)?
         } else { no_compute(window.textures)? }
+        gradients(frame)?
+        cylinders(frame)?
+        clipped_capture(frame, mut target)?
+        restored_views(frame, mut target)?
+        sampled_extent(frame, window.textures, mut target)?
         shader(frame, window.textures, mut target, false)?
         if modern { shader(frame, window.textures, mut target, true)? }
         blends(frame, mut target)

@@ -210,7 +210,9 @@ pub fn Uniform.set_matrix(uniform: Uniform, matrix: Matrix) needs { Graphics } f
 /// Uses a linked program for the callback. Nested scopes restore their parent even on failure.
 /// Uniform values belong to the program and persist between scopes. `texture0`, `colDiffuse`
 /// and the renderer's active transformation matrices are supplied automatically at submission.
-pub fn Frame.with_shader(frame: Frame, shader: Shader, draw: |Frame| -> () fails E)
+/// Returns the callback's result, including linear values, after restoring the previous state.
+pub fn Frame.with_shader<T: ?Discard>(frame: Frame, shader: Shader,
+    draw: |Frame| -> T fails E) -> T from { draw }
     needs { Graphics } fails E {
     let previous = NativeShader {}
     Graphics.shader_begin(shader.raw, mut previous)
@@ -222,7 +224,9 @@ pub fn Frame.with_shader(frame: Frame, shader: Shader, draw: |Frame| -> () fails
 /// Up to four distinct extra textures may be active. The previous binding is restored on
 /// every exit. The sampler reads raw UVs: flip v when mixing an uploaded image with a
 /// render attachment. The batch's primary `texture0` is selected by drawing, not here.
-pub fn Frame.with_sampler(frame: Frame, uniform: Uniform, texture: Texture, draw: |Frame| -> () fails E)
+/// Returns the callback's result, including linear values, after restoring the previous state.
+pub fn Frame.with_sampler<T: ?Discard>(frame: Frame, uniform: Uniform, texture: Texture,
+    draw: |Frame| -> T fails E) -> T from { draw }
     needs { Graphics } fails { Shader.Error, E } {
     writable_uniform(uniform.raw, .Sampler2D)?
     let saved = NativeSampler {}

@@ -20,14 +20,15 @@ priv fn restore_clip(bounds: ClipRect, nested: bool) needs { Graphics } {
 
 /// Clips drawing and clears to a rectangle in screen pixels, independent of the camera.
 /// Coordinates start at the top left. The right and bottom edges are excluded.
-/// A nested clip intersects its parent. Empty or offscreen clips skip the callback.
-/// The previous clip is restored even when the callback fails.
-pub fn Frame.with_clip(frame: Frame, rect: ClipRect, draw: |Frame| -> () fails E)
-    needs { Graphics } fails E {
+/// Nested clips intersect their parent. Returns `None` without calling `draw` for
+/// an empty intersection, otherwise `Some` of its result, which may be linear.
+/// Restores the previous clip before returning or propagating a callback failure.
+pub fn Frame.with_clip<T: ?Discard>(frame: Frame, rect: ClipRect,
+    draw: |Frame| -> T fails E) -> Option<T> from { draw } needs { Graphics } fails E {
     let bounds = ClipRect { x: 0, y: 0, width: 0, height: 0 }
     let nested = Graphics.clip_bounds(mut bounds)
-    let .Some(area) = clip_intersection(rect, bounds) else { return }
+    let .Some(area) = clip_intersection(rect, bounds) else { return .None }
     Graphics.begin_clip(area)
     defer restore_clip(bounds, nested)
-    draw(frame)?
+    .Some(draw(frame)?)
 }

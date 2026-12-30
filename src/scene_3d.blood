@@ -11,7 +11,9 @@ priv fn finish_scene(move scene: Scene3D, previous: NativeView) needs { Graphics
 /// Draws with depth testing and the current target's aspect ratio. Clear the frame or target
 /// before the first scene to reset depth. The clip stays active. Invalid cameras and empty
 /// viewports fail before drawing. The previous view is restored even on callback failure.
-pub fn Frame.with_3d(frame: Frame, camera: Camera3D, draw: |Scene3D| -> () fails E)
+/// Returns the callback's result, including linear values, after restoring the previous state.
+pub fn Frame.with_3d<T: ?Discard>(frame: Frame, camera: Camera3D,
+    draw: |Scene3D| -> T fails E) -> T from { draw }
     needs { Graphics, CameraMath } fails { Camera3D.Error, E } {
     let previous = NativeView {}
     if !Graphics.begin_space(checked_camera3(camera)?, mut previous) { fail .InvalidViewport }
@@ -72,28 +74,49 @@ pub fn Scene3D.draw_sphere_wires(scene: Scene3D, sphere: Sphere, rings: i32, sli
     Graphics.sphere_wires(sphere.center, sphere.radius, std.num.clamp(rings, 2, 512), std.num.clamp(slices, 3, 512), color)
 }
 
-/// Draws a cylinder up from its base. A zero top radius makes a cone. Sides clamp to 3–512.
-pub fn Scene3D.draw_cylinder(scene: Scene3D, base: Vector3, top_radius: f32, base_radius: f32,
-                             height: f32, sides: i32, color: Color) needs { Graphics } {
-    Graphics.cylinder(base, top_radius, base_radius, height, std.num.clamp(sides, 3, 512), color)
+@derive(Copy)
+pub struct Cylinder.Dimensions {
+    pub base_radius: f32
+    pub top_radius: f32
+    pub height: f32
+    pub sides: i32 = 16
 }
 
-/// Outlines a vertical cylinder or cone with 3–512 sides.
-pub fn Scene3D.draw_cylinder_wires(scene: Scene3D, base: Vector3, top_radius: f32, base_radius: f32,
-                                   height: f32, sides: i32, color: Color) needs { Graphics } {
-    Graphics.cylinder_wires(base, top_radius, base_radius, height, std.num.clamp(sides, 3, 512), color)
+@derive(Copy)
+pub struct Cylinder.Profile {
+    pub start_radius: f32
+    pub end_radius: f32
+    pub sides: i32 = 16
 }
 
-/// Draws a tapered cylinder between two centers. Identical endpoints draw nothing. Sides clamp to 3–512.
-pub fn Scene3D.draw_cylinder_between(scene: Scene3D, start: Vector3, end: Vector3, start_radius: f32,
-                                     end_radius: f32, sides: i32, color: Color) needs { Graphics } {
-    Graphics.cylinder_between(start, end, start_radius, end_radius, std.num.clamp(sides, 3, 512), color)
+/// Draws a cylinder up from its base. A zero `top_radius` makes a cone.
+/// `sides` defaults to 16 and clamps to 3–512.
+pub fn Scene3D.draw_cylinder(scene: Scene3D, base: Vector3, color: Color, dimensions: Cylinder.Dimensions)
+    needs { Graphics } {
+    Graphics.cylinder(base, dimensions.top_radius, dimensions.base_radius, dimensions.height,
+                      std.num.clamp(dimensions.sides, 3, 512), color)
 }
 
-/// Outlines a cylinder between distinct centers with 3–512 sides.
-pub fn Scene3D.draw_cylinder_between_wires(scene: Scene3D, start: Vector3, end: Vector3, start_radius: f32,
-                                           end_radius: f32, sides: i32, color: Color) needs { Graphics } {
-    Graphics.cylinder_between_wires(start, end, start_radius, end_radius, std.num.clamp(sides, 3, 512), color)
+/// Outlines a vertical cylinder or cone with the same dimensions as `draw_cylinder`.
+pub fn Scene3D.draw_cylinder_wires(scene: Scene3D, base: Vector3, color: Color, dimensions: Cylinder.Dimensions)
+    needs { Graphics } {
+    Graphics.cylinder_wires(base, dimensions.top_radius, dimensions.base_radius, dimensions.height,
+                            std.num.clamp(dimensions.sides, 3, 512), color)
+}
+
+/// Draws a tapered cylinder between two centers. Identical endpoints draw nothing.
+/// `sides` defaults to 16 and clamps to 3–512.
+pub fn Scene3D.draw_cylinder_between(scene: Scene3D, start: Vector3, end: Vector3, color: Color,
+                                     profile: Cylinder.Profile) needs { Graphics } {
+    Graphics.cylinder_between(start, end, profile.start_radius, profile.end_radius,
+                              std.num.clamp(profile.sides, 3, 512), color)
+}
+
+/// Outlines a cylinder between distinct centers with the same profile as `draw_cylinder_between`.
+pub fn Scene3D.draw_cylinder_between_wires(scene: Scene3D, start: Vector3, end: Vector3, color: Color,
+                                           profile: Cylinder.Profile) needs { Graphics } {
+    Graphics.cylinder_between_wires(start, end, profile.start_radius, profile.end_radius,
+                                    std.num.clamp(profile.sides, 3, 512), color)
 }
 
 /// Draws a capsule between cap centers. Coincident centers form a sphere.

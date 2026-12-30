@@ -1,0 +1,43 @@
+namespace renderercheck
+
+/// Checks offset, non-square rectangles and each corner independently of edge rasterization.
+priv fn gradients(frame: raylib.Frame) needs { raylib.Graphics, raylib.Images, raylib.Diagnostics }
+    fails { raylib.Image.Error, Failure } {
+    frame.clear(raylib.BLACK)
+    let area = raylib.ClipRect { x: 3, y: 4, width: 16, height: 24 }
+    frame.draw_vertical_gradient(area, raylib.WHITE, raylib.BLACK)
+    frame.draw_horizontal_gradient(.{ x: 22, ..area }, raylib.WHITE, raylib.BLACK)
+    frame.draw_rectangle_gradient(.{ x: 41.0, y: 4.0, width: 20.0, height: 24.0 },
+                                  top_left: raylib.BLACK, top_right: raylib.WHITE,
+                                  bottom_left: raylib.RED, bottom_right: raylib.BLUE)
+    let image = frame.capture()?
+    defer raylib.Image.close(move image)
+    if image.pixel(11, 6)?.r < 190 || image.pixel(11, 25)?.r > 65 ||
+       image.pixel(24, 16)?.r < 190 || image.pixel(35, 16)?.r > 65 { fail Failure.Gradient }
+    if image.pixel(43, 6)?.r > 65 || image.pixel(58, 6)?.g < 190 ||
+       image.pixel(43, 25)?.r < 160 || image.pixel(58, 25)?.b < 160 { fail Failure.Gradient }
+}
+
+/// Both cylinder APIs must put the wider ring at the bottom, including in wire mode.
+priv fn cylinders(frame: raylib.Frame) needs { raylib.Graphics, raylib.CameraMath, raylib.Images, raylib.Diagnostics }
+    fails { raylib.Camera3D.Error, raylib.Image.Error, Failure } {
+    frame.clear(raylib.BLACK)
+    frame.with_3d(raylib.Camera3D { projection: .Orthographic, fovy: 8.0 }) { scene =>
+        let shape = raylib.Cylinder.Dimensions { height: 6.0, top_radius: 0.25, base_radius: 1.6 }
+        let profile = raylib.Cylinder.Profile { end_radius: 0.25, start_radius: 1.6, sides: 8 }
+        scene.draw_cylinder(.{ x: -6.0, y: -3.0 }, raylib.WHITE, shape)
+        scene.draw_cylinder_wires(.{ x: -2.0, y: -3.0 }, raylib.WHITE, shape)
+        scene.draw_cylinder_between(.{ x: 2.0, y: -3.0 }, .{ x: 2.0, y: 3.0 }, raylib.WHITE, profile)
+        scene.draw_cylinder_between_wires(.{ x: 6.0, y: -3.0 }, .{ x: 6.0, y: 3.0 }, raylib.WHITE, profile)
+    }?
+    let image = frame.capture()?
+    defer raylib.Image.close(move image)
+    for center in [8i32, 24, 40, 56] {
+        let wide = false
+        for x in (center + 3)..(center + 7) {
+            if image.pixel(x, 6)? != raylib.BLACK { fail Failure.Cylinder(center) }
+            if image.pixel(x, 25)? == raylib.WHITE { wide = true }
+        }
+        if !wide { fail Failure.Cylinder(center) }
+    }
+}

@@ -25,7 +25,7 @@ priv fn lily(frame: raylib.Frame, x: f32, y: f32, size: f32, angle: f32) needs {
 
 /// Frames the swimmer with lily pads, ripples and a water lily.
 priv fn pond(frame: raylib.Frame) needs { raylib.Graphics } {
-    frame.draw_vertical_gradient(32, 80, 832, 372, raylib.Color { r: 26, g: 72, b: 112 },
+    frame.draw_vertical_gradient(PANEL, raylib.Color { r: 26, g: 72, b: 112 },
                                  raylib.Color { r: 23, g: 162, b: 172 })
     for i in 0i32..40 {
         let center = raylib.Vector2 { x: (42 + (i * 389) % 810).to_f32(), y: (100 + (i * 103) % 335).to_f32() }

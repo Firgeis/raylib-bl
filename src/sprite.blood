@@ -109,7 +109,9 @@ pub fn Frame.draw_patch(frame: Frame, texture: Texture, patch: Patch, dest: Rect
 /// Uses a borrowed texture region for raylib's textured shapes during the callback.
 /// The region must be nonempty and inside the texture. Nested calls restore the previous
 /// texture and rectangle even on failure. Untextured primitives such as lines are unaffected.
-pub fn Frame.with_shapes_texture(frame: Frame, texture: Texture, area: ClipRect, draw: |Frame| -> () fails E)
+/// Returns the callback's result, including linear values, after restoring the previous state.
+pub fn Frame.with_shapes_texture<T: ?Discard>(frame: Frame, texture: Texture, area: ClipRect,
+    draw: |Frame| -> T fails E) -> T from { draw }
     needs { Graphics } fails { Texture.Error, E } {
     texture_region(texture.size(), area)?
     let source = texel_rect(area)

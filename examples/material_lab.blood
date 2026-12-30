@@ -81,7 +81,7 @@ priv fn draw(frame: raylib.Frame, cube: raylib.GpuMesh, tiles: [raylib.Matrix], 
     fails { raylib.Camera3D.Error, raylib.Material.Error, raylib.Frame.TextError, std.Malformed } {
     frame.clear(INK)
     frame.with_clip(PANEL) { panel =>
-        panel.draw_vertical_gradient(32, 80, 832, 372, raylib.Color { r: 42, g: 58, b: 93 },
+        panel.draw_vertical_gradient(PANEL, raylib.Color { r: 42, g: 58, b: 93 },
                                      raylib.Color { r: 21, g: 30, b: 52 })
         panel.with_3d(CAMERA) { scene =>
             scene.draw_instances(cube, tiles, surface)?

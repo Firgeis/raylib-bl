@@ -5,7 +5,8 @@ test "image rectangle gradient preserves the order of the corner colors" {
         let image = Image.solid(4, 2, BLANK)?
         defer Image.close(move image)
         let box = Rectangle { x: 0.0, y: 0.0, width: 4.0, height: 2.0 }
-        image.draw_rectangle_gradient(box, BLACK, Color { r: 200, g: 0, b: 0 }, WHITE, BLUE)
+        image.draw_rectangle_gradient(box, top_left: BLACK, top_right: BLUE,
+                                      bottom_left: Color { r: 200, g: 0, b: 0 }, bottom_right: WHITE)
         assert image.pixel(0, 1)? == Color { r: 100, g: 0, b: 0 }
     }
 }

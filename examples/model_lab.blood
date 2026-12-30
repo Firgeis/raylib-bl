@@ -24,7 +24,7 @@ priv fn draw(frame: raylib.Frame, hill: raylib.GpuModel, sails: raylib.GpuModel,
     }
     frame.clear(INK)
     frame.with_clip(PANEL) { panel =>
-        panel.draw_vertical_gradient(32, 80, 832, 372, raylib.Color { r: 37, g: 58, b: 113 },
+        panel.draw_vertical_gradient(PANEL, raylib.Color { r: 37, g: 58, b: 113 },
                                      raylib.Color { r: 49, g: 149, b: 179 })
         for i in 0i32..45 {
             let x = 46 + (i * 359) % 784

@@ -666,3 +666,24 @@ pub fn dispatch_without_diagnostics(bindings: raylib.Compute.Bindings)
     needs { raylib.GpuCompute } fails { raylib.Compute.Error } {
     bindings.dispatch(x: 1)?
 }
+
+priv struct HeldScene { scene: view raylib.Scene3D }
+priv struct HeldLayer { layer: view raylib.Frame }
+
+/// Wrapping the scene in a record cannot extend the 3D view past its cleanup.
+priv fn escape_scene(frame: raylib.Frame) -> HeldScene from { frame }
+    needs { raylib.CameraMath, raylib.Graphics } fails { raylib.Camera3D.Error } {
+    frame.with_3d(raylib.Camera3D {}) { scene => HeldScene { scene } }?
+}
+
+/// Optional results must not carry a borrowed drawing layer out of a clip.
+priv fn escape_clip(frame: raylib.Frame, rect: raylib.ClipRect) -> Option<HeldLayer> from { frame }
+    needs { raylib.Graphics } {
+    frame.with_clip(rect) { layer => HeldLayer { layer } }
+}
+
+/// A linear result still requires cleanup after a drawing scope restores its state.
+pub fn leak_capture(frame: raylib.Frame) needs { raylib.Graphics, raylib.Images, raylib.Diagnostics }
+    fails { raylib.Image.Error } {
+    let picture = frame.with_blend(.Alpha) { layer => layer.capture()? }?
+}
