@@ -65,7 +65,7 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Build from the archive and the remote tag in both profiles
         run: |
-          blood run tools.main -- release "$RAYLIB_REPO" "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          blood run tools.main -- release "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
       - id: bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

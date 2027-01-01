@@ -1,6 +1,6 @@
 namespace tools
 
-priv struct Candidate { source: str, revision: str, upstream: str, tag: Option<str> = .None }
+priv struct Candidate { source: str, revision: str, tag: Option<str> = .None }
 
 /// Runs both profiles using the consumer’s own manifest and native library.
 priv fn render_consumer(root: str, kind: str, digest: str) needs { std.sys.Process, std.sys.Stdio }
@@ -39,7 +39,7 @@ priv fn check_git_consumer(root: str, candidate: Candidate, digest: str)
     let lock = std.sys.Fs.read("$root/package.lock")?
     let _ = run_at(root, ["cp", "-R", dep.clone(), "../cache-before"])?
     let _ = run_at(root, ["make", "-s", "-j2", "-B", "-f", "$dep/Makefile",
-                          "native", "BACKEND=memory", "RAYLIB_REPO=${candidate.upstream}"])?
+                          "native", "BACKEND=memory"])?
     render_consumer(root, "Git", digest)?
     let _ = run_at(root, ["blood", "pkg", "fetch", "--offline"])?
     require(std.sys.Fs.read("$root/package.lock")? == lock, "Consumer lock changed")?
@@ -68,8 +68,7 @@ priv fn verify_consumers(archive: str, prefix: str, candidate: Candidate)
     std.sys.write_text("$workspace/workspace.blood", "Workspace { members: [\"game\", \"$prefix\"] }\n")?
     std.sys.write_text("$app/package.blood", "Package { name: \"game\", deps: [Dep { name: \"raylib\", allow_ffi: true }] }\n")?
     std.sys.write_text("$app/src/main.blood", program)?
-    let upstream = candidate.upstream
-    let _ = run_at(workspace, ["make", "-s", "-j2", "-C", prefix.clone(), "native", "BACKEND=memory", "RAYLIB_REPO=$upstream"])?
+    let _ = run_at(workspace, ["make", "-s", "-j2", "-C", prefix.clone(), "native", "BACKEND=memory"])?
     render_consumer(workspace, "Workspace", digest)?
     let manifest = "Package { name: \"game\", ffi: Ffi { common: Link { lib_dirs: [\".native\"] } } }\n"
     std.sys.write_text("$locked/package.blood", manifest)?
@@ -78,15 +77,14 @@ priv fn verify_consumers(archive: str, prefix: str, candidate: Candidate)
 }
 
 /// Tests the checked-out commit as a source archive and a Git dependency, never the local build.
-priv fn check_consumers(repository: str) needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio }
+priv fn check_consumers() needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio }
     fails { std.sys.IoError, std.Malformed, std.json.Bad, Rejected } {
     let source = std.sys.Fs.resolve(".")?
-    let upstream = msys_path(std.sys.Fs.resolve(repository)?)?
     let revision = run(["git", "rev-parse", "--verify", "HEAD"])?.trim()
     let temp = std.r#test.TempDir.with_prefix("raylib-archive")?
     defer std.r#test.TempDir.close(move temp)?
     let archive = temp.join("source.tar")?
     let _ = run(["git", "archive", "--prefix=raylib-bl/", "--output=${msys_path(archive)?}", revision.clone()])?
     let url = if std.os.windows() { "file:///${source.replace("\\", "/")}" } else { "file://$source" }
-    verify_consumers(archive, "raylib-bl", Candidate { source: url, revision, upstream })?
+    verify_consumers(archive, "raylib-bl", Candidate { source: url, revision })?
 }

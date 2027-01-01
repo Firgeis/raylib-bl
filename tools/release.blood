@@ -58,18 +58,20 @@ priv fn prepare_release(args: Vec<str>) needs { std.sys.Fs, std.sys.Process, std
     let version = wrapper_version(std.sys.Fs.read_text("package.blood")?)?
     require(release_version(version), "Invalid release version: $version")?
     let tag = "v$version"
-    let remote = args.len() == 4
-    if remote { require(args[2] == tag, "Expected tag $tag, got ${args[2]}")? }
-    let web = if remote { args[3] } else { "https://github.com/Firgeis/raylib-bl" }
+    let remote = args.len() == 3
+    if remote { require(args[1] == tag, "Expected tag $tag, got ${args[1]}")? }
+    let web = if remote { args[2] } else { "https://github.com/Firgeis/raylib-bl" }
     let source = if remote { "$web.git" } else { "file://${std.sys.Fs.resolve(".")?}" }
     let candidate = Candidate {
-        source, revision: revision.clone(), upstream: std.sys.Fs.resolve(args[1])?,
+        source, revision: revision.clone(),
         tag: if remote { .Some(tag.clone()) } else { .None }
     }
     let body = release_section(std.sys.Fs.read_text("CHANGELOG.md")?, version)?
     let notes = release_links(body, "$web/blob/$revision")
-    notes.push("\n\n### Install\n\n```sh\nblood pkg add $web.git --name raylib --tag $tag --allow-ffi --caps Fs\n```\n")
-    notes.push("\n[Build the native archive]($web/blob/$revision/README.md#use-in-your-project) after fetching the package.\n")
+    let readme = "$web/blob/$revision/README.md"
+    notes.push("\n\n### Install\n\n[Set up Blood and the build tools]($readme#get-started), then [configure your application]($readme#git-dependency). Use this release tag instead of `--branch main`:\n")
+    notes.push("\n```sh\nblood pkg add $web.git --name raylib --tag $tag --allow-ffi --caps Fs\n```\n")
+    notes.push("\n[Build the native archive]($readme#build-the-git-dependency) from the application directory. The package includes the raylib sources.\n")
     let temp = std.r#test.TempDir.with_prefix("raylib-release")?
     defer std.r#test.TempDir.close(move temp)?
     let prefix = "raylib-bl-$version"

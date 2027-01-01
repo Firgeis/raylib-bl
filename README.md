@@ -6,29 +6,43 @@
 
 **Make 2D and 3D games in [Blood](https://blood-lang.org) with [raylib](https://www.raylib.com/).**
 
-[Get started](#get-started) · [Backends](#backends) · [Use in your project](#use-in-your-project) · [Examples](#examples) · [Your first window](#your-first-window) · [API reference](#api-reference)
+[Get started](#get-started) · [Backends](#backends) · [Use in your project](#use-in-your-project) · [Examples](#examples) · [Your first window](#your-first-window) · [API reference](#api-reference) · [Changelog](CHANGELOG.md)
 
 </div>
 
 raylib-bl is a Blood wrapper for raylib 6.2. It uses Blood’s ownership rules to catch mistakes at compile time, such as closing a window while a frame still borrows it.
 
-This is **1.0.0-rc.6**, the API freeze candidate for v1. See the [changelog](CHANGELOG.md) and [migration guide](#upgrading-from-100-rc5) for changes since [RC5](https://github.com/Firgeis/raylib-bl/blob/v1.0.0-rc.5/README.md).
-
 ## Get started
 
-For Windows, follow the [Windows instructions](#windows-experimental). On Linux you need [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25), Clang 16 or newer, GNU Make, Git, tar and GNU coreutils. The Makefile uses `cc` for the C code. For the default build, install the development packages for X11, Xrandr, Xi, Xinerama and Xcursor. For native Wayland or rendering without a display, see [Backends](#backends).
+**raylib is bundled.** The package includes the [original raylib 6.2 sources and license](vendor/raylib/UPSTREAM.md). You don't need a separate raylib checkout, system package or submodule. The [Makefile](Makefile) verifies the bundled files and applies [backend-specific patches](native/compat/6.2/README.md) to private copies under `.native/`.
 
-The [workspace](workspace.blood) pins Blood 0.0.25. If you use another version elsewhere, run `blood toolchain install 0.0.25` outside this checkout to install it alongside your default.
+To try the examples, follow the [Linux](#install-on-linux) or [Windows](#windows-experimental) instructions. To add the library to an existing application, see [Use in your project](#use-in-your-project).
 
-From the root of this repository, run:
+### Install on Linux
+
+Install [Blood 0.0.30 for x86-64](https://github.com/anomalyco/blood/releases/tag/v0.0.30). Extract the whole `blood-0.0.30-linux-x86_64.tar.gz` archive and add the directory containing `blood` to `PATH`. If you already use Blood's toolchain manager, run `blood toolchain install 0.0.30` outside this checkout instead. The [workspace](workspace.blood) selects that version.
+
+Alternatively, with [mise](https://mise.jdx.dev/) activated, run `mise use --path mise.local.toml github:anomalyco/blood@0.0.30` in the project directory to install Blood locally without changing your default.
+
+You need Clang 16 or newer, a C compiler (`cc`), `ar`, GNU Make, Git, tar, findutils and GNU coreutils. Git applies the patches even when you build from an extracted archive. On Ubuntu 24.04, install the build tools and the default X11 development packages with:
 
 ```sh
-git clone --branch 6.2 --depth 1 https://github.com/raysan5/raylib.git ../raylib
+sudo apt update
+sudo apt install build-essential clang git tar findutils coreutils pkg-config \
+    libx11-dev libxrandr-dev libxi-dev libxinerama-dev libxcursor-dev
+```
+
+Clone the wrapper and run Collision Lab. If you already extracted a source archive, start at `blood --version` in its root directory.
+
+```sh
+git clone https://github.com/Firgeis/raylib-bl.git
+cd raylib-bl
+blood --version
 make examples
 ./.native/collision-lab
 ```
 
-If you already have raylib, skip the clone and use `make examples RAYLIB_REPO=/path/to/raylib`. The [Makefile](Makefile) reads the 6.2 commit from that repository without changing your checkout. It keeps a pristine source copy and builds each backend with its own [compatibility fixes](native/compat/6.2/README.md).
+For a headless build, omit the X11 packages and use [the framebuffer example](#render-without-a-display) instead. For Wayland, install `libwayland-dev libwayland-bin libxkbcommon-dev` on Ubuntu and run `make examples BACKEND=wayland`.
 
 ## Backends
 
@@ -64,18 +78,22 @@ For [compute shaders and storage buffers](#compute-shaders-and-storage-buffers),
 
 Windows builds target `x86_64-pc-windows-msvc` and offer two backends: `win32` (a window, the default) and `memory`. You need:
 
-- [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25) for Windows, installed from its zip archive. Blood's Windows support is itself experimental.
+- [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) for Windows. Extract `blood-0.0.30-windows-x86_64.zip` and add its `bin` directory to `PATH`. Blood's Windows support is itself experimental.
 - Visual Studio Build Tools with the C++ desktop workload and a Windows SDK.
 - Clang 16 or newer, `lld-link` and `llvm-ar`.
-- GNU Make, Git, tar and coreutils. In an MSYS2 UCRT64 shell: `pacman -S make git tar coreutils mingw-w64-ucrt-x86_64-clang mingw-w64-ucrt-x86_64-lld mingw-w64-ucrt-x86_64-llvm`.
+- GNU Make, Git, tar, findutils and coreutils. In an MSYS2 UCRT64 shell: `pacman -S make git tar findutils coreutils mingw-w64-ucrt-x86_64-clang mingw-w64-ucrt-x86_64-lld mingw-w64-ucrt-x86_64-llvm`.
+
+Run these commands in MSYS2 UCRT64, or start at `blood --version` in the root of an extracted source archive:
 
 ```sh
-git clone --branch 6.2 --depth 1 https://github.com/raysan5/raylib.git ../raylib
+git clone https://github.com/Firgeis/raylib-bl.git
+cd raylib-bl
+blood --version
 make examples
 ./.native/collision-lab.exe
 ```
 
-The Makefile runs `clang --target=x86_64-pc-windows-msvc` and writes `.native/raylib_bl.lib`. To use another compiler, pass `CC` on the `make` command line.
+On Windows the Makefile runs `clang --target=x86_64-pc-windows-msvc` and writes `.native/raylib_bl.lib`. To use another compiler, pass `CC` on the `make` command line.
 
 `make test` runs the Blood tests. `make test-windows` checks file drops and resizing in a Win32 window. `make test-windows BACKEND=memory` checks the headless backend. Neither native test command changes the clipboard.
 
@@ -91,23 +109,46 @@ Differences from Linux:
 
 ## Use in your project
 
-The Blood package is called `raylib`. Pin **Blood 0.0.25 in your own project**. A Git dependency does not select your application’s compiler. From the application root, run `blood toolchain use 0.0.25` and verify `blood --version`. Commit the updated package or workspace manifest.
+The Blood package name is `raylib`. Install the [Linux](#install-on-linux) or [Windows](#windows-experimental) build tools, then choose **one** setup: [local workspace](#local-workspace) or [Git dependency](#git-dependency). Both include raylib's C sources. Neither ships a compiled library.
 
-The native archive is built from source, not shipped in Git. Use the same revision for the Blood package and the C code.
-
-**In a workspace**, clone `raylib-bl` next to your program. For example, if the two directories are `game` and `raylib-bl`, use `Workspace { toolchain: "0.0.25", members: ["game", "raylib-bl"] }` in `workspace.blood`. Add `Dep { name: "raylib", allow_ffi: true }` to `game/package.blood`. From the workspace root:
+Pin **Blood 0.0.30** in your own workspace or standalone application. A dependency does not select your compiler. From the directory containing your `workspace.blood` or standalone `package.blood`, run:
 
 ```sh
-make -C raylib-bl native RAYLIB_REPO=/path/to/raylib
+blood toolchain use 0.0.30
+blood --version
+```
+
+Commit the updated manifest. The examples below assume an application named `game` with the entry point `game.main`. For a sample program, see [Your first window](#your-first-window).
+
+### Local workspace
+
+From the workspace root, clone the wrapper next to `game/`:
+
+```sh
+git clone https://github.com/Firgeis/raylib-bl.git raylib-bl
+```
+
+Include both directories in the parent `workspace.blood`:
+
+```blood
+Workspace { toolchain: "0.0.30", members: ["game", "raylib-bl"] }
+```
+
+Add `Dep { name: "raylib", allow_ffi: true }` to `deps` in `game/package.blood`. Build and run from the workspace root:
+
+```sh
+make -C raylib-bl native
 blood run game.main
 ```
 
-**As a Git dependency**, add the native library directory to your application's `package.blood`. If you already have an `ffi` section, add `.native` to its `common.lib_dirs` instead of replacing it.
+### Git dependency
+
+For a standalone application, add `.native` to `ffi.common.lib_dirs` in your application's `package.blood`. Keep any existing dependencies and link settings. A minimal manifest looks like this:
 
 ```blood
 Package {
     name: "game"
-    toolchain: "0.0.25"
+    toolchain: "0.0.30"
     ffi: Ffi { common: Link { lib_dirs: [".native"] } }
 }
 ```
@@ -118,24 +159,30 @@ On Windows, use [Git for Windows](https://gitforwindows.org/) for Blood package 
 export BLOOD_GIT='C:/Program Files/Git/cmd/git.exe'
 ```
 
-Set `RAYLIB_BL_URL` to the `raylib-bl` repository URL and `RAYLIB_BL_REV` to its full commit ID. Add the dependency once and commit `package.blood` and `package.lock`:
+From the application directory, add the dependency once:
 
 ```sh
-blood pkg add "$RAYLIB_BL_URL" --name raylib --rev "$RAYLIB_BL_REV" --allow-ffi --caps Fs
+blood pkg add https://github.com/Firgeis/raylib-bl.git --name raylib --branch main --allow-ffi --caps Fs
 ```
 
-Blood fetches the sources but doesn’t run Make. From the directory containing your application's `package.blood`, use the fetched Makefile to write the native archive to your own `.native` directory, not the package cache. Repeat after changing the dependency:
+Commit `package.blood` and `package.lock`. The lock records the exact revision. To select a specific commit instead, replace `--branch main` with `--rev` followed by the full commit ID. For a release, use the `--tag` command and matching instructions in its release notes.
+
+### Build the Git dependency
+
+Blood fetches the sources but does **not** run Make. Run these commands from the directory containing your application's `package.blood`, not from inside the package cache. Repeat after changing the dependency or on a fresh checkout:
 
 ```sh
 blood pkg fetch
 dep=$(blood --no-color pkg info raylib | sed -n 's/^  cached: //p')
 # Only on Windows, convert the cache path for MSYS2 Make:
 if [ "${OS:-}" = Windows_NT ]; then dep=$(cygpath -u "${dep:?Missing package cache path}"); fi
-make -B -f "${dep:?Missing package cache path}/Makefile" native RAYLIB_REPO=/path/to/raylib
+make -B -f "${dep:?Missing package cache path}/Makefile" native
 blood run game.main
 ```
 
-Use a path like `/c/src/raylib` on Windows. Replace `game.main` with your entry point. Add `BACKEND=memory` for headless rendering or `OPENGL=4.3` for compute on a windowed backend. Do not combine these flags. The manifest supplies the library directory on both platforms. Don’t set `LIB` to just `.native` on Windows: it disables automatic detection of the SDK and C runtime libraries.
+This writes `.native/libraylib_bl.a` on Linux or `.native/raylib_bl.lib` on Windows in your application directory. Keep `.native/` out of version control. On Windows, don't set `LIB` to just `.native`: it disables automatic detection of the SDK and C runtime libraries.
+
+For either setup, append `BACKEND=memory` to the **Make** command for headless rendering or `OPENGL=4.3` for compute on a windowed backend. Do not combine them. Rebuild when you change [backends](#backends) or update the wrapper.
 
 ## Examples
 
@@ -333,7 +380,7 @@ defer raylib.Image.close(move image)
 
 This program draws a blue ball under the mouse pointer. Hold the left button to turn it gold.
 
-The package is called `raylib`. To try it in this workspace, add `"game"` to `members` in [workspace.blood](workspace.blood) and create these two files.
+If you already [added raylib-bl to your project](#use-in-your-project), use the `main.blood` example below with your existing manifest and build command. To try it in the wrapper checkout instead, add `"game"` to `members` in [workspace.blood](workspace.blood) and create these two files.
 
 `game/package.blood`:
 
@@ -344,7 +391,7 @@ Package {
 }
 ```
 
-`game/main.blood`:
+`game/src/main.blood`:
 
 ```rust
 namespace game
@@ -369,7 +416,7 @@ pub fn main() fails { raylib.Window.OpenError, std.Malformed, raylib.Frame.Scree
 }
 ```
 
-Build the native library and run the program from the workspace root:
+From the root of the wrapper checkout, build the native library and run the program:
 
 ```sh
 make native
@@ -858,49 +905,11 @@ Use trusted mono or stereo WAV, Ogg Vorbis, MP3 or FLAC files at 8–192 kHz. Th
 
 ## Compatibility
 
-raylib-bl **1.0.0-rc.6** targets [raylib **6.2**](https://github.com/raysan5/raylib/tree/6.2). You can check both versions with `raylib.VERSION` and `raylib.UPSTREAM_VERSION`. With Blood 0.0.25, we test the four [Linux backends](#backends) and both [experimental Windows backends](#windows-experimental) on x86-64.
+raylib-bl **1.0.0-rc.6** targets [raylib **6.2**](https://github.com/raysan5/raylib/tree/6.2). You can check both versions with `raylib.VERSION` and `raylib.UPSTREAM_VERSION`. With Blood 0.0.30, we test the four [Linux backends](#backends) and both [experimental Windows backends](#windows-experimental) on x86-64.
 
 The [math implementation](src/math) and [its tests](tests/math) follow the wrapper version. Only the [raymath compatibility review](compat/raymath/6.2/README.md) and function mapping are keyed to the upstream release. Changing the raylib pin does not require renaming the math code or changing imports.
 
 Before 1.0, patch releases contain compatible fixes and minor releases may break existing code. From 1.0 on, compatible fixes increment the patch version, compatible additions increment the minor version and breaking changes increment the major version. This covers the public Blood API and its documented behavior, including ownership, borrows, required effects, failures and input limits. Removing a method, adding an enum variant that breaks exhaustive matches or narrowing the accepted inputs is a breaking change. The private native ABI is not covered. Rebuild the archive when you change versions.
-
-### Upgrading from 1.0.0-rc.5
-
-- The eight [`Frame.with_*` scopes](#returning-values-from-drawing-scopes) and [`Framebuffer.draw`](#render-without-a-display) return callback results, including owned images. Existing `buffer.draw` callbacks returning `()` still work. `with_clip` returns `Option<T>` even for a `()` callback. In a function returning `()`, write `let _ = frame.with_clip(rect) { … }?` instead of returning that call as the last expression.
-- `Frame.draw_vertical_gradient` and `draw_horizontal_gradient` take a `ClipRect` in place of the four integer coordinates. `Frame.draw_rectangle_gradient` and `Image.draw_rectangle_gradient` keep the floating-point `Rectangle` and take `GradientCorners` instead of four positional colors. For example: `frame.draw_rectangle_gradient(rect, top_left: sky, top_right: sky, bottom_left: sea, bottom_right: sea)`.
-- For solid and wire [cylinders](src/scene_3d.blood), pass the color after the base or endpoints, then name the dimensions. Use `scene.draw_cylinder(base, color, base_radius: 1.0, top_radius: 0.5, height: 2.0)` or `scene.draw_cylinder_between(start, end, color, start_radius: 1.0, end_radius: 0.5)`. Both default to 16 sides and still clamp `sides` to 3–512. Reuse `Cylinder.Dimensions` or `Cylinder.Profile` for the corresponding wire draw.
-- For `draw_capsule` and `draw_capsule_wires`, use `scene.draw_capsule(start, end, color, radius: 0.5, rings: 8, slices: 16)`. The final `Capsule.Dimensions` record defaults to 8 rings per cap and 16 slices. The limits remain 1–512 rings and 3–512 slices.
-- For `draw_billboard_pro`, move `tint` before the geometry: `scene.draw_billboard_pro(texture, source, position, tint, size: size, origin: pivot, up: camera.up, rotation: 25.0)`. `Billboard.Transform` requires a world-space `size` and defaults to a bottom-left origin, +Y up and zero rotation. Rotation is counterclockwise in degrees. Use `draw_billboard_region` for a centered, unrotated sprite.
-- The memory renderer now interpolates all four named corners of a rectangle gradient. Previously it could extrapolate the fourth color from the other three.
-
-`Desktop` and `Headless` now include `GpuCompute`. If you use `provide { raylib.Desktop }` or `provide { raylib.Headless }` directly, no source change is needed. The default desktop target is still OpenGL 3.3.
-
-**Manual service lists:** if a caller lists the individual RC5 services and calls a helper declaring `needs { raylib.Desktop }` or `needs { raylib.Headless }`, Blood now reports `service_wiring`. Prefer narrowing that helper to its actual services (for example, `needs { raylib.Graphics }` for drawing alone). If it needs the whole bundle, add `raylib.GpuCompute` to the caller's list. This does not require enabling [OpenGL 4.3](#opengl-43).
-
-### Upgrading from 1.0.0-rc.4
-
-No call-site changes are required. You can remove `CameraMath` if you used it only for vector and matrix operations, `Model.bounds`, `Ray.hit_model` or the three `Scene3D` model draw methods. Keep it for camera conversions, movement and `Frame.with_3d`. Rebuild the native archive from the same revision as the Blood package.
-
-### Upgrading from 1.0.0-rc.3
-
-Add a `Window.Backend.Win32` arm to exhaustive matches on `Window.Backend`, including in Linux-only code. Keep Blood 0.0.25 and [rebuild the native archive](#use-in-your-project) from the RC4 sources.
-
-### Upgrading from 1.0.0-rc.2
-
-Run `blood toolchain use 0.0.25` in your application workspace, then follow the RC3 migration steps above.
-
-### Upgrading from 0.23.0
-
-| Before | Now | Behavior |
-|---|---|---|
-| `image.to_power_of_two(fill)?` | `image.pad_to_power_of_two(fill)?` | Still edits in place. No padding means no loss of mipmaps. |
-| `clips.compatible(model)` | `clips.is_compatible(model)` | Still borrows both values and returns a boolean. |
-
-On a static `Model` or `GpuModel`, `set_pose_from` now returns `ModelPose.Error.NoSkeleton` instead of `Incompatible`, just like `set_pose`. For `Wave.export_code`, replace leading underscores with an ASCII letter. The method now rejects names such as `_pcm` with `AudioError.InvalidArgument` before opening the file.
-
-### Upgrading from 0.22.0
-
-In 0.23.0, file loaders require regular files and check read limits before allocating the file buffer. If you handled oversized files as decoder errors in 0.22.0, handle `std.sys.IoError` as well. `Model.load` reads up to 256 MiB before identifying the format, so an OBJ between 64 and 256 MiB still fails with `Model.Error.TooLarge`. Use `Model.load_obj` to enforce 64 MiB at read time.
 
 ## Testing
 
@@ -919,9 +928,9 @@ make stress BACKEND=memory
 
 The stress test runs separately. It runs 1,024 cycles of failed and successful image loads under a 128 MiB address-space limit and a 32-file-descriptor limit. It checks raw pixels beyond the 4 GiB offset of a sparse file and reloads them as PNG. A [C launcher](stress/limits.c) creates sparse files and sets limits only for the test process. The [Blood runner](stress/runner.blood) stops it after 30 seconds if it hangs and removes the fixtures on exit.
 
-Run `make test-raymath` to build and test the [math sources](src/math), including `QuaternionArc`, in a temporary Blood package without FFI, a raylib checkout or a native archive. `make check-api BACKEND=memory` also checks the pristine `raymath.h` fingerprint and the C-to-Blood function index.
+Run `make test-raymath` to build and test the [math sources](src/math), including `QuaternionArc`, in a temporary Blood package without FFI or any native sources or archives. `make check-api BACKEND=memory` also checks the pristine `raymath.h` fingerprint and the C-to-Blood function index.
 
-Run `blood run tools.main -- lint` for strict linting and `make test-compiler` for the compile-time ownership and effect checks. Run `make check-api BACKEND=memory` to compare the public Blood declarations with the [API baseline](api/raylib.txt) and verify the native symbols with `nm`. Run `make check-patches` to verify the [raylib 6.2 patch inventory](native/compat/6.2/README.md) against a fresh copy of the pinned source. These checks are separate from the unit tests.
+Run `blood run tools.main -- lint` for strict linting and `make test-compiler` for the compile-time ownership and effect checks. Run `make check-api BACKEND=memory` to compare the public Blood declarations with the [API baseline](api/raylib.txt) and verify the native symbols with `nm`. Run `make check-vendor` to check the bundled sources and license without compiling. Run `make check-patches` to verify the [raylib 6.2 patch inventory](native/compat/6.2/README.md) against a fresh copy of the pinned source. These checks are separate from the unit tests.
 
 CI runs `make test-consumers` on Linux and Windows. Run it in a Git checkout to test the **committed `HEAD`**, not uncommitted changes. The [consumer check](tools/consumers.blood) builds the framebuffer example from a source archive in a separate workspace and from a locked local Git dependency. Both profiles must render the reference image. An offline fetch must succeed, and the package cache and lockfile must stay unchanged.
 
