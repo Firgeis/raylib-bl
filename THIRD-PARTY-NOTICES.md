@@ -2,7 +2,7 @@
 
 The [MIT license](LICENSE) covers the original raylib-bl code. The following notices cover the raymath port, adapted examples, example assets and components used to build `libraylib_bl.a` on Linux and `raylib_bl.lib` on Windows. Keep the applicable notices with redistributions, including applications that statically link the library. Retain the original license headers when redistributing sources.
 
-The native build uses the `src` tree from [raylib 6.2](https://github.com/raysan5/raylib/tree/02566453880e06bec97f5b8160fa6fe1e98397ca) and applies [backend-specific patches](native/compat/6.2/README.md) to private build copies. This is a modified build, not an official raylib binary. The source checkout and compiled archive are not bundled here. Blood and system libraries are installed separately. For programs you distribute, also review the notices supplied with your toolchain, runtime and other dependencies.
+This package includes the unmodified [source tree](vendor/raylib/src) and [license](vendor/raylib/LICENSE) from [raylib 6.2](https://github.com/raysan5/raylib/tree/02566453880e06bec97f5b8160fa6fe1e98397ca). Retain the notices in the bundled sources, including the dependencies under `src/external`. The build applies [backend-specific patches](native/compat/6.2/README.md) to private copies. The resulting library is a modified build, not an official raylib binary. Compiled archives are not bundled. Blood and system libraries are installed separately. For programs you distribute, also review the notices supplied with your toolchain, runtime and other dependencies.
 
 ## raymath — zlib/libpng
 

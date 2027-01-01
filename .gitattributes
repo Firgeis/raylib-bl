@@ -3,3 +3,6 @@
 *.ogg binary
 *.otf binary
 *.png binary
+
+/vendor/raylib/src/** -text -whitespace linguist-vendored
+/vendor/raylib/LICENSE -text -whitespace linguist-vendored
