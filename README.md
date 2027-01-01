@@ -14,19 +14,18 @@ raylib-bl is a Blood wrapper for raylib 6.2. It uses Blood’s ownership rules t
 
 ## Get started
 
-For Windows, follow the [Windows instructions](#windows-experimental). On Linux you need [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30), Clang 16 or newer, GNU Make, Git, tar and GNU coreutils. The Makefile uses `cc` for the C code. For the default build, install the development packages for X11, Xrandr, Xi, Xinerama and Xcursor. For native Wayland or rendering without a display, see [Backends](#backends).
+For Windows, follow the [Windows instructions](#windows-experimental). On Linux you need [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30), Clang 16 or newer, GNU Make, Git, tar, findutils and GNU coreutils. The Makefile uses `cc` for the C code. For the default build, install the development packages for X11, Xrandr, Xi, Xinerama and Xcursor. For native Wayland or rendering without a display, see [Backends](#backends).
 
 The [workspace](workspace.blood) pins Blood 0.0.30. If you use another version elsewhere, run `blood toolchain install 0.0.30` outside this checkout to install it alongside your default.
 
 From the root of this repository, run:
 
 ```sh
-git clone --branch 6.2 --depth 1 https://github.com/raysan5/raylib.git ../raylib
 make examples
 ./.native/collision-lab
 ```
 
-If you already have raylib, skip the clone and use `make examples RAYLIB_REPO=/path/to/raylib`. The [Makefile](Makefile) reads the 6.2 commit from that repository without changing your checkout. It keeps a pristine source copy and builds each backend with its own [compatibility fixes](native/compat/6.2/README.md).
+The package includes the [original raylib 6.2 sources](vendor/raylib/UPSTREAM.md). No separate raylib checkout or download is needed. The [Makefile](Makefile) verifies the sources and applies [backend-specific patches](native/compat/6.2/README.md) only to private build copies under `.native/`.
 
 ## Backends
 
@@ -65,10 +64,9 @@ Windows builds target `x86_64-pc-windows-msvc` and offer two backends: `win32` (
 - [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) for Windows, installed from its zip archive. Blood's Windows support is itself experimental.
 - Visual Studio Build Tools with the C++ desktop workload and a Windows SDK.
 - Clang 16 or newer, `lld-link` and `llvm-ar`.
-- GNU Make, Git, tar and coreutils. In an MSYS2 UCRT64 shell: `pacman -S make git tar coreutils mingw-w64-ucrt-x86_64-clang mingw-w64-ucrt-x86_64-lld mingw-w64-ucrt-x86_64-llvm`.
+- GNU Make, Git, tar, findutils and coreutils. In an MSYS2 UCRT64 shell: `pacman -S make git tar findutils coreutils mingw-w64-ucrt-x86_64-clang mingw-w64-ucrt-x86_64-lld mingw-w64-ucrt-x86_64-llvm`.
 
 ```sh
-git clone --branch 6.2 --depth 1 https://github.com/raysan5/raylib.git ../raylib
 make examples
 ./.native/collision-lab.exe
 ```
@@ -96,7 +94,7 @@ The native archive is built from source, not shipped in Git. Use the same revisi
 **In a workspace**, clone `raylib-bl` next to your program. For example, if the two directories are `game` and `raylib-bl`, use `Workspace { toolchain: "0.0.30", members: ["game", "raylib-bl"] }` in `workspace.blood`. Add `Dep { name: "raylib", allow_ffi: true }` to `game/package.blood`. From the workspace root:
 
 ```sh
-make -C raylib-bl native RAYLIB_REPO=/path/to/raylib
+make -C raylib-bl native
 blood run game.main
 ```
 
@@ -129,11 +127,11 @@ blood pkg fetch
 dep=$(blood --no-color pkg info raylib | sed -n 's/^  cached: //p')
 # Only on Windows, convert the cache path for MSYS2 Make:
 if [ "${OS:-}" = Windows_NT ]; then dep=$(cygpath -u "${dep:?Missing package cache path}"); fi
-make -B -f "${dep:?Missing package cache path}/Makefile" native RAYLIB_REPO=/path/to/raylib
+make -B -f "${dep:?Missing package cache path}/Makefile" native
 blood run game.main
 ```
 
-Use a path like `/c/src/raylib` on Windows. Replace `game.main` with your entry point. Add `BACKEND=memory` for headless rendering or `OPENGL=4.3` for compute on a windowed backend. Do not combine these flags. The manifest supplies the library directory on both platforms. Don’t set `LIB` to just `.native` on Windows: it disables automatic detection of the SDK and C runtime libraries.
+Replace `game.main` with your entry point. Add `BACKEND=memory` for headless rendering or `OPENGL=4.3` for compute on a windowed backend. Do not combine these flags. The manifest supplies the library directory on both platforms. Don’t set `LIB` to just `.native` on Windows: it disables automatic detection of the SDK and C runtime libraries.
 
 ## Examples
 
@@ -879,7 +877,7 @@ make stress BACKEND=memory
 
 The stress test runs separately. It runs 1,024 cycles of failed and successful image loads under a 128 MiB address-space limit and a 32-file-descriptor limit. It checks raw pixels beyond the 4 GiB offset of a sparse file and reloads them as PNG. A [C launcher](stress/limits.c) creates sparse files and sets limits only for the test process. The [Blood runner](stress/runner.blood) stops it after 30 seconds if it hangs and removes the fixtures on exit.
 
-Run `make test-raymath` to build and test the [math sources](src/math), including `QuaternionArc`, in a temporary Blood package without FFI, a raylib checkout or a native archive. `make check-api BACKEND=memory` also checks the pristine `raymath.h` fingerprint and the C-to-Blood function index.
+Run `make test-raymath` to build and test the [math sources](src/math), including `QuaternionArc`, in a temporary Blood package without FFI or any native sources or archives. `make check-api BACKEND=memory` also checks the pristine `raymath.h` fingerprint and the C-to-Blood function index.
 
 Run `blood run tools.main -- lint` for strict linting and `make test-compiler` for the compile-time ownership and effect checks. Run `make check-api BACKEND=memory` to compare the public Blood declarations with the [API baseline](api/raylib.txt) and verify the native symbols with `nm`. Run `make check-patches` to verify the [raylib 6.2 patch inventory](native/compat/6.2/README.md) against a fresh copy of the pinned source. These checks are separate from the unit tests.
 

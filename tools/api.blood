@@ -61,7 +61,7 @@ priv fn check_versions(manifest: str) needs { std.sys.Fs, std.sys.Process, std.s
     let version = wrapper_version(manifest)?
     let makefile = std.sys.Fs.read_text("Makefile")?
     let pin = split_field(split_field(makefile, "\nRAYLIB_COMMIT := ")?.after, "\n")?.before
-    let header = std.sys.Fs.read_text(".native/upstream/$pin/src/raylib.h")?
+    let header = std.sys.Fs.read_text("$RAYLIB_DIR/src/raylib.h")?
     let define = split_field(header, "\n#define RAYLIB_VERSION ")?.after
     let upstream = split_field(split_field(define, "\"")?.after, "\"")?.before
     let constants = std.sys.Fs.read_text("src/version.blood")?.lines()

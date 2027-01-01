@@ -11,7 +11,7 @@ For 1.0, check any further API changes against the [RC6 freeze decisions](v1-rea
 3. Run `make test-raymath` for changes to the [math implementation](../src/math). When upgrading raylib, follow the [raymath compatibility checklist](../compat/raymath/6.2/README.md#upgrading); move only the compatibility review and mapping, not the implementation or tests.
 4. Run `make check-api BACKEND=memory` and compare `api/raylib.txt` with the last published tag as well as the working tree. Review fields, defaults, variants, borrows, effects, failures and documented input limits before using `make update-api BACKEND=memory` for intentional changes.
 5. Merge the reviewed changes into `main` and require **CI passed** on that commit, including workspace and locked Git installations on Linux and Windows.
-6. On Linux, from a clean checkout of that commit with the pinned raylib repository available, run:
+6. On Linux, from a clean checkout of that commit, run:
 
    ```sh
    make release-preview BACKEND=memory
@@ -33,6 +33,6 @@ GitHub checks the version and requires the tagged commit to be on `main`. It rer
 
 ## Publish by hand
 
-Open the draft in GitHub Releases. Verify the tag, commit, notes and links, the **pre-release** setting for `-rc.N`, and the two attachments: the versioned source archive and `SHA256SUMS`. Download both and run `sha256sum -c SHA256SUMS`. The checksum applies to the attached archive, not GitHub’s automatically generated source links. Builds still need the pinned raylib source; no native binaries or upstream checkout are bundled.
+Open the draft in GitHub Releases. Verify the tag, commit, notes and links, the **pre-release** setting for `-rc.N`, and the two attachments: the versioned source archive and `SHA256SUMS`. Download both and run `sha256sum -c SHA256SUMS`. The checksum applies to the attached archive, not GitHub’s automatically generated source links. The source archive must contain the [pinned raylib sources and license](../vendor/raylib/UPSTREAM.md) and the compatibility patches, but no compiled native libraries.
 
 Publish only after approval. If verification fails, inspect the run before retrying. An upload failure can leave a partial draft: inspect and resolve it manually before a rerun. Never move a public tag to fix the source; prepare a new version instead. Stable releases also require a fresh tag and manual publication.

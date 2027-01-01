@@ -58,12 +58,12 @@ priv fn prepare_release(args: Vec<str>) needs { std.sys.Fs, std.sys.Process, std
     let version = wrapper_version(std.sys.Fs.read_text("package.blood")?)?
     require(release_version(version), "Invalid release version: $version")?
     let tag = "v$version"
-    let remote = args.len() == 4
-    if remote { require(args[2] == tag, "Expected tag $tag, got ${args[2]}")? }
-    let web = if remote { args[3] } else { "https://github.com/Firgeis/raylib-bl" }
+    let remote = args.len() == 3
+    if remote { require(args[1] == tag, "Expected tag $tag, got ${args[1]}")? }
+    let web = if remote { args[2] } else { "https://github.com/Firgeis/raylib-bl" }
     let source = if remote { "$web.git" } else { "file://${std.sys.Fs.resolve(".")?}" }
     let candidate = Candidate {
-        source, revision: revision.clone(), upstream: std.sys.Fs.resolve(args[1])?,
+        source, revision: revision.clone(),
         tag: if remote { .Some(tag.clone()) } else { .None }
     }
     let body = release_section(std.sys.Fs.read_text("CHANGELOG.md")?, version)?

@@ -5,7 +5,7 @@ priv fn check_raymath(pin: str, version: str) needs { std.sys.Fs, std.sys.Proces
     fails { std.sys.IoError, std.Malformed, std.json.Bad, Rejected } {
     let directory = "compat/raymath/$version"
     let review = std.sys.Fs.read_text("$directory/README.md")?
-    let header = std.sys.Fs.read_text(".native/upstream/$pin/src/raymath.h")?
+    let header = std.sys.Fs.read_text("$RAYLIB_DIR/src/raymath.h")?
     let digest = std.enc.hex_32(std.crypto.sha256(header))
     require(review.contains("/blob/$pin/src/raymath.h"), "Review raymath for raylib $version at $pin")?
     require(review.contains("SHA-256: `$digest`"), "Review changes to raymath.h ($digest)")?

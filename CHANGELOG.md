@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The package now includes the [pristine raylib 6.2 sources](vendor/raylib/UPSTREAM.md). Run `make native` without a separate raylib checkout. The build verifies the source and applies the same backend-specific patches to a private copy.
 - Use [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) for the bindings and your application. Run `blood toolchain use 0.0.30` in your application workspace and verify `blood --version`.
 - The public API is unchanged since RC6. The new compiler adds the `raylib.` prefix to function, service and layer names in the [declaration baseline](api/raylib.txt).
 

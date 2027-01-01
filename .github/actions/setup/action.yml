@@ -1,5 +1,5 @@
 name: Set up raylib-bl
-description: Install build dependencies, verified Blood toolchain and pinned raylib source.
+description: Install build dependencies and the verified Blood toolchain.
 runs:
   using: composite
   steps:
@@ -28,7 +28,7 @@ runs:
         msystem: UCRT64
         path-type: inherit
         cache: false
-        install: git make tar unzip
+        install: git make tar unzip findutils
 
     - name: Install pinned Blood for ${{ runner.os }} x86-64
       shell: ${{ runner.os == 'Windows' && 'msys2 {0}' || 'sh' }}
@@ -59,16 +59,3 @@ runs:
           ./blood/blood --version
           printf '%s\n' "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
         fi
-
-    - name: Fetch the Makefile's raylib commit
-      shell: ${{ runner.os == 'Windows' && 'msys2 {0}' || 'sh' }}
-      run: |
-        set -eu
-        pin=$(sed -n 's/^RAYLIB_COMMIT := \([0-9a-f]\{40\}\)$/\1/p' Makefile)
-        test "${#pin}" -eq 40
-        repo="$RUNNER_TEMP/raylib.git"
-        if [ "$RUNNER_OS" = Windows ]; then repo=$(cygpath -u "$repo"); fi
-        git init --quiet --bare "$repo"
-        git -C "$repo" fetch --no-tags --depth=1 https://github.com/raysan5/raylib.git "$pin"
-        test "$(git -C "$repo" rev-parse FETCH_HEAD)" = "$pin"
-        printf 'RAYLIB_REPO=%s\n' "$repo" >> "$GITHUB_ENV"

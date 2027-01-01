@@ -1,8 +1,8 @@
 RLB_MAKEFILE := $(lastword $(MAKEFILE_LIST))
 NATIVE_DIR := $(dir $(RLB_MAKEFILE))native
-RAYLIB_REPO ?= ../raylib
 RAYLIB_COMMIT := 02566453880e06bec97f5b8160fa6fe1e98397ca
-PRISTINE := .native/upstream/$(RAYLIB_COMMIT)
+RAYLIB_SHA256 := d9ae90355a0081ec997afc0aea910ca73b07a0428054400637de53d7b391067b
+PRISTINE := $(dir $(RLB_MAKEFILE))vendor/raylib
 COMPAT := $(NATIVE_DIR)/compat/6.2
 FIXES_all := audio-buffer audio-device audio-playback audio-start defer-upload gif glyph-atlas half-float \
              image-blit image-lines interpolation mesh-export mesh-vbo miniaudio-u8 mixer music-position \
@@ -172,24 +172,21 @@ all: check test examples
 native: $(BUILD)/$(LIBRARY)
 	@rm -f .native/$(LIBRARY) && cp $< .native/$(LIBRARY)
 
-$(PRISTINE)/.extracted:
-	@mkdir -p .native/upstream
-	@set -eu; tmp=$$(mktemp -d .native/upstream/tmp.XXXXXXXX); \
-	trap 'rm -rf "$$tmp"' EXIT; \
-	git -c core.autocrlf=false -c core.eol=lf -C "$(RAYLIB_REPO)" archive $(RAYLIB_COMMIT) src > "$$tmp/source.tar"; \
-	tar -xf "$$tmp/source.tar" -C "$$tmp"; rm "$$tmp/source.tar"; \
-	touch "$$tmp/.extracted"; rm -rf $(PRISTINE); mv "$$tmp" $(PRISTINE)
+.PHONY: check-vendor
+check-vendor:
+	@set -eu; cd "$(PRISTINE)"; \
+	files=$$(find LICENSE src ! -type d \( -type f -exec sha256sum -b {} + -o -print \)); \
+	digest=$$({ echo $(RAYLIB_COMMIT); printf '%s\n' "$$files" | LC_ALL=C sort; } | sha256sum); \
+	test "$${digest%% *}" = "$(RAYLIB_SHA256)" || { echo "Bundled raylib does not match $(RAYLIB_COMMIT)" >&2; exit 1; }
 
-.PHONY: FORCE
-FORCE:
-
-$(EFFECTIVE)/.series: $(PRISTINE)/.extracted $(PATCHES) FORCE
+$(EFFECTIVE)/.series: check-vendor $(PATCHES)
 	@mkdir -p .native/effective
 	@set -eu; tmp=$$(mktemp -d .native/effective/tmp.XXXXXXXX); \
 	trap 'rm -rf "$$tmp"' EXIT; \
-	{ echo $(RAYLIB_COMMIT); sha256sum $(PATCHES); } > "$$tmp/.series"; \
-	if test $@ -nt $< && cmp -s "$$tmp/.series" $@; then exit 0; fi; \
-	cp -R $(PRISTINE)/src "$$tmp/src"; \
+	{ echo $(RAYLIB_COMMIT); echo $(RAYLIB_SHA256); sha256sum $(PATCHES); } > "$$tmp/.series"; \
+	if cmp -s "$$tmp/.series" $@; then exit 0; fi; \
+	cp -R "$(PRISTINE)/src" "$$tmp/src"; \
+	chmod -R u+w "$$tmp/src"; \
 	git apply --no-index --whitespace=error-all --directory="$$tmp" $(PATCHES); \
 	rm -rf $(EFFECTIVE); mv "$$tmp" $(EFFECTIVE)
 
@@ -247,8 +244,8 @@ check-api: native
 	blood run tools.main -- api
 update-api: native
 	blood run tools.main -- api --update
-check-patches:
-	blood run tools.main -- patches "$(RAYLIB_REPO)" $(RAYLIB_COMMIT) $(foreach b,memory x11 wayland desktop win32,$(b) $(call patches,$(b)))
+check-patches: check-vendor
+	blood run tools.main -- patches $(RAYLIB_COMMIT) $(foreach b,memory x11 wayland desktop win32,$(b) $(call patches,$(b)))
 test: native
 	blood test
 test-renderer: native
@@ -266,9 +263,9 @@ test-raymath:
 test-compiler:
 	sh tests/compiler/run.sh
 test-consumers:
-	blood run tools.main -- consumers "$(RAYLIB_REPO)"
+	blood run tools.main -- consumers
 release-preview: check-api
-	blood run tools.main -- release "$(RAYLIB_REPO)"
+	blood run tools.main -- release
 
 .PHONY: test-windows test-windows-clipboard
 ifneq ($(OS),Windows_NT)

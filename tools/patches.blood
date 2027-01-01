@@ -122,7 +122,7 @@ priv fn selected(backend: str, scope: str) -> bool {
 /// Validates the manifest, independent applicability, backend selection and order invariance.
 priv fn check_patches(args: Vec<str>) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
     fails { std.sys.IoError, std.Malformed, Rejected } {
-    let pin = args[2]
+    let pin = args[1]
     let sections = std.sys.Fs.read_text("$COMPAT/README.md")?.split("\n## ")
     let files = Vec.new<str>()
     let tree = std.fs_ops.walk_dir_report("native")?
@@ -140,13 +140,13 @@ priv fn check_patches(args: Vec<str>) needs { std.sys.Fs, std.sys.Process, std.s
     let root = std.r#test.TempDir.with_prefix("raylib-pin")?
     defer std.r#test.TempDir.close(move root)?
     let archive = root.join("src.tar")?
-    let _ = run(["git", "-C", args[1].clone(), "archive", "--output=$archive", pin.clone(), "src"])?
+    let _ = run(["tar", "--mode=u+w", "-cf", msys_path(archive)?, "-C", RAYLIB_DIR, "src"])?
     extract(archive, root.path())?
     for patch in patches {
         let _ = run_at(root.path(), ["git", "apply", "--no-index", "--whitespace=error-all", "--check", patch.path.clone()])?
     }
     report("$helpers private helpers; ${patches.len()} independent patches on ${audit.targets.len()} files; ${audit.hunks} hunks reviewed\n")?
-    let pos = 3u64
+    let pos = 2u64
     for backend in ["memory", "x11", "wayland", "desktop", "win32"] {
         require(pos < args.len() && args[pos] == backend, "Check patch list for $backend")?
         pos += 1
