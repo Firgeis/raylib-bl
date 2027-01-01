@@ -39,11 +39,11 @@ runs:
         case "$RUNNER_OS" in
           Linux)
             archive=blood-$version-linux-x86_64.tar.gz
-            digest=0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84
+            digest=634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab
             ;;
           Windows)
             archive=blood-$version-windows-x86_64.zip
-            digest=5a1b0c39c73243f5371d05e60f9f9880255f1d8e3b5069a86c4c77f4bf81b914
+            digest=cd2afe5aeeb4a63d72cf7800b27bb349a99b069ddbae7592852778dbf9fddbec
             ;;
         esac
         cd "$RUNNER_TEMP"

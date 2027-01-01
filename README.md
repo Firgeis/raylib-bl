@@ -12,13 +12,13 @@
 
 raylib-bl is a Blood wrapper for raylib 6.2. It uses Blood’s ownership rules to catch mistakes at compile time, such as closing a window while a frame still borrows it.
 
-This is **1.0.0-rc.6**, the API freeze candidate for v1. See the [changelog](CHANGELOG.md) and [migration guide](#upgrading-from-100-rc5) for changes since [RC5](https://github.com/Firgeis/raylib-bl/blob/v1.0.0-rc.5/README.md).
+This development checkout uses Blood **0.0.30**. The [RC6 tag](https://github.com/Firgeis/raylib-bl/tree/v1.0.0-rc.6) pins Blood 0.0.25. The [public API](api/raylib.txt) is unchanged since RC6. See the [changelog](CHANGELOG.md) and [migration guide](#upgrading-from-100-rc5) for earlier changes.
 
 ## Get started
 
-For Windows, follow the [Windows instructions](#windows-experimental). On Linux you need [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25), Clang 16 or newer, GNU Make, Git, tar and GNU coreutils. The Makefile uses `cc` for the C code. For the default build, install the development packages for X11, Xrandr, Xi, Xinerama and Xcursor. For native Wayland or rendering without a display, see [Backends](#backends).
+For Windows, follow the [Windows instructions](#windows-experimental). On Linux you need [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30), Clang 16 or newer, GNU Make, Git, tar and GNU coreutils. The Makefile uses `cc` for the C code. For the default build, install the development packages for X11, Xrandr, Xi, Xinerama and Xcursor. For native Wayland or rendering without a display, see [Backends](#backends).
 
-The [workspace](workspace.blood) pins Blood 0.0.25. If you use another version elsewhere, run `blood toolchain install 0.0.25` outside this checkout to install it alongside your default.
+The [workspace](workspace.blood) pins Blood 0.0.30. If you use another version elsewhere, run `blood toolchain install 0.0.30` outside this checkout to install it alongside your default.
 
 From the root of this repository, run:
 
@@ -64,7 +64,7 @@ For [compute shaders and storage buffers](#compute-shaders-and-storage-buffers),
 
 Windows builds target `x86_64-pc-windows-msvc` and offer two backends: `win32` (a window, the default) and `memory`. You need:
 
-- [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25) for Windows, installed from its zip archive. Blood's Windows support is itself experimental.
+- [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) for Windows, installed from its zip archive. Blood's Windows support is itself experimental.
 - Visual Studio Build Tools with the C++ desktop workload and a Windows SDK.
 - Clang 16 or newer, `lld-link` and `llvm-ar`.
 - GNU Make, Git, tar and coreutils. In an MSYS2 UCRT64 shell: `pacman -S make git tar coreutils mingw-w64-ucrt-x86_64-clang mingw-w64-ucrt-x86_64-lld mingw-w64-ucrt-x86_64-llvm`.
@@ -91,11 +91,11 @@ Differences from Linux:
 
 ## Use in your project
 
-The Blood package is called `raylib`. Pin **Blood 0.0.25 in your own project**. A Git dependency does not select your application’s compiler. From the application root, run `blood toolchain use 0.0.25` and verify `blood --version`. Commit the updated package or workspace manifest.
+The Blood package is called `raylib`. Pin **Blood 0.0.30 in your own project**. A Git dependency does not select your application’s compiler. From the application root, run `blood toolchain use 0.0.30` and verify `blood --version`. Commit the updated package or workspace manifest.
 
 The native archive is built from source, not shipped in Git. Use the same revision for the Blood package and the C code.
 
-**In a workspace**, clone `raylib-bl` next to your program. For example, if the two directories are `game` and `raylib-bl`, use `Workspace { toolchain: "0.0.25", members: ["game", "raylib-bl"] }` in `workspace.blood`. Add `Dep { name: "raylib", allow_ffi: true }` to `game/package.blood`. From the workspace root:
+**In a workspace**, clone `raylib-bl` next to your program. For example, if the two directories are `game` and `raylib-bl`, use `Workspace { toolchain: "0.0.30", members: ["game", "raylib-bl"] }` in `workspace.blood`. Add `Dep { name: "raylib", allow_ffi: true }` to `game/package.blood`. From the workspace root:
 
 ```sh
 make -C raylib-bl native RAYLIB_REPO=/path/to/raylib
@@ -107,7 +107,7 @@ blood run game.main
 ```blood
 Package {
     name: "game"
-    toolchain: "0.0.25"
+    toolchain: "0.0.30"
     ffi: Ffi { common: Link { lib_dirs: [".native"] } }
 }
 ```
@@ -858,7 +858,7 @@ Use trusted mono or stereo WAV, Ogg Vorbis, MP3 or FLAC files at 8–192 kHz. Th
 
 ## Compatibility
 
-raylib-bl **1.0.0-rc.6** targets [raylib **6.2**](https://github.com/raysan5/raylib/tree/6.2). You can check both versions with `raylib.VERSION` and `raylib.UPSTREAM_VERSION`. With Blood 0.0.25, we test the four [Linux backends](#backends) and both [experimental Windows backends](#windows-experimental) on x86-64.
+raylib-bl **1.0.0-rc.6** targets [raylib **6.2**](https://github.com/raysan5/raylib/tree/6.2). You can check both versions with `raylib.VERSION` and `raylib.UPSTREAM_VERSION`. With Blood 0.0.30, we test the four [Linux backends](#backends) and both [experimental Windows backends](#windows-experimental) on x86-64.
 
 The [math implementation](src/math) and [its tests](tests/math) follow the wrapper version. Only the [raymath compatibility review](compat/raymath/6.2/README.md) and function mapping are keyed to the upstream release. Changing the raylib pin does not require renaming the math code or changing imports.
 

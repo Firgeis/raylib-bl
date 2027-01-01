@@ -3,39 +3,39 @@ pub struct AnimationClip { pub name: str, pub seconds: f32 }
 @derive(Copy) pub struct Arc { pub start_angle: f32 = 0.0 pub end_angle: f32 = 360.0 pub segments: u16 = 0 }
 pub bundle Audio = { Waves, Playback }
 pub linear struct AudioDevice { priv rate: u32 }
-pub fn AudioDevice.close(move device: AudioDevice) needs { Playback }
-pub fn AudioDevice.is_open() -> bool needs { Playback }
-pub fn AudioDevice.load_music(device: AudioDevice, path: str) -> Music from { device } needs { Playback, std.sys.Fs } fails { AudioError, std.sys.IoError }
-pub fn AudioDevice.load_sound(device: AudioDevice, path: str) -> Sound from { device } needs { Audio, std.sys.Fs } fails { AudioError, std.sys.IoError }
-pub fn AudioDevice.music(device: AudioDevice, bytes: [u8]) -> Music from { device } needs { Playback } fails { AudioError }
-pub fn AudioDevice.open() -> AudioDevice needs { Playback } fails { AudioError }
-pub fn AudioDevice.open_silent() -> AudioDevice needs { Playback } fails { AudioError }
-pub fn AudioDevice.sample_rate(device: AudioDevice) -> u32
-pub fn AudioDevice.set_meter_enabled(device: AudioDevice, enabled: bool) needs { Playback } fails { AudioError }
-pub fn AudioDevice.set_stream_buffer_size(device: AudioDevice, frames: i32) needs { Playback } fails { AudioError }
-pub fn AudioDevice.set_volume(device: AudioDevice, value: f32) needs { Playback } fails { AudioError }
-pub fn AudioDevice.sound(device: AudioDevice, wave: Wave) -> Sound from { device } needs { Playback } fails { AudioError }
-pub fn AudioDevice.stream(device: AudioDevice, rate: u32, channels: u32) -> AudioStream needs { Playback } fails { AudioError }
-pub fn AudioDevice.take_peaks(device: AudioDevice) -> StereoPeaks needs { Playback }
-pub fn AudioDevice.take_wave(device: AudioDevice, move wave: Wave) -> Sound from { device } needs { Audio } fails { AudioError }
-pub fn AudioDevice.volume(device: AudioDevice) -> f32 needs { Playback }
+pub fn raylib.AudioDevice.close(move device: AudioDevice) needs { Playback }
+pub fn raylib.AudioDevice.is_open() -> bool needs { Playback }
+pub fn raylib.AudioDevice.load_music(device: AudioDevice, path: str) -> Music from { device } needs { Playback, std.sys.Fs } fails { AudioError, std.sys.IoError }
+pub fn raylib.AudioDevice.load_sound(device: AudioDevice, path: str) -> Sound from { device } needs { Audio, std.sys.Fs } fails { AudioError, std.sys.IoError }
+pub fn raylib.AudioDevice.music(device: AudioDevice, bytes: [u8]) -> Music from { device } needs { Playback } fails { AudioError }
+pub fn raylib.AudioDevice.open() -> AudioDevice needs { Playback } fails { AudioError }
+pub fn raylib.AudioDevice.open_silent() -> AudioDevice needs { Playback } fails { AudioError }
+pub fn raylib.AudioDevice.sample_rate(device: AudioDevice) -> u32
+pub fn raylib.AudioDevice.set_meter_enabled(device: AudioDevice, enabled: bool) needs { Playback } fails { AudioError }
+pub fn raylib.AudioDevice.set_stream_buffer_size(device: AudioDevice, frames: i32) needs { Playback } fails { AudioError }
+pub fn raylib.AudioDevice.set_volume(device: AudioDevice, value: f32) needs { Playback } fails { AudioError }
+pub fn raylib.AudioDevice.sound(device: AudioDevice, wave: Wave) -> Sound from { device } needs { Playback } fails { AudioError }
+pub fn raylib.AudioDevice.stream(device: AudioDevice, rate: u32, channels: u32) -> AudioStream needs { Playback } fails { AudioError }
+pub fn raylib.AudioDevice.take_peaks(device: AudioDevice) -> StereoPeaks needs { Playback }
+pub fn raylib.AudioDevice.take_wave(device: AudioDevice, move wave: Wave) -> Sound from { device } needs { Audio } fails { AudioError }
+pub fn raylib.AudioDevice.volume(device: AudioDevice) -> f32 needs { Playback }
 @derive(Copy, Eq) pub enum AudioError { Allocation, Decode, UnsupportedFormat, TooLarge, InvalidArgument, AlreadyOpen, Device, WrongThread, BufferFull, Encode, InvalidPosition, NotStarted, Unknown(i32) }
 pub linear struct AudioStream { priv raw: NativeStream, priv device: view AudioDevice, priv capacity: u32 }
-pub fn AudioStream.buffer_frames(stream: AudioStream) -> u32
-pub fn AudioStream.channels(stream: AudioStream) -> u32
-pub fn AudioStream.close(move stream: AudioStream) needs { Playback }
-pub fn AudioStream.is_playing(stream: AudioStream) -> bool needs { Playback }
-pub fn AudioStream.needs_data(stream: AudioStream) -> bool needs { Playback }
-pub fn AudioStream.pause(stream: AudioStream) needs { Playback }
-pub fn AudioStream.play(stream: AudioStream) needs { Playback }
-pub fn AudioStream.resume(stream: AudioStream) needs { Playback }
-pub fn AudioStream.sample_rate(stream: AudioStream) -> u32
-pub fn AudioStream.set_mono(stream: AudioStream, enabled: bool) needs { Playback } fails { AudioError }
-pub fn AudioStream.set_pan(stream: AudioStream, value: f32) needs { Playback } fails { AudioError }
-pub fn AudioStream.set_pitch(stream: AudioStream, value: f32) needs { Playback } fails { AudioError }
-pub fn AudioStream.set_volume(stream: AudioStream, value: f32) needs { Playback } fails { AudioError }
-pub fn AudioStream.stop(stream: AudioStream) needs { Playback }
-pub fn AudioStream.update(stream: AudioStream, samples: [f32]) needs { Playback } fails { AudioError }
+pub fn raylib.AudioStream.buffer_frames(stream: AudioStream) -> u32
+pub fn raylib.AudioStream.channels(stream: AudioStream) -> u32
+pub fn raylib.AudioStream.close(move stream: AudioStream) needs { Playback }
+pub fn raylib.AudioStream.is_playing(stream: AudioStream) -> bool needs { Playback }
+pub fn raylib.AudioStream.needs_data(stream: AudioStream) -> bool needs { Playback }
+pub fn raylib.AudioStream.pause(stream: AudioStream) needs { Playback }
+pub fn raylib.AudioStream.play(stream: AudioStream) needs { Playback }
+pub fn raylib.AudioStream.resume(stream: AudioStream) needs { Playback }
+pub fn raylib.AudioStream.sample_rate(stream: AudioStream) -> u32
+pub fn raylib.AudioStream.set_mono(stream: AudioStream, enabled: bool) needs { Playback } fails { AudioError }
+pub fn raylib.AudioStream.set_pan(stream: AudioStream, value: f32) needs { Playback } fails { AudioError }
+pub fn raylib.AudioStream.set_pitch(stream: AudioStream, value: f32) needs { Playback } fails { AudioError }
+pub fn raylib.AudioStream.set_volume(stream: AudioStream, value: f32) needs { Playback } fails { AudioError }
+pub fn raylib.AudioStream.stop(stream: AudioStream) needs { Playback }
+pub fn raylib.AudioStream.update(stream: AudioStream, samples: [f32]) needs { Playback } fails { AudioError }
 @derive(Copy) pub struct AxisAngle { pub axis: Vector3, pub radians: f32 }
 pub const BEIGE: Color = Color { r: 211, g: 176, b: 131 }
 pub const BLACK: Color = Color { r: 0, g: 0, b: 0 }
@@ -45,59 +45,59 @@ pub const BROWN: Color = Color { r: 127, g: 106, b: 79 }
 @derive(Copy) pub struct Billboard.Transform { pub size: Vector2 pub origin: Vector2 = Vector2 { x: 0.0, y: 0.0 } pub up: Vector3 = Vector3 { y: 1.0 } pub rotation: f32 = 0.0 }
 @derive(Copy, Eq) pub enum BlendMode { Alpha, Additive, Multiplied, AddColors, SubtractColors, Premultiplied }
 @repr(C) @derive(Copy) pub struct BoundingBox { pub min: Vector3, pub max: Vector3 }
-pub fn BoundingBox.intersects(box: BoundingBox, other: BoundingBox) -> bool needs { Collision }
-pub fn BoundingBox.intersects_sphere(box: BoundingBox, sphere: Sphere) -> bool needs { Collision }
+pub fn raylib.BoundingBox.intersects(box: BoundingBox, other: BoundingBox) -> bool needs { Collision }
+pub fn raylib.BoundingBox.intersects_sphere(box: BoundingBox, sphere: Sphere) -> bool needs { Collision }
 @repr(C) @derive(Copy) pub struct Camera2D { pub offset: Vector2 = Vector2 { x: 0.0, y: 0.0 } pub target: Vector2 = Vector2 { x: 0.0, y: 0.0 } pub rotation: f32 = 0.0 pub zoom: f32 = 1.0 }
 impl Eq for raylib.Camera2D.Error
 @derive(Copy, Eq) pub enum Camera2D.Error { InvalidZoom, NonFinite }
-pub fn Camera2D.matrix(camera: Camera2D) -> Matrix needs { CameraMath } fails { Camera2D.Error }
-pub fn Camera2D.screen_to_world(camera: Camera2D, screen: Vector2) -> Vector2 needs { CameraMath } fails { Camera2D.Error }
-pub fn Camera2D.world_to_screen(camera: Camera2D, world: Vector2) -> Vector2 needs { CameraMath } fails { Camera2D.Error }
+pub fn raylib.Camera2D.matrix(camera: Camera2D) -> Matrix needs { CameraMath } fails { Camera2D.Error }
+pub fn raylib.Camera2D.screen_to_world(camera: Camera2D, screen: Vector2) -> Vector2 needs { CameraMath } fails { Camera2D.Error }
+pub fn raylib.Camera2D.world_to_screen(camera: Camera2D, world: Vector2) -> Vector2 needs { CameraMath } fails { Camera2D.Error }
 @derive(Copy) pub struct Camera3D { pub position: Vector3 = Vector3 { z: 10.0 } pub target: Vector3 = Vector3 {} pub up: Vector3 = Vector3 { y: 1.0 } pub fovy: f32 = 45.0 pub projection: Projection = .Perspective }
 impl Eq for raylib.Camera3D.Error
 impl Eq for raylib.Camera3D.Mode
 @derive(Copy, Eq) pub enum Camera3D.Error { NonFinite, InvalidBasis, InvalidField, InvalidViewport, InvalidProjection }
 @derive(Copy, Eq) pub enum Camera3D.Mode { Free, Orbital, FirstPerson, ThirdPerson }
-pub fn Camera3D.matrix(camera: Camera3D) -> Matrix needs { CameraMath } fails { Camera3D.Error }
-pub fn Camera3D.moved(camera: Camera3D, movement: Vector3, rotation: Vector3, zoom: f32) -> Camera3D needs { CameraMath } fails { Camera3D.Error }
-pub fn Camera3D.screen_to_world_ray(camera: Camera3D, screen: Vector2, viewport: Size) -> Ray needs { CameraMath } fails { Camera3D.Error }
-pub fn Camera3D.world_to_screen(camera: Camera3D, world: Vector3, viewport: Size) -> Vector2 needs { CameraMath } fails { Camera3D.Error }
-pub extern service CameraMath
+pub fn raylib.Camera3D.matrix(camera: Camera3D) -> Matrix needs { CameraMath } fails { Camera3D.Error }
+pub fn raylib.Camera3D.moved(camera: Camera3D, movement: Vector3, rotation: Vector3, zoom: f32) -> Camera3D needs { CameraMath } fails { Camera3D.Error }
+pub fn raylib.Camera3D.screen_to_world_ray(camera: Camera3D, screen: Vector2, viewport: Size) -> Ray needs { CameraMath } fails { Camera3D.Error }
+pub fn raylib.Camera3D.world_to_screen(camera: Camera3D, world: Vector3, viewport: Size) -> Vector2 needs { CameraMath } fails { Camera3D.Error }
+pub extern service raylib.CameraMath
 @derive(Copy) pub struct Capsule.Dimensions { pub radius: f32 pub rings: i32 = 8 pub slices: i32 = 16 }
 @derive(Copy) pub struct Circle { pub center: Vector2, pub radius: f32 }
-pub fn Circle.contains(circle: Circle, point: Vector2) -> bool needs { Collision }
-pub fn Circle.intersects(circle: Circle, other: Circle) -> bool needs { Collision }
-pub fn Circle.intersects_rectangle(circle: Circle, rect: Rectangle) -> bool needs { Collision }
-pub fn Circle.intersects_segment(circle: Circle, segment: Segment) -> bool needs { Collision }
+pub fn raylib.Circle.contains(circle: Circle, point: Vector2) -> bool needs { Collision }
+pub fn raylib.Circle.intersects(circle: Circle, other: Circle) -> bool needs { Collision }
+pub fn raylib.Circle.intersects_rectangle(circle: Circle, rect: Rectangle) -> bool needs { Collision }
+pub fn raylib.Circle.intersects_segment(circle: Circle, segment: Segment) -> bool needs { Collision }
 @repr(C) @derive(Copy, Eq) pub struct ClipRect { pub x: i32, pub y: i32, pub width: i32, pub height: i32 }
-pub extern service Clipboard
+pub extern service raylib.Clipboard
 impl Eq for raylib.Clipboard.Error
 @derive(Copy, Eq) pub enum Clipboard.Error { Unsupported, NotFocused, Timeout, Transfer, TooLarge, Allocation, Glfw(GlfwError), Unknown(i32) }
-pub extern service Collision
+pub extern service raylib.Collision
 @repr(C) @derive(Copy, Eq) pub struct Color { pub r: u8, pub g: u8, pub b: u8, pub a: u8 = 255 }
 impl Eq for raylib.Color.Error
 @derive(Copy, Eq) pub enum Color.Error { NonFinite, OutOfRange }
-pub fn Color.alpha_blend(dst: Color, src: Color, tint: Color) -> Color needs { ColorMath }
-pub fn Color.brightness(color: Color, factor: f32) -> Color needs { ColorMath } fails { Color.Error }
-pub fn Color.contrast(color: Color, factor: f32) -> Color needs { ColorMath } fails { Color.Error }
-pub fn Color.fade(color: Color, alpha: f32) -> Color needs { ColorMath } fails { Color.Error }
-pub fn Color.from_hex(value: u32) -> Color needs { ColorMath }
-pub fn Color.from_hsv(hsv: Hsv) -> Color needs { ColorMath } fails { Color.Error }
-pub fn Color.from_normalized(rgba: NormalizedColor) -> Color needs { ColorMath } fails { Color.Error }
-pub fn Color.is_equal(color: Color, other: Color) -> bool needs { ColorMath }
-pub fn Color.lerp(color: Color, other: Color, factor: f32) -> Color needs { ColorMath } fails { Color.Error }
-pub fn Color.normalized(color: Color) -> NormalizedColor needs { ColorMath }
-pub fn Color.tint(color: Color, tint: Color) -> Color needs { ColorMath }
-pub fn Color.to_hex(color: Color) -> u32 needs { ColorMath }
-pub fn Color.to_hsv(color: Color) -> Hsv needs { ColorMath }
-pub fn Color.with_alpha(color: Color, alpha: f32) -> Color needs { ColorMath } fails { Color.Error }
-pub extern service ColorMath
+pub fn raylib.Color.alpha_blend(dst: Color, src: Color, tint: Color) -> Color needs { ColorMath }
+pub fn raylib.Color.brightness(color: Color, factor: f32) -> Color needs { ColorMath } fails { Color.Error }
+pub fn raylib.Color.contrast(color: Color, factor: f32) -> Color needs { ColorMath } fails { Color.Error }
+pub fn raylib.Color.fade(color: Color, alpha: f32) -> Color needs { ColorMath } fails { Color.Error }
+pub fn raylib.Color.from_hex(value: u32) -> Color needs { ColorMath }
+pub fn raylib.Color.from_hsv(hsv: Hsv) -> Color needs { ColorMath } fails { Color.Error }
+pub fn raylib.Color.from_normalized(rgba: NormalizedColor) -> Color needs { ColorMath } fails { Color.Error }
+pub fn raylib.Color.is_equal(color: Color, other: Color) -> bool needs { ColorMath }
+pub fn raylib.Color.lerp(color: Color, other: Color, factor: f32) -> Color needs { ColorMath } fails { Color.Error }
+pub fn raylib.Color.normalized(color: Color) -> NormalizedColor needs { ColorMath }
+pub fn raylib.Color.tint(color: Color, tint: Color) -> Color needs { ColorMath }
+pub fn raylib.Color.to_hex(color: Color) -> u32 needs { ColorMath }
+pub fn raylib.Color.to_hsv(color: Color) -> Hsv needs { ColorMath }
+pub fn raylib.Color.with_alpha(color: Color, alpha: f32) -> Color needs { ColorMath } fails { Color.Error }
+pub extern service raylib.ColorMath
 @derive(Copy, Eq, Show) pub enum Compute.Binding { Buffer(u32), Image(u32) }
 @derive(Copy) pub struct Compute.Bindings { priv shader: view ComputeShader, priv entries: [NativeBinding] }
-pub fn Compute.Bindings.dispatch(bindings: Compute.Bindings, groups: Compute.Groups) needs { GpuCompute, Diagnostics } fails { Compute.Error }
-pub fn Compute.Bindings.with_buffer<T: ?Discard>(bindings: Compute.Bindings, binding: u32, mut buffer: ShaderBuffer, run: |Compute.Bindings| -> T from {} fails E) -> T from {} fails { Compute.Error, E }
-pub fn Compute.Bindings.with_image<T: ?Discard>(bindings: Compute.Bindings, binding: u32, mut texture: Texture, run: |Compute.Bindings| -> T from {} fails E) -> T from {} fails { Compute.Error, E }
-pub fn Compute.Bindings.with_read_image<T: ?Discard>(bindings: Compute.Bindings, binding: u32, texture: Texture, run: |Compute.Bindings| -> T from {} fails E) -> T from {} fails { Compute.Error, E }
+pub fn raylib.Compute.Bindings.dispatch(bindings: Compute.Bindings, groups: Compute.Groups) needs { GpuCompute, Diagnostics } fails { Compute.Error }
+pub fn raylib.Compute.Bindings.with_buffer<T: ?Discard>(bindings: Compute.Bindings, binding: u32, mut buffer: ShaderBuffer, run: |Compute.Bindings| -> T from {} fails E) -> T from {} fails { Compute.Error, E }
+pub fn raylib.Compute.Bindings.with_image<T: ?Discard>(bindings: Compute.Bindings, binding: u32, mut texture: Texture, run: |Compute.Bindings| -> T from {} fails E) -> T from {} fails { Compute.Error, E }
+pub fn raylib.Compute.Bindings.with_read_image<T: ?Discard>(bindings: Compute.Bindings, binding: u32, texture: Texture, run: |Compute.Bindings| -> T from {} fails E) -> T from {} fails { Compute.Error, E }
 impl Eq for raylib.Compute.Binding
 impl Eq for raylib.Compute.Error
 impl Eq for raylib.Compute.Groups
@@ -106,9 +106,9 @@ impl Eq for raylib.Compute.Limits
 @derive(Copy, Eq, Show) pub enum Compute.Error { Unsupported, MissingSource, TooLong, Compile, Link, Allocation, Device, UnsupportedLayout InvalidSize, OutOfBounds InactiveBinding(Compute.Binding) DuplicateBinding(Compute.Binding) MissingBinding(Compute.Binding) BufferTooSmall { binding: u32, required: u64, actual: u64 } InvalidImage(u32) InvalidGroups { requested: Compute.Groups, limit: Compute.Groups } Unknown(i32) }
 @repr(C) @derive(Copy, Eq, Show) pub struct Compute.Groups { pub x: u32, pub y: u32 = 1, pub z: u32 = 1 }
 @derive(Copy, Eq, Show) pub enum Compute.ImageFormat { R8, Rg8, Rgba8, R16f, R32f, Rgba16f, Rgba32f }
-pub fn Compute.ImageFormat.from_pixel_format(format: PixelFormat) -> Option<Compute.ImageFormat>
-pub fn Compute.ImageFormat.glsl(format: Compute.ImageFormat) -> str
-pub fn Compute.ImageFormat.pixel_format(format: Compute.ImageFormat) -> PixelFormat
+pub fn raylib.Compute.ImageFormat.from_pixel_format(format: PixelFormat) -> Option<Compute.ImageFormat>
+pub fn raylib.Compute.ImageFormat.glsl(format: Compute.ImageFormat) -> str
+pub fn raylib.Compute.ImageFormat.pixel_format(format: Compute.ImageFormat) -> PixelFormat
 @repr(C) @derive(Copy, Eq, Show) pub struct Compute.Limits { pub storage_bindings: u32 = 0 pub storage_blocks: u32 = 0 pub image_units: u32 = 0 pub image_uniforms: u32 = 0 pub storage_block_bytes: u64 = 0 pub group_counts: Compute.Groups = Compute.Groups { x: 0, y: 0, z: 0 } }
 impl Show for raylib.Compute.Binding
 impl Show for raylib.Compute.Error
@@ -116,14 +116,14 @@ impl Show for raylib.Compute.Groups
 impl Show for raylib.Compute.ImageFormat
 impl Show for raylib.Compute.Limits
 pub linear struct ComputeShader { priv program: Shader priv limits: Compute.Limits priv layout: Vec<NativeBinding> }
-pub fn ComputeShader.bindings(shader: ComputeShader) -> Compute.Bindings from { shader }
-pub fn ComputeShader.close(move shader: ComputeShader) needs { GpuCompute, Diagnostics }
-pub fn ComputeShader.uniform(shader: ComputeShader, name: str) -> Uniform from { shader } needs { Graphics } fails { Shader.Error, std.Malformed }
+pub fn raylib.ComputeShader.bindings(shader: ComputeShader) -> Compute.Bindings from { shader }
+pub fn raylib.ComputeShader.close(move shader: ComputeShader) needs { GpuCompute, Diagnostics }
+pub fn raylib.ComputeShader.uniform(shader: ComputeShader, name: str) -> Uniform from { shader } needs { Graphics } fails { Shader.Error, std.Malformed }
 pub linear struct Cubemap { priv raw: NativeTexture, priv device: view TextureDevice }
 impl Eq for raylib.Cubemap.Layout
 @derive(Copy, Eq) pub enum Cubemap.Layout { Vertical, Horizontal, Cross3x4, Cross4x3 }
-pub fn Cubemap.close(move cube: Cubemap) needs { Graphics, Diagnostics }
-pub fn Cubemap.face_size(cube: Cubemap) -> i32
+pub fn raylib.Cubemap.close(move cube: Cubemap) needs { Graphics, Diagnostics }
+pub fn raylib.Cubemap.face_size(cube: Cubemap) -> i32
 @derive(Copy) pub struct Cylinder.Dimensions { pub base_radius: f32 pub top_radius: f32 pub height: f32 pub sides: i32 = 16 }
 @derive(Copy) pub struct Cylinder.Profile { pub start_radius: f32 pub end_radius: f32 pub sides: i32 = 16 }
 pub const DARKBLUE: Color = Color { r: 0, g: 82, b: 172 }
@@ -136,8 +136,8 @@ pub bundle Desktop = { WindowHost, Clipboard, Timing, Input, Graphics, GpuComput
 pub struct Diagnostic { pub level: Diagnostic.Level pub glfw_error: Option<GlfwError> pub message: Vec<u8> pub truncated: bool pub dropped_before: u32 }
 impl Eq for raylib.Diagnostic.Level
 @derive(Copy, Eq) pub enum Diagnostic.Level { Trace, Debug, Info, Warning, Error, Fatal, Unknown(i32) }
-pub fn Diagnostic.next() -> Option<Diagnostic> needs { Diagnostics }
-pub extern service Diagnostics
+pub fn raylib.Diagnostic.next() -> Option<Diagnostic> needs { Diagnostics }
+pub extern service raylib.Diagnostics
 pub const EPSILON: f32 = 0.000001
 impl Eq for raylib.AudioError
 impl Eq for raylib.BlendMode
@@ -164,116 +164,116 @@ impl Eq for raylib.Font.Error
 impl Eq for raylib.Font.Raster
 @derive(Copy, Eq) pub enum Font.Error { InvalidSize, InvalidCodepoint, InvalidSpacing, InvalidTransform, TooLarge, Allocation Decode, NoGlyphs, InvalidBitmap, DefaultUnavailable, Unknown(i32) }
 @derive(Copy, Eq) pub enum Font.Raster { Smooth, Bitmap, Sdf }
-pub fn Font.base_size(font: Font) -> i32
-pub fn Font.close(move font: Font) needs { Images, Graphics, Diagnostics }
-pub fn Font.glyph(font: Font, point: i32) -> Glyph needs { Images } fails { Font.Error }
-pub fn Font.glyph_count(font: Font) -> i32
-pub fn Font.measure(font: Font, text: str, style: TextStyle) -> Vector2 needs { Images } fails { Font.Error, std.Malformed }
-pub fn Font.measure_codepoints(font: Font, points: [i32], style: TextStyle) -> Vector2 needs { Images } fails { Font.Error }
-pub fn Font.set_filter(mut font: Font, filter: Texture.Filter) needs { Graphics, Diagnostics } fails { Texture.Error }
-pub fn Font.text_image(font: Font, text: str, spacing: i32, color: Color) -> Image needs { Images } fails { Image.Error, std.Malformed }
-pub fn Font.texture(font: Font) -> view Texture
+pub fn raylib.Font.base_size(font: Font) -> i32
+pub fn raylib.Font.close(move font: Font) needs { Images, Graphics, Diagnostics }
+pub fn raylib.Font.glyph(font: Font, point: i32) -> Glyph needs { Images } fails { Font.Error }
+pub fn raylib.Font.glyph_count(font: Font) -> i32
+pub fn raylib.Font.measure(font: Font, text: str, style: TextStyle) -> Vector2 needs { Images } fails { Font.Error, std.Malformed }
+pub fn raylib.Font.measure_codepoints(font: Font, points: [i32], style: TextStyle) -> Vector2 needs { Images } fails { Font.Error }
+pub fn raylib.Font.set_filter(mut font: Font, filter: Texture.Filter) needs { Graphics, Diagnostics } fails { Texture.Error }
+pub fn raylib.Font.text_image(font: Font, text: str, spacing: i32, color: Color) -> Image needs { Images } fails { Image.Error, std.Malformed }
+pub fn raylib.Font.texture(font: Font) -> view Texture
 pub linear struct FontAtlas { priv raw: NativeFont, priv pixels: Image }
-pub fn FontAtlas.base_size(atlas: FontAtlas) -> i32
-pub fn FontAtlas.close(move atlas: FontAtlas) needs { Images }
-pub fn FontAtlas.decode(bytes: [u8], size: i32, points: [i32], raster: Font.Raster) -> FontAtlas needs { Images } fails { Font.Error }
-pub fn FontAtlas.from_image(image: Image, key: Color, first: i32) -> FontAtlas needs { Images } fails { Font.Error }
-pub fn FontAtlas.glyph(atlas: FontAtlas, point: i32) -> Glyph needs { Images } fails { Font.Error }
-pub fn FontAtlas.glyph_count(atlas: FontAtlas) -> i32
-pub fn FontAtlas.image(atlas: FontAtlas) -> view Image
-pub fn FontAtlas.load(path: str, size: i32, points: [i32], raster: Font.Raster) -> FontAtlas needs { Images, std.sys.Fs } fails { Font.Error, std.sys.IoError }
-pub fn FontAtlas.measure(atlas: FontAtlas, text: str, style: TextStyle) -> Vector2 needs { Images } fails { Font.Error, std.Malformed }
-pub fn FontAtlas.measure_codepoints(atlas: FontAtlas, points: [i32], style: TextStyle) -> Vector2 needs { Images } fails { Font.Error }
-pub fn FontAtlas.text_image(atlas: FontAtlas, text: str, spacing: i32, color: Color) -> Image needs { Images } fails { Image.Error, std.Malformed }
+pub fn raylib.FontAtlas.base_size(atlas: FontAtlas) -> i32
+pub fn raylib.FontAtlas.close(move atlas: FontAtlas) needs { Images }
+pub fn raylib.FontAtlas.decode(bytes: [u8], size: i32, points: [i32], raster: Font.Raster) -> FontAtlas needs { Images } fails { Font.Error }
+pub fn raylib.FontAtlas.from_image(image: Image, key: Color, first: i32) -> FontAtlas needs { Images } fails { Font.Error }
+pub fn raylib.FontAtlas.glyph(atlas: FontAtlas, point: i32) -> Glyph needs { Images } fails { Font.Error }
+pub fn raylib.FontAtlas.glyph_count(atlas: FontAtlas) -> i32
+pub fn raylib.FontAtlas.image(atlas: FontAtlas) -> view Image
+pub fn raylib.FontAtlas.load(path: str, size: i32, points: [i32], raster: Font.Raster) -> FontAtlas needs { Images, std.sys.Fs } fails { Font.Error, std.sys.IoError }
+pub fn raylib.FontAtlas.measure(atlas: FontAtlas, text: str, style: TextStyle) -> Vector2 needs { Images } fails { Font.Error, std.Malformed }
+pub fn raylib.FontAtlas.measure_codepoints(atlas: FontAtlas, points: [i32], style: TextStyle) -> Vector2 needs { Images } fails { Font.Error }
+pub fn raylib.FontAtlas.text_image(atlas: FontAtlas, text: str, spacing: i32, color: Color) -> Image needs { Images } fails { Image.Error, std.Malformed }
 pub linear struct Frame { priv slot: view FrameSlot }
 impl Eq for raylib.Frame.ScreenshotError
 impl Eq for raylib.Frame.TextError
 @derive(Copy, Eq) pub enum Frame.ScreenshotError { Open(std.os.Errno) Write(std.os.Errno) ShortWrite(std.os.Errno) Close(std.os.Errno) Export }
 @derive(Copy, Eq) pub enum Frame.TextError { TooLong, DefaultFontUnavailable }
-pub fn Frame.capture(frame: Frame) -> Image needs { Graphics, Images, Diagnostics } fails { Image.Error }
-pub fn Frame.clear(frame: Frame, color: Color) needs { Graphics }
-pub fn Frame.draw_bezier_line(frame: Frame, line: Segment, thickness: f32, color: Color) needs { Graphics }
-pub fn Frame.draw_circle(frame: Frame, center: Vector2, radius: f32, color: Color) needs { Graphics }
-pub fn Frame.draw_circle_at(frame: Frame, x: i32, y: i32, radius: f32, color: Color) needs { Graphics }
-pub fn Frame.draw_circle_gradient(frame: Frame, center: Vector2, radius: f32, inner: Color, outer: Color) needs { Graphics }
-pub fn Frame.draw_circle_outline(frame: Frame, center: Vector2, radius: f32, color: Color) needs { Graphics }
-pub fn Frame.draw_circle_outline_at(frame: Frame, x: i32, y: i32, radius: f32, color: Color) needs { Graphics }
-pub fn Frame.draw_circle_sector(frame: Frame, center: Vector2, radius: f32, arc: Arc, color: Color) needs { Graphics }
-pub fn Frame.draw_circle_sector_outline(frame: Frame, center: Vector2, radius: f32, arc: Arc, color: Color) needs { Graphics }
-pub fn Frame.draw_codepoint(frame: Frame, font: Font, point: i32, position: Vector2, size: f32, color: Color) needs { Graphics, Diagnostics } fails { Font.Error }
-pub fn Frame.draw_codepoints(frame: Frame, font: Font, points: [i32], position: Vector2, style: TextStyle, color: Color) needs { Graphics, Diagnostics } fails { Font.Error }
-pub fn Frame.draw_dashed_line(frame: Frame, line: Segment, dash: u16, gap: u16, color: Color) needs { Graphics } fails { std.Overflow }
-pub fn Frame.draw_ellipse(frame: Frame, center: Vector2, radius_x: f32, radius_y: f32, color: Color) needs { Graphics }
-pub fn Frame.draw_ellipse_at(frame: Frame, x: i32, y: i32, radius_x: f32, radius_y: f32, color: Color) needs { Graphics }
-pub fn Frame.draw_ellipse_outline(frame: Frame, center: Vector2, radius_x: f32, radius_y: f32, color: Color) needs { Graphics }
-pub fn Frame.draw_ellipse_outline_at(frame: Frame, x: i32, y: i32, radius_x: f32, radius_y: f32, color: Color) needs { Graphics }
-pub fn Frame.draw_fps(frame: Frame, x: i32, y: i32) needs { WindowHost, Graphics, Timing, Diagnostics }
-pub fn Frame.draw_horizontal_gradient(frame: Frame, rect: ClipRect, left: Color, right: Color) needs { Graphics }
-pub fn Frame.draw_line(frame: Frame, line: Segment, color: Color) needs { Graphics }
-pub fn Frame.draw_line_at(frame: Frame, x1: i32, y1: i32, x2: i32, y2: i32, color: Color) needs { Graphics }
-pub fn Frame.draw_line_strip(frame: Frame, points: [Vector2], color: Color) needs { Graphics } fails { std.Overflow }
-pub fn Frame.draw_patch(frame: Frame, texture: Texture, patch: Patch, dest: Rectangle, origin: Vector2, rotation: f32, tint: Color) needs { Graphics } fails { Texture.Error }
-pub fn Frame.draw_pixel(frame: Frame, position: Vector2, color: Color) needs { Graphics }
-pub fn Frame.draw_pixel_at(frame: Frame, x: i32, y: i32, color: Color) needs { Graphics }
-pub fn Frame.draw_polygon(frame: Frame, polygon: RegularPolygon, color: Color) needs { Graphics }
-pub fn Frame.draw_polygon_outline(frame: Frame, polygon: RegularPolygon, color: Color) needs { Graphics }
-pub fn Frame.draw_rectangle(frame: Frame, rect: Rectangle, color: Color) needs { Graphics }
-pub fn Frame.draw_rectangle_at(frame: Frame, x: i32, y: i32, width: i32, height: i32, color: Color) needs { Graphics }
-pub fn Frame.draw_rectangle_gradient(frame: Frame, rect: Rectangle, corners: GradientCorners) needs { Graphics }
-pub fn Frame.draw_rectangle_outline(frame: Frame, rect: Rectangle, thickness: f32, color: Color) needs { Graphics }
-pub fn Frame.draw_rectangle_outline_at(frame: Frame, x: i32, y: i32, width: i32, height: i32, color: Color) needs { Graphics }
-pub fn Frame.draw_ring(frame: Frame, center: Vector2, inner: f32, outer: f32, arc: Arc, color: Color) needs { Graphics }
-pub fn Frame.draw_ring_outline(frame: Frame, center: Vector2, inner: f32, outer: f32, arc: Arc, color: Color) needs { Graphics }
-pub fn Frame.draw_rotated_rectangle(frame: Frame, rect: Rectangle, origin: Vector2, rotation: f32, color: Color) needs { Graphics }
-pub fn Frame.draw_rotated_text(frame: Frame, font: Font, text: str, position: Vector2, origin: Vector2, angle: f32, style: TextStyle, color: Color) needs { Graphics, Diagnostics } fails { Font.Error, std.Malformed }
-pub fn Frame.draw_rounded_rectangle(frame: Frame, rect: Rectangle, roundness: f32, segments: u16, color: Color) needs { Graphics }
-pub fn Frame.draw_rounded_rectangle_outline(frame: Frame, rect: Rectangle, roundness: f32, segments: u16, color: Color) needs { Graphics }
-pub fn Frame.draw_sized_rectangle(frame: Frame, position: Vector2, size: Vector2, color: Color) needs { Graphics }
-pub fn Frame.draw_spline(frame: Frame, kind: SplineKind, points: [Vector2], thickness: f32, color: Color) needs { Graphics } fails { std.Overflow }
-pub fn Frame.draw_spline_segment(frame: Frame, segment: SplineSegment, thickness: f32, color: Color) needs { Graphics }
-pub fn Frame.draw_sprite(frame: Frame, texture: Texture, source: Rectangle, dest: Rectangle, origin: Vector2, rotation: f32, tint: Color) needs { Graphics }
-pub fn Frame.draw_text(frame: Frame, text: str, x: i32, y: i32, size: i32, color: Color) needs { Graphics, Diagnostics } fails { Frame.TextError, std.Malformed }
-pub fn Frame.draw_text_ex(frame: Frame, font: Font, text: str, position: Vector2, style: TextStyle, color: Color) needs { Graphics, Diagnostics } fails { Font.Error, std.Malformed }
-pub fn Frame.draw_texture(frame: Frame, texture: Texture, position: Vector2, tint: Color) needs { Graphics }
-pub fn Frame.draw_texture_at(frame: Frame, texture: Texture, x: i32, y: i32, tint: Color) needs { Graphics }
-pub fn Frame.draw_texture_region(frame: Frame, texture: Texture, source: Rectangle, position: Vector2, tint: Color) needs { Graphics }
-pub fn Frame.draw_thick_circle_outline(frame: Frame, center: Vector2, radius: f32, thickness: f32, color: Color) needs { Graphics }
-pub fn Frame.draw_thick_circle_sector_outline(frame: Frame, center: Vector2, radius: f32, arc: Arc, thickness: f32, color: Color) needs { Graphics }
-pub fn Frame.draw_thick_ellipse_outline(frame: Frame, center: Vector2, radius_x: f32, radius_y: f32, thickness: f32, color: Color) needs { Graphics }
-pub fn Frame.draw_thick_line(frame: Frame, line: Segment, thickness: f32, color: Color) needs { Graphics }
-pub fn Frame.draw_thick_polygon_outline(frame: Frame, polygon: RegularPolygon, thickness: f32, color: Color) needs { Graphics }
-pub fn Frame.draw_thick_ring_outline(frame: Frame, center: Vector2, inner: f32, outer: f32, arc: Arc, thickness: f32, color: Color) needs { Graphics }
-pub fn Frame.draw_thick_rounded_rectangle_outline(frame: Frame, rect: Rectangle, roundness: f32, segments: u16, thickness: f32, color: Color) needs { Graphics }
-pub fn Frame.draw_thick_triangle_outline(frame: Frame, triangle: Triangle, thickness: f32, color: Color) needs { Graphics }
-pub fn Frame.draw_transformed_texture(frame: Frame, texture: Texture, position: Vector2, rotation: f32, scale: f32, tint: Color) needs { Graphics }
-pub fn Frame.draw_triangle(frame: Frame, triangle: Triangle, color: Color) needs { Graphics }
-pub fn Frame.draw_triangle_fan(frame: Frame, points: [Vector2], color: Color) needs { Graphics } fails { std.Overflow }
-pub fn Frame.draw_triangle_gradient(frame: Frame, triangle: Triangle, a: Color, b: Color, c: Color) needs { Graphics }
-pub fn Frame.draw_triangle_outline(frame: Frame, triangle: Triangle, color: Color) needs { Graphics }
-pub fn Frame.draw_triangle_strip(frame: Frame, points: [Vector2], color: Color) needs { Graphics } fails { std.Overflow }
-pub fn Frame.draw_vertical_gradient(frame: Frame, rect: ClipRect, top: Color, bottom: Color) needs { Graphics }
-pub fn Frame.finish(move frame: Frame) needs { WindowHost, Graphics, Timing, Input, Screenshots, Diagnostics } fails { Frame.ScreenshotError }
-pub fn Frame.measure_text(frame: Frame, text: str, size: i32) -> Vector2 needs { Graphics } fails { Frame.TextError, std.Malformed }
-pub fn Frame.spaced_text_image(frame: Frame, text: str, size: i32, spacing: i32, color: Color) -> Image needs { Graphics, Images } fails { Image.Error, std.Malformed }
-pub fn Frame.text_image(frame: Frame, text: str, size: i32, color: Color) -> Image needs { Graphics, Images } fails { Image.Error, std.Malformed }
-pub fn Frame.with_3d<T: ?Discard>(frame: Frame, camera: Camera3D, draw: |Scene3D| -> T fails E) -> T from { draw } needs { Graphics, CameraMath } fails { Camera3D.Error, E }
-pub fn Frame.with_blend<T: ?Discard>(frame: Frame, mode: BlendMode, draw: |Frame| -> T fails E) -> T from { draw } needs { Graphics } fails E
-pub fn Frame.with_camera<T: ?Discard>(frame: Frame, camera: Camera2D, draw: |Frame| -> T fails E) -> T from { draw } needs { Graphics } fails { Camera2D.Error, E }
-pub fn Frame.with_clip<T: ?Discard>(frame: Frame, rect: ClipRect, draw: |Frame| -> T fails E) -> Option<T> from { draw } needs { Graphics } fails E
-pub fn Frame.with_sampler<T: ?Discard>(frame: Frame, uniform: Uniform, texture: Texture, draw: |Frame| -> T fails E) -> T from { draw } needs { Graphics } fails { Shader.Error, E }
-pub fn Frame.with_shader<T: ?Discard>(frame: Frame, shader: Shader, draw: |Frame| -> T fails E) -> T from { draw } needs { Graphics } fails E
-pub fn Frame.with_shapes_texture<T: ?Discard>(frame: Frame, texture: Texture, area: ClipRect, draw: |Frame| -> T fails E) -> T from { draw } needs { Graphics } fails { Texture.Error, E }
-pub fn Frame.with_target<T: ?Discard>(frame: Frame, mut target: RenderTexture, draw: |Frame| -> T fails E) -> T from { draw } needs { Graphics } fails E
+pub fn raylib.Frame.capture(frame: Frame) -> Image needs { Graphics, Images, Diagnostics } fails { Image.Error }
+pub fn raylib.Frame.clear(frame: Frame, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_bezier_line(frame: Frame, line: Segment, thickness: f32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_circle(frame: Frame, center: Vector2, radius: f32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_circle_at(frame: Frame, x: i32, y: i32, radius: f32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_circle_gradient(frame: Frame, center: Vector2, radius: f32, inner: Color, outer: Color) needs { Graphics }
+pub fn raylib.Frame.draw_circle_outline(frame: Frame, center: Vector2, radius: f32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_circle_outline_at(frame: Frame, x: i32, y: i32, radius: f32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_circle_sector(frame: Frame, center: Vector2, radius: f32, arc: Arc, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_circle_sector_outline(frame: Frame, center: Vector2, radius: f32, arc: Arc, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_codepoint(frame: Frame, font: Font, point: i32, position: Vector2, size: f32, color: Color) needs { Graphics, Diagnostics } fails { Font.Error }
+pub fn raylib.Frame.draw_codepoints(frame: Frame, font: Font, points: [i32], position: Vector2, style: TextStyle, color: Color) needs { Graphics, Diagnostics } fails { Font.Error }
+pub fn raylib.Frame.draw_dashed_line(frame: Frame, line: Segment, dash: u16, gap: u16, color: Color) needs { Graphics } fails { std.Overflow }
+pub fn raylib.Frame.draw_ellipse(frame: Frame, center: Vector2, radius_x: f32, radius_y: f32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_ellipse_at(frame: Frame, x: i32, y: i32, radius_x: f32, radius_y: f32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_ellipse_outline(frame: Frame, center: Vector2, radius_x: f32, radius_y: f32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_ellipse_outline_at(frame: Frame, x: i32, y: i32, radius_x: f32, radius_y: f32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_fps(frame: Frame, x: i32, y: i32) needs { WindowHost, Graphics, Timing, Diagnostics }
+pub fn raylib.Frame.draw_horizontal_gradient(frame: Frame, rect: ClipRect, left: Color, right: Color) needs { Graphics }
+pub fn raylib.Frame.draw_line(frame: Frame, line: Segment, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_line_at(frame: Frame, x1: i32, y1: i32, x2: i32, y2: i32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_line_strip(frame: Frame, points: [Vector2], color: Color) needs { Graphics } fails { std.Overflow }
+pub fn raylib.Frame.draw_patch(frame: Frame, texture: Texture, patch: Patch, dest: Rectangle, origin: Vector2, rotation: f32, tint: Color) needs { Graphics } fails { Texture.Error }
+pub fn raylib.Frame.draw_pixel(frame: Frame, position: Vector2, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_pixel_at(frame: Frame, x: i32, y: i32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_polygon(frame: Frame, polygon: RegularPolygon, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_polygon_outline(frame: Frame, polygon: RegularPolygon, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_rectangle(frame: Frame, rect: Rectangle, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_rectangle_at(frame: Frame, x: i32, y: i32, width: i32, height: i32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_rectangle_gradient(frame: Frame, rect: Rectangle, corners: GradientCorners) needs { Graphics }
+pub fn raylib.Frame.draw_rectangle_outline(frame: Frame, rect: Rectangle, thickness: f32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_rectangle_outline_at(frame: Frame, x: i32, y: i32, width: i32, height: i32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_ring(frame: Frame, center: Vector2, inner: f32, outer: f32, arc: Arc, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_ring_outline(frame: Frame, center: Vector2, inner: f32, outer: f32, arc: Arc, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_rotated_rectangle(frame: Frame, rect: Rectangle, origin: Vector2, rotation: f32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_rotated_text(frame: Frame, font: Font, text: str, position: Vector2, origin: Vector2, angle: f32, style: TextStyle, color: Color) needs { Graphics, Diagnostics } fails { Font.Error, std.Malformed }
+pub fn raylib.Frame.draw_rounded_rectangle(frame: Frame, rect: Rectangle, roundness: f32, segments: u16, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_rounded_rectangle_outline(frame: Frame, rect: Rectangle, roundness: f32, segments: u16, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_sized_rectangle(frame: Frame, position: Vector2, size: Vector2, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_spline(frame: Frame, kind: SplineKind, points: [Vector2], thickness: f32, color: Color) needs { Graphics } fails { std.Overflow }
+pub fn raylib.Frame.draw_spline_segment(frame: Frame, segment: SplineSegment, thickness: f32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_sprite(frame: Frame, texture: Texture, source: Rectangle, dest: Rectangle, origin: Vector2, rotation: f32, tint: Color) needs { Graphics }
+pub fn raylib.Frame.draw_text(frame: Frame, text: str, x: i32, y: i32, size: i32, color: Color) needs { Graphics, Diagnostics } fails { Frame.TextError, std.Malformed }
+pub fn raylib.Frame.draw_text_ex(frame: Frame, font: Font, text: str, position: Vector2, style: TextStyle, color: Color) needs { Graphics, Diagnostics } fails { Font.Error, std.Malformed }
+pub fn raylib.Frame.draw_texture(frame: Frame, texture: Texture, position: Vector2, tint: Color) needs { Graphics }
+pub fn raylib.Frame.draw_texture_at(frame: Frame, texture: Texture, x: i32, y: i32, tint: Color) needs { Graphics }
+pub fn raylib.Frame.draw_texture_region(frame: Frame, texture: Texture, source: Rectangle, position: Vector2, tint: Color) needs { Graphics }
+pub fn raylib.Frame.draw_thick_circle_outline(frame: Frame, center: Vector2, radius: f32, thickness: f32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_thick_circle_sector_outline(frame: Frame, center: Vector2, radius: f32, arc: Arc, thickness: f32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_thick_ellipse_outline(frame: Frame, center: Vector2, radius_x: f32, radius_y: f32, thickness: f32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_thick_line(frame: Frame, line: Segment, thickness: f32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_thick_polygon_outline(frame: Frame, polygon: RegularPolygon, thickness: f32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_thick_ring_outline(frame: Frame, center: Vector2, inner: f32, outer: f32, arc: Arc, thickness: f32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_thick_rounded_rectangle_outline(frame: Frame, rect: Rectangle, roundness: f32, segments: u16, thickness: f32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_thick_triangle_outline(frame: Frame, triangle: Triangle, thickness: f32, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_transformed_texture(frame: Frame, texture: Texture, position: Vector2, rotation: f32, scale: f32, tint: Color) needs { Graphics }
+pub fn raylib.Frame.draw_triangle(frame: Frame, triangle: Triangle, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_triangle_fan(frame: Frame, points: [Vector2], color: Color) needs { Graphics } fails { std.Overflow }
+pub fn raylib.Frame.draw_triangle_gradient(frame: Frame, triangle: Triangle, a: Color, b: Color, c: Color) needs { Graphics }
+pub fn raylib.Frame.draw_triangle_outline(frame: Frame, triangle: Triangle, color: Color) needs { Graphics }
+pub fn raylib.Frame.draw_triangle_strip(frame: Frame, points: [Vector2], color: Color) needs { Graphics } fails { std.Overflow }
+pub fn raylib.Frame.draw_vertical_gradient(frame: Frame, rect: ClipRect, top: Color, bottom: Color) needs { Graphics }
+pub fn raylib.Frame.finish(move frame: Frame) needs { WindowHost, Graphics, Timing, Input, Screenshots, Diagnostics } fails { Frame.ScreenshotError }
+pub fn raylib.Frame.measure_text(frame: Frame, text: str, size: i32) -> Vector2 needs { Graphics } fails { Frame.TextError, std.Malformed }
+pub fn raylib.Frame.spaced_text_image(frame: Frame, text: str, size: i32, spacing: i32, color: Color) -> Image needs { Graphics, Images } fails { Image.Error, std.Malformed }
+pub fn raylib.Frame.text_image(frame: Frame, text: str, size: i32, color: Color) -> Image needs { Graphics, Images } fails { Image.Error, std.Malformed }
+pub fn raylib.Frame.with_3d<T: ?Discard>(frame: Frame, camera: Camera3D, draw: |Scene3D| -> T fails E) -> T from { draw } needs { Graphics, CameraMath } fails { Camera3D.Error, E }
+pub fn raylib.Frame.with_blend<T: ?Discard>(frame: Frame, mode: BlendMode, draw: |Frame| -> T fails E) -> T from { draw } needs { Graphics } fails E
+pub fn raylib.Frame.with_camera<T: ?Discard>(frame: Frame, camera: Camera2D, draw: |Frame| -> T fails E) -> T from { draw } needs { Graphics } fails { Camera2D.Error, E }
+pub fn raylib.Frame.with_clip<T: ?Discard>(frame: Frame, rect: ClipRect, draw: |Frame| -> T fails E) -> Option<T> from { draw } needs { Graphics } fails E
+pub fn raylib.Frame.with_sampler<T: ?Discard>(frame: Frame, uniform: Uniform, texture: Texture, draw: |Frame| -> T fails E) -> T from { draw } needs { Graphics } fails { Shader.Error, E }
+pub fn raylib.Frame.with_shader<T: ?Discard>(frame: Frame, shader: Shader, draw: |Frame| -> T fails E) -> T from { draw } needs { Graphics } fails E
+pub fn raylib.Frame.with_shapes_texture<T: ?Discard>(frame: Frame, texture: Texture, area: ClipRect, draw: |Frame| -> T fails E) -> T from { draw } needs { Graphics } fails { Texture.Error, E }
+pub fn raylib.Frame.with_target<T: ?Discard>(frame: Frame, mut target: RenderTexture, draw: |Frame| -> T fails E) -> T from { draw } needs { Graphics } fails E
 pub linear struct Framebuffer { priv slot: FrameSlot, pub textures: TextureDevice }
 @derive(Copy, Eq) pub struct Framebuffer.BufferTooSmall {}
 impl Eq for raylib.Framebuffer.BufferTooSmall
 impl Eq for raylib.Framebuffer.OpenError
 @derive(Copy, Eq) pub enum Framebuffer.OpenError { InvalidSize TooLarge AlreadyOpen WrongThread WorkingDirectory(std.os.Errno) BackendUnavailable Allocation Unknown(i32) }
-pub fn Framebuffer.close(move buffer: Framebuffer) needs { FramebufferHost, Graphics, Diagnostics }
-pub fn Framebuffer.draw<T: ?Discard>(mut buffer: Framebuffer, draw: |Frame| -> T fails E) -> T from { draw } needs { FramebufferHost, Graphics, Timing, Diagnostics } fails E
-pub fn Framebuffer.open(width: i32, height: i32) -> Framebuffer needs { FramebufferHost, Graphics, Timing, WorkingDirectory, RandomSeed, Diagnostics } fails { Framebuffer.OpenError }
-pub fn Framebuffer.read_pixels(buffer: Framebuffer, mut out: [Color]) needs { FramebufferHost } fails { Framebuffer.BufferTooSmall }
-pub extern service FramebufferHost
+pub fn raylib.Framebuffer.close(move buffer: Framebuffer) needs { FramebufferHost, Graphics, Diagnostics }
+pub fn raylib.Framebuffer.draw<T: ?Discard>(mut buffer: Framebuffer, draw: |Frame| -> T fails E) -> T from { draw } needs { FramebufferHost, Graphics, Timing, Diagnostics } fails E
+pub fn raylib.Framebuffer.open(width: i32, height: i32) -> Framebuffer needs { FramebufferHost, Graphics, Timing, WorkingDirectory, RandomSeed, Diagnostics } fails { Framebuffer.OpenError }
+pub fn raylib.Framebuffer.read_pixels(buffer: Framebuffer, mut out: [Color]) needs { FramebufferHost } fails { Framebuffer.BufferTooSmall }
+pub extern service raylib.FramebufferHost
 pub const GAMEPAD_SLOTS: i32 = 4
 pub const GOLD: Color = Color { r: 255, g: 203, b: 0 }
 pub const GRAY: Color = Color { r: 130, g: 130, b: 130 }
@@ -283,23 +283,23 @@ pub const GREEN: Color = Color { r: 0, g: 228, b: 48 }
 @derive(Copy, Eq) pub enum Gesture { Tap, DoubleTap, Hold, Drag, SwipeRight, SwipeLeft, SwipeUp, SwipeDown, PinchIn, PinchOut }
 @derive(Copy, Eq) pub enum GlfwError { NotInitialized NoCurrentContext InvalidEnum InvalidValue OutOfMemory ApiUnavailable VersionUnavailable PlatformError FormatUnavailable NoWindowContext CursorUnavailable FeatureUnavailable FeatureUnimplemented PlatformUnavailable Unknown(i32) }
 @repr(C) @derive(Copy) pub struct Glyph { pub index: i32 = 0 pub codepoint: i32 = 0 pub offset_x: i32 = 0 pub offset_y: i32 = 0 pub advance: i32 = 0 pub source: Rectangle = Rectangle { x: 0.0, y: 0.0, width: 0.0, height: 0.0 } }
-pub extern service GpuCompute
+pub extern service raylib.GpuCompute
 pub linear struct GpuMesh { priv geometry: Mesh, priv device: view TextureDevice }
-pub fn GpuMesh.close(move uploaded: GpuMesh) needs { Graphics, Diagnostics, Meshes }
-pub fn GpuMesh.into_mesh(move uploaded: GpuMesh) -> Mesh needs { Graphics, Diagnostics }
-pub fn GpuMesh.mesh(uploaded: GpuMesh) -> view Mesh
-pub fn GpuMesh.update_normals(mut uploaded: GpuMesh, first: i32, values: [Vector3]) needs { Graphics, Diagnostics, Meshes } fails { Mesh.Error }
-pub fn GpuMesh.update_positions(mut uploaded: GpuMesh, first: i32, values: [Vector3]) needs { Graphics, Diagnostics, Meshes } fails { Mesh.Error }
-pub fn GpuMesh.update_uvs(mut uploaded: GpuMesh, first: i32, values: [Vector2]) needs { Graphics, Diagnostics, Meshes } fails { Mesh.Error }
+pub fn raylib.GpuMesh.close(move uploaded: GpuMesh) needs { Graphics, Diagnostics, Meshes }
+pub fn raylib.GpuMesh.into_mesh(move uploaded: GpuMesh) -> Mesh needs { Graphics, Diagnostics }
+pub fn raylib.GpuMesh.mesh(uploaded: GpuMesh) -> view Mesh
+pub fn raylib.GpuMesh.update_normals(mut uploaded: GpuMesh, first: i32, values: [Vector3]) needs { Graphics, Diagnostics, Meshes } fails { Mesh.Error }
+pub fn raylib.GpuMesh.update_positions(mut uploaded: GpuMesh, first: i32, values: [Vector3]) needs { Graphics, Diagnostics, Meshes } fails { Mesh.Error }
+pub fn raylib.GpuMesh.update_uvs(mut uploaded: GpuMesh, first: i32, values: [Vector2]) needs { Graphics, Diagnostics, Meshes } fails { Mesh.Error }
 pub linear struct GpuModel { priv source: Model priv textures: Vec<NativeTexture> priv device: view TextureDevice }
-pub fn GpuModel.close(move uploaded: GpuModel) needs { Graphics, Diagnostics, Meshes }
-pub fn GpuModel.into_model(move uploaded: GpuModel) -> Model needs { Graphics, Diagnostics }
-pub fn GpuModel.model(uploaded: GpuModel) -> view Model
-pub fn GpuModel.set_part(mut uploaded: GpuModel, index: u64, part: ModelPart) fails { Model.Error }
-pub fn GpuModel.set_pose(mut uploaded: GpuModel, pose: ModelPose) needs { Meshes, Graphics, Diagnostics } fails { ModelPose.Error }
-pub fn GpuModel.set_pose_from(mut uploaded: GpuModel, animations: ModelAnimations, pose: ModelPose) needs { Meshes, Graphics, Diagnostics } fails { ModelPose.Error }
+pub fn raylib.GpuModel.close(move uploaded: GpuModel) needs { Graphics, Diagnostics, Meshes }
+pub fn raylib.GpuModel.into_model(move uploaded: GpuModel) -> Model needs { Graphics, Diagnostics }
+pub fn raylib.GpuModel.model(uploaded: GpuModel) -> view Model
+pub fn raylib.GpuModel.set_part(mut uploaded: GpuModel, index: u64, part: ModelPart) fails { Model.Error }
+pub fn raylib.GpuModel.set_pose(mut uploaded: GpuModel, pose: ModelPose) needs { Meshes, Graphics, Diagnostics } fails { ModelPose.Error }
+pub fn raylib.GpuModel.set_pose_from(mut uploaded: GpuModel, animations: ModelAnimations, pose: ModelPose) needs { Meshes, Graphics, Diagnostics } fails { ModelPose.Error }
 @derive(Copy, Eq) pub struct GradientCorners { pub top_left: Color pub top_right: Color pub bottom_left: Color pub bottom_right: Color }
-pub extern service Graphics
+pub extern service raylib.Graphics
 pub bundle Headless = { FramebufferHost, Timing, Graphics, GpuCompute, Collision, CameraMath, SplineMath, ColorMath, Images, Meshes, Diagnostics, WorkingDirectory.Live, RandomSeed.Live }
 @repr(C) @derive(Copy) pub struct Hsv { pub hue: f32, pub saturation: f32, pub value: f32 }
 pub linear struct Image { priv raw: NativeImage }
@@ -307,118 +307,118 @@ impl Eq for raylib.Image.Error
 impl Eq for raylib.Image.Filter
 @derive(Copy, Eq) pub enum Image.Error { InvalidSize, TooLarge, Allocation, UnsupportedFormat, BufferTooSmall, OutOfBounds InvalidArgument, Decode, Encode, DefaultFontUnavailable, Unknown(i32) }
 @derive(Copy, Eq) pub enum Image.Filter { Nearest, Filtered }
-pub fn Image.alpha_border(image: Image, threshold: f32) -> Option<ClipRect> needs { Images } fails { Image.Error }
-pub fn Image.alpha_clear(mut image: Image, color: Color, threshold: f32) needs { Images } fails { Image.Error }
-pub fn Image.alpha_crop(mut image: Image, threshold: f32) needs { Images } fails { Image.Error }
-pub fn Image.alpha_mask(mut image: Image, mask: Image) needs { Images } fails { Image.Error }
-pub fn Image.alpha_premultiply(mut image: Image) needs { Images } fails { Image.Error }
-pub fn Image.blur(mut image: Image, radius: i32) needs { Images } fails { Image.Error }
-pub fn Image.brightness(mut image: Image, amount: i32) needs { Images } fails { Image.Error }
-pub fn Image.cellular(width: i32, height: i32, tile_size: i32) -> Image needs { Images, RandomSeed } fails { Image.Error }
-pub fn Image.channel(image: Image, index: i32) -> Image needs { Images } fails { Image.Error }
-pub fn Image.checkerboard(width: i32, height: i32, cell_width: i32, cell_height: i32, first: Color, second: Color) -> Image needs { Images } fails { Image.Error }
-pub fn Image.clear(mut image: Image, color: Color) needs { Images }
-pub fn Image.close(move image: Image) needs { Images }
-pub fn Image.contrast(mut image: Image, amount: i32) needs { Images } fails { Image.Error }
-pub fn Image.convert(mut image: Image, format: PixelFormat) needs { Images } fails { Image.Error }
-pub fn Image.convolve(mut image: Image, kernel: [f32]) needs { Images } fails { Image.Error }
-pub fn Image.crop(mut image: Image, rect: ClipRect) needs { Images } fails { Image.Error }
-pub fn Image.decode(bytes: [u8]) -> Image needs { Images } fails { Image.Error }
-pub fn Image.dither(mut image: Image, format: PixelFormat) needs { Images } fails { Image.Error }
-pub fn Image.draw_circle(mut image: Image, center: Vector2, radius: i32, color: Color) needs { Images }
-pub fn Image.draw_circle_at(mut image: Image, x: i32, y: i32, radius: i32, color: Color) needs { Images }
-pub fn Image.draw_circle_gradient(mut image: Image, center: Vector2, radius: f32, inner: Color, outer: Color) needs { Images }
-pub fn Image.draw_circle_outline(mut image: Image, center: Vector2, radius: i32, color: Color) needs { Images }
-pub fn Image.draw_circle_outline_at(mut image: Image, x: i32, y: i32, radius: i32, color: Color) needs { Images }
-pub fn Image.draw_image(mut image: Image, source: Image, x: i32, y: i32, tint: Color) needs { Images } fails { Image.Error }
-pub fn Image.draw_image_region(mut image: Image, source: Image, part: ClipRect, x: i32, y: i32, tint: Color) needs { Images } fails { Image.Error }
-pub fn Image.draw_line(mut image: Image, line: Segment, color: Color) needs { Images }
-pub fn Image.draw_line_at(mut image: Image, x1: i32, y1: i32, x2: i32, y2: i32, color: Color) needs { Images }
-pub fn Image.draw_line_strip(mut image: Image, points: [Vector2], color: Color) needs { Images }
-pub fn Image.draw_pixel(mut image: Image, position: Vector2, color: Color) needs { Images }
-pub fn Image.draw_pixel_at(mut image: Image, x: i32, y: i32, color: Color) needs { Images }
-pub fn Image.draw_rectangle(mut image: Image, rect: Rectangle, color: Color) needs { Images }
-pub fn Image.draw_rectangle_at(mut image: Image, x: i32, y: i32, width: i32, height: i32, color: Color) needs { Images }
-pub fn Image.draw_rectangle_gradient(mut image: Image, rect: Rectangle, corners: GradientCorners) needs { Images }
-pub fn Image.draw_rectangle_outline(mut image: Image, rect: Rectangle, thickness: i32, color: Color) needs { Images }
-pub fn Image.draw_rectangle_outline_at(mut image: Image, x: i32, y: i32, width: i32, height: i32, color: Color) needs { Images }
-pub fn Image.draw_rotated_rectangle(mut image: Image, rect: Rectangle, origin: Vector2, rotation: f32, color: Color) needs { Images }
-pub fn Image.draw_rotated_text(mut image: Image, frame: Frame, text: str, position: Vector2, rotation: f32, size: i32, color: Color) needs { Images, Graphics } fails { Image.Error, std.Malformed }
-pub fn Image.draw_scaled_image(mut image: Image, source: Image, part: ClipRect, target: ClipRect, tint: Color) needs { Images } fails { Image.Error }
-pub fn Image.draw_sized_rectangle(mut image: Image, position: Vector2, size: Vector2, color: Color) needs { Images }
-pub fn Image.draw_spaced_text(mut image: Image, frame: Frame, text: str, x: i32, y: i32, size: i32, spacing: i32, color: Color) needs { Images, Graphics } fails { Image.Error, std.Malformed }
-pub fn Image.draw_text(mut image: Image, frame: Frame, text: str, x: i32, y: i32, size: i32, color: Color) needs { Images, Graphics } fails { Image.Error, std.Malformed }
-pub fn Image.draw_thick_line(mut image: Image, line: Segment, thickness: i32, color: Color) needs { Images }
-pub fn Image.draw_transformed_image(mut image: Image, source: Image, position: Vector2, rotation: f32, scale: f32, tint: Color) needs { Images } fails { Image.Error }
-pub fn Image.draw_triangle(mut image: Image, triangle: Triangle, color: Color) needs { Images }
-pub fn Image.draw_triangle_fan(mut image: Image, points: [Vector2], color: Color) needs { Images }
-pub fn Image.draw_triangle_gradient(mut image: Image, triangle: Triangle, first: Color, second: Color, third: Color) needs { Images }
-pub fn Image.draw_triangle_outline(mut image: Image, triangle: Triangle, color: Color) needs { Images }
-pub fn Image.draw_triangle_strip(mut image: Image, points: [Vector2], color: Color) needs { Images }
-pub fn Image.duplicate(image: Image) -> Image needs { Images } fails { Image.Error }
-pub fn Image.encode_png(image: Image) -> Vec<u8> needs { Images } fails { Image.Error }
-pub fn Image.export_code(image: Image, path: str, name: str) needs { Images, std.sys.Fs } fails { Image.Error, std.sys.IoError, std.Malformed }
-pub fn Image.flip_horizontal(mut image: Image) needs { Images } fails { Image.Error }
-pub fn Image.flip_vertical(mut image: Image) needs { Images } fails { Image.Error }
-pub fn Image.format(image: Image) -> PixelFormat
-pub fn Image.from_bytes(width: i32, height: i32, format: PixelFormat, bytes: [u8]) -> Image needs { Images } fails { Image.Error }
-pub fn Image.from_pixels(width: i32, height: i32, pixels: [Color]) -> Image needs { Images } fails { Image.Error }
-pub fn Image.generate_mipmaps(mut image: Image) needs { Images } fails { Image.Error }
-pub fn Image.grayscale(mut image: Image) needs { Images } fails { Image.Error }
-pub fn Image.invert(mut image: Image) needs { Images } fails { Image.Error }
-pub fn Image.level(image: Image, level: i32) -> Image needs { Images } fails { Image.Error }
-pub fn Image.linear_gradient(width: i32, height: i32, direction: i32, start: Color, end: Color) -> Image needs { Images } fails { Image.Error }
-pub fn Image.load(path: str) -> Image needs { Images, std.sys.Fs } fails { Image.Error, std.sys.IoError }
-pub fn Image.load_raw(path: str, width: i32, height: i32, format: PixelFormat, header: u64) -> Image needs { Images, std.sys.Fs } fails { Image.Error, std.sys.IoError }
-pub fn Image.mipmaps(image: Image) -> i32
-pub fn Image.pad_to_power_of_two(mut image: Image, fill: Color) needs { Images } fails { Image.Error }
-pub fn Image.palette(image: Image, mut colors: [Color]) -> u64 needs { Images } fails { Image.Error }
-pub fn Image.perlin(width: i32, height: i32, offset_x: i32, offset_y: i32, scale: f32) -> Image needs { Images } fails { Image.Error }
-pub fn Image.pixel(image: Image, x: i32, y: i32) -> Color needs { Images } fails { Image.Error }
-pub fn Image.radial_gradient(width: i32, height: i32, density: f32, inner: Color, outer: Color) -> Image needs { Images } fails { Image.Error }
-pub fn Image.read_bytes(image: Image, mut bytes: [u8]) needs { Images } fails { Image.Error }
-pub fn Image.read_pixels(image: Image, mut pixels: [Color]) needs { Images } fails { Image.Error }
-pub fn Image.replace_color(mut image: Image, before: Color, after: Color) needs { Images } fails { Image.Error }
-pub fn Image.resize(mut image: Image, width: i32, height: i32, filter: Image.Filter) needs { Images } fails { Image.Error }
-pub fn Image.resize_canvas(mut image: Image, width: i32, height: i32, x: i32, y: i32, fill: Color) needs { Images } fails { Image.Error }
-pub fn Image.rotate(mut image: Image, degrees: i32) needs { Images } fails { Image.Error }
-pub fn Image.rotate_ccw(mut image: Image) needs { Images } fails { Image.Error }
-pub fn Image.rotate_cw(mut image: Image) needs { Images } fails { Image.Error }
-pub fn Image.save_png(image: Image, path: str) needs { Images, std.sys.Fs } fails { Image.Error, std.sys.IoError }
-pub fn Image.size(image: Image) -> Size
-pub fn Image.solid(width: i32, height: i32, color: Color) -> Image needs { Images } fails { Image.Error }
-pub fn Image.square_gradient(width: i32, height: i32, density: f32, inner: Color, outer: Color) -> Image needs { Images } fails { Image.Error }
-pub fn Image.sub_image(image: Image, rect: ClipRect) -> Image needs { Images } fails { Image.Error }
-pub fn Image.text_bytes(width: i32, height: i32, text: str) -> Image needs { Images } fails { Image.Error, std.Malformed }
-pub fn Image.tint(mut image: Image, color: Color) needs { Images } fails { Image.Error }
-pub fn Image.white_noise(width: i32, height: i32, factor: f32) -> Image needs { Images, RandomSeed } fails { Image.Error }
+pub fn raylib.Image.alpha_border(image: Image, threshold: f32) -> Option<ClipRect> needs { Images } fails { Image.Error }
+pub fn raylib.Image.alpha_clear(mut image: Image, color: Color, threshold: f32) needs { Images } fails { Image.Error }
+pub fn raylib.Image.alpha_crop(mut image: Image, threshold: f32) needs { Images } fails { Image.Error }
+pub fn raylib.Image.alpha_mask(mut image: Image, mask: Image) needs { Images } fails { Image.Error }
+pub fn raylib.Image.alpha_premultiply(mut image: Image) needs { Images } fails { Image.Error }
+pub fn raylib.Image.blur(mut image: Image, radius: i32) needs { Images } fails { Image.Error }
+pub fn raylib.Image.brightness(mut image: Image, amount: i32) needs { Images } fails { Image.Error }
+pub fn raylib.Image.cellular(width: i32, height: i32, tile_size: i32) -> Image needs { Images, RandomSeed } fails { Image.Error }
+pub fn raylib.Image.channel(image: Image, index: i32) -> Image needs { Images } fails { Image.Error }
+pub fn raylib.Image.checkerboard(width: i32, height: i32, cell_width: i32, cell_height: i32, first: Color, second: Color) -> Image needs { Images } fails { Image.Error }
+pub fn raylib.Image.clear(mut image: Image, color: Color) needs { Images }
+pub fn raylib.Image.close(move image: Image) needs { Images }
+pub fn raylib.Image.contrast(mut image: Image, amount: i32) needs { Images } fails { Image.Error }
+pub fn raylib.Image.convert(mut image: Image, format: PixelFormat) needs { Images } fails { Image.Error }
+pub fn raylib.Image.convolve(mut image: Image, kernel: [f32]) needs { Images } fails { Image.Error }
+pub fn raylib.Image.crop(mut image: Image, rect: ClipRect) needs { Images } fails { Image.Error }
+pub fn raylib.Image.decode(bytes: [u8]) -> Image needs { Images } fails { Image.Error }
+pub fn raylib.Image.dither(mut image: Image, format: PixelFormat) needs { Images } fails { Image.Error }
+pub fn raylib.Image.draw_circle(mut image: Image, center: Vector2, radius: i32, color: Color) needs { Images }
+pub fn raylib.Image.draw_circle_at(mut image: Image, x: i32, y: i32, radius: i32, color: Color) needs { Images }
+pub fn raylib.Image.draw_circle_gradient(mut image: Image, center: Vector2, radius: f32, inner: Color, outer: Color) needs { Images }
+pub fn raylib.Image.draw_circle_outline(mut image: Image, center: Vector2, radius: i32, color: Color) needs { Images }
+pub fn raylib.Image.draw_circle_outline_at(mut image: Image, x: i32, y: i32, radius: i32, color: Color) needs { Images }
+pub fn raylib.Image.draw_image(mut image: Image, source: Image, x: i32, y: i32, tint: Color) needs { Images } fails { Image.Error }
+pub fn raylib.Image.draw_image_region(mut image: Image, source: Image, part: ClipRect, x: i32, y: i32, tint: Color) needs { Images } fails { Image.Error }
+pub fn raylib.Image.draw_line(mut image: Image, line: Segment, color: Color) needs { Images }
+pub fn raylib.Image.draw_line_at(mut image: Image, x1: i32, y1: i32, x2: i32, y2: i32, color: Color) needs { Images }
+pub fn raylib.Image.draw_line_strip(mut image: Image, points: [Vector2], color: Color) needs { Images }
+pub fn raylib.Image.draw_pixel(mut image: Image, position: Vector2, color: Color) needs { Images }
+pub fn raylib.Image.draw_pixel_at(mut image: Image, x: i32, y: i32, color: Color) needs { Images }
+pub fn raylib.Image.draw_rectangle(mut image: Image, rect: Rectangle, color: Color) needs { Images }
+pub fn raylib.Image.draw_rectangle_at(mut image: Image, x: i32, y: i32, width: i32, height: i32, color: Color) needs { Images }
+pub fn raylib.Image.draw_rectangle_gradient(mut image: Image, rect: Rectangle, corners: GradientCorners) needs { Images }
+pub fn raylib.Image.draw_rectangle_outline(mut image: Image, rect: Rectangle, thickness: i32, color: Color) needs { Images }
+pub fn raylib.Image.draw_rectangle_outline_at(mut image: Image, x: i32, y: i32, width: i32, height: i32, color: Color) needs { Images }
+pub fn raylib.Image.draw_rotated_rectangle(mut image: Image, rect: Rectangle, origin: Vector2, rotation: f32, color: Color) needs { Images }
+pub fn raylib.Image.draw_rotated_text(mut image: Image, frame: Frame, text: str, position: Vector2, rotation: f32, size: i32, color: Color) needs { Images, Graphics } fails { Image.Error, std.Malformed }
+pub fn raylib.Image.draw_scaled_image(mut image: Image, source: Image, part: ClipRect, target: ClipRect, tint: Color) needs { Images } fails { Image.Error }
+pub fn raylib.Image.draw_sized_rectangle(mut image: Image, position: Vector2, size: Vector2, color: Color) needs { Images }
+pub fn raylib.Image.draw_spaced_text(mut image: Image, frame: Frame, text: str, x: i32, y: i32, size: i32, spacing: i32, color: Color) needs { Images, Graphics } fails { Image.Error, std.Malformed }
+pub fn raylib.Image.draw_text(mut image: Image, frame: Frame, text: str, x: i32, y: i32, size: i32, color: Color) needs { Images, Graphics } fails { Image.Error, std.Malformed }
+pub fn raylib.Image.draw_thick_line(mut image: Image, line: Segment, thickness: i32, color: Color) needs { Images }
+pub fn raylib.Image.draw_transformed_image(mut image: Image, source: Image, position: Vector2, rotation: f32, scale: f32, tint: Color) needs { Images } fails { Image.Error }
+pub fn raylib.Image.draw_triangle(mut image: Image, triangle: Triangle, color: Color) needs { Images }
+pub fn raylib.Image.draw_triangle_fan(mut image: Image, points: [Vector2], color: Color) needs { Images }
+pub fn raylib.Image.draw_triangle_gradient(mut image: Image, triangle: Triangle, first: Color, second: Color, third: Color) needs { Images }
+pub fn raylib.Image.draw_triangle_outline(mut image: Image, triangle: Triangle, color: Color) needs { Images }
+pub fn raylib.Image.draw_triangle_strip(mut image: Image, points: [Vector2], color: Color) needs { Images }
+pub fn raylib.Image.duplicate(image: Image) -> Image needs { Images } fails { Image.Error }
+pub fn raylib.Image.encode_png(image: Image) -> Vec<u8> needs { Images } fails { Image.Error }
+pub fn raylib.Image.export_code(image: Image, path: str, name: str) needs { Images, std.sys.Fs } fails { Image.Error, std.sys.IoError, std.Malformed }
+pub fn raylib.Image.flip_horizontal(mut image: Image) needs { Images } fails { Image.Error }
+pub fn raylib.Image.flip_vertical(mut image: Image) needs { Images } fails { Image.Error }
+pub fn raylib.Image.format(image: Image) -> PixelFormat
+pub fn raylib.Image.from_bytes(width: i32, height: i32, format: PixelFormat, bytes: [u8]) -> Image needs { Images } fails { Image.Error }
+pub fn raylib.Image.from_pixels(width: i32, height: i32, pixels: [Color]) -> Image needs { Images } fails { Image.Error }
+pub fn raylib.Image.generate_mipmaps(mut image: Image) needs { Images } fails { Image.Error }
+pub fn raylib.Image.grayscale(mut image: Image) needs { Images } fails { Image.Error }
+pub fn raylib.Image.invert(mut image: Image) needs { Images } fails { Image.Error }
+pub fn raylib.Image.level(image: Image, level: i32) -> Image needs { Images } fails { Image.Error }
+pub fn raylib.Image.linear_gradient(width: i32, height: i32, direction: i32, start: Color, end: Color) -> Image needs { Images } fails { Image.Error }
+pub fn raylib.Image.load(path: str) -> Image needs { Images, std.sys.Fs } fails { Image.Error, std.sys.IoError }
+pub fn raylib.Image.load_raw(path: str, width: i32, height: i32, format: PixelFormat, header: u64) -> Image needs { Images, std.sys.Fs } fails { Image.Error, std.sys.IoError }
+pub fn raylib.Image.mipmaps(image: Image) -> i32
+pub fn raylib.Image.pad_to_power_of_two(mut image: Image, fill: Color) needs { Images } fails { Image.Error }
+pub fn raylib.Image.palette(image: Image, mut colors: [Color]) -> u64 needs { Images } fails { Image.Error }
+pub fn raylib.Image.perlin(width: i32, height: i32, offset_x: i32, offset_y: i32, scale: f32) -> Image needs { Images } fails { Image.Error }
+pub fn raylib.Image.pixel(image: Image, x: i32, y: i32) -> Color needs { Images } fails { Image.Error }
+pub fn raylib.Image.radial_gradient(width: i32, height: i32, density: f32, inner: Color, outer: Color) -> Image needs { Images } fails { Image.Error }
+pub fn raylib.Image.read_bytes(image: Image, mut bytes: [u8]) needs { Images } fails { Image.Error }
+pub fn raylib.Image.read_pixels(image: Image, mut pixels: [Color]) needs { Images } fails { Image.Error }
+pub fn raylib.Image.replace_color(mut image: Image, before: Color, after: Color) needs { Images } fails { Image.Error }
+pub fn raylib.Image.resize(mut image: Image, width: i32, height: i32, filter: Image.Filter) needs { Images } fails { Image.Error }
+pub fn raylib.Image.resize_canvas(mut image: Image, width: i32, height: i32, x: i32, y: i32, fill: Color) needs { Images } fails { Image.Error }
+pub fn raylib.Image.rotate(mut image: Image, degrees: i32) needs { Images } fails { Image.Error }
+pub fn raylib.Image.rotate_ccw(mut image: Image) needs { Images } fails { Image.Error }
+pub fn raylib.Image.rotate_cw(mut image: Image) needs { Images } fails { Image.Error }
+pub fn raylib.Image.save_png(image: Image, path: str) needs { Images, std.sys.Fs } fails { Image.Error, std.sys.IoError }
+pub fn raylib.Image.size(image: Image) -> Size
+pub fn raylib.Image.solid(width: i32, height: i32, color: Color) -> Image needs { Images } fails { Image.Error }
+pub fn raylib.Image.square_gradient(width: i32, height: i32, density: f32, inner: Color, outer: Color) -> Image needs { Images } fails { Image.Error }
+pub fn raylib.Image.sub_image(image: Image, rect: ClipRect) -> Image needs { Images } fails { Image.Error }
+pub fn raylib.Image.text_bytes(width: i32, height: i32, text: str) -> Image needs { Images } fails { Image.Error, std.Malformed }
+pub fn raylib.Image.tint(mut image: Image, color: Color) needs { Images } fails { Image.Error }
+pub fn raylib.Image.white_noise(width: i32, height: i32, factor: f32) -> Image needs { Images, RandomSeed } fails { Image.Error }
 pub linear struct ImageAnimation { priv raw: NativeImage, priv frames: i32 }
-pub fn ImageAnimation.close(move animation: ImageAnimation) needs { Images }
-pub fn ImageAnimation.decode(bytes: [u8]) -> ImageAnimation needs { Images } fails { Image.Error }
-pub fn ImageAnimation.frame(animation: ImageAnimation, index: i32) -> Image needs { Images } fails { Image.Error }
-pub fn ImageAnimation.frame_count(animation: ImageAnimation) -> i32
-pub fn ImageAnimation.load(path: str) -> ImageAnimation needs { Images, std.sys.Fs } fails { Image.Error, std.sys.IoError }
-pub extern service Images
-pub extern service Input
+pub fn raylib.ImageAnimation.close(move animation: ImageAnimation) needs { Images }
+pub fn raylib.ImageAnimation.decode(bytes: [u8]) -> ImageAnimation needs { Images } fails { Image.Error }
+pub fn raylib.ImageAnimation.frame(animation: ImageAnimation, index: i32) -> Image needs { Images } fails { Image.Error }
+pub fn raylib.ImageAnimation.frame_count(animation: ImageAnimation) -> i32
+pub fn raylib.ImageAnimation.load(path: str) -> ImageAnimation needs { Images, std.sys.Fs } fails { Image.Error, std.sys.IoError }
+pub extern service raylib.Images
+pub extern service raylib.Input
 @derive(Copy, Eq) pub enum InputEvent { KeyState { key: KeyPress, down: bool } MouseState { button: MouseButton, down: bool } MouseButton8(bool) MousePosition { x: i32, y: i32 } Wheel { x: i32, y: i32 } GamepadConnection { slot: i32, connected: bool } GamepadState { slot: i32, button: GamepadButton, down: bool } GamepadMotion { slot: i32, axis: GamepadAxis, value: i32 } TouchState { index: i32, down: bool } TouchPosition { index: i32, x: i32, y: i32 } Recognition(Gesture) }
 pub struct InputRecorder { priv recording: InputRecording priv history: NativeInputState priv scratch: Vec<NativeInputEvent> }
-pub fn InputRecorder.capture(mut recorder: InputRecorder, window: Window) needs { Input } fails { InputRecording.Error }
-pub fn InputRecorder.finish(move recorder: InputRecorder) -> InputRecording
-pub fn InputRecorder.new() -> InputRecorder
+pub fn raylib.InputRecorder.capture(mut recorder: InputRecorder, window: Window) needs { Input } fails { InputRecording.Error }
+pub fn raylib.InputRecorder.finish(move recorder: InputRecorder) -> InputRecording
+pub fn raylib.InputRecorder.new() -> InputRecorder
 pub struct InputRecording { priv frames: i32, priv events: Vec<NativeInputEvent> }
 impl Eq for raylib.InputRecording.Error
 @derive(Copy, Eq) pub enum InputRecording.Error { Full, InvalidData, UnsupportedEvent, InvalidParameter, InvalidFrame }
-pub fn InputRecording.decode(data: [u8]) -> InputRecording fails { InputRecording.Error }
-pub fn InputRecording.encode(recording: InputRecording) -> Vec<u8>
-pub fn InputRecording.event(recording: InputRecording, index: u64) -> Option<RecordedInput>
-pub fn InputRecording.event_count(recording: InputRecording) -> u64
-pub fn InputRecording.frame_count(recording: InputRecording) -> i32
-pub fn InputRecording.load(path: str) -> InputRecording needs { std.sys.Fs } fails { std.sys.IoError, InputRecording.Error }
-pub fn InputRecording.replay(recording: InputRecording) -> InputReplay from { recording }
-pub fn InputRecording.save(recording: InputRecording, path: str) needs { std.sys.Fs } fails { std.sys.IoError }
+pub fn raylib.InputRecording.decode(data: [u8]) -> InputRecording fails { InputRecording.Error }
+pub fn raylib.InputRecording.encode(recording: InputRecording) -> Vec<u8>
+pub fn raylib.InputRecording.event(recording: InputRecording, index: u64) -> Option<RecordedInput>
+pub fn raylib.InputRecording.event_count(recording: InputRecording) -> u64
+pub fn raylib.InputRecording.frame_count(recording: InputRecording) -> i32
+pub fn raylib.InputRecording.load(path: str) -> InputRecording needs { std.sys.Fs } fails { std.sys.IoError, InputRecording.Error }
+pub fn raylib.InputRecording.replay(recording: InputRecording) -> InputReplay from { recording }
+pub fn raylib.InputRecording.save(recording: InputRecording, path: str) needs { std.sys.Fs } fails { std.sys.IoError }
 pub struct InputReplay { priv recording: view InputRecording priv history: NativeInputState priv frame: i32 priv cursor: u64 }
-pub fn InputReplay.next(mut player: InputReplay, window: Window, read: |Window| -> () fails E) -> bool needs { Input } fails E
-pub fn InputReplay.position(player: InputReplay) -> i32
+pub fn raylib.InputReplay.next(mut player: InputReplay, window: Window, read: |Window| -> () fails E) -> bool needs { Input } fails E
+pub fn raylib.InputReplay.position(player: InputReplay) -> i32
 @derive(Copy, Eq) pub enum Key { Space, Apostrophe, Comma, Minus, Period, Slash Zero, One, Two, Three, Four, Five, Six, Seven, Eight, Nine Semicolon, Equal A, B, C, D, E, F, G, H, I, J, K, L, M N, O, P, Q, R, S, T, U, V, W, X, Y, Z LeftBracket, Backslash, RightBracket, Grave Escape, Enter, Tab, Backspace, Insert, Delete Right, Left, Down, Up, PageUp, PageDown, Home, End CapsLock, ScrollLock, NumLock, PrintScreen, Pause F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12 Keypad0, Keypad1, Keypad2, Keypad3, Keypad4 Keypad5, Keypad6, Keypad7, Keypad8, Keypad9 KeypadDecimal, KeypadDivide, KeypadMultiply, KeypadSubtract KeypadAdd, KeypadEnter, KeypadEqual LeftShift, LeftControl, LeftAlt, LeftSuper RightShift, RightControl, RightAlt, RightSuper, Menu }
 @derive(Copy, Eq) pub enum KeyPress { Known(Key), Unmapped(i32) }
 pub const LIGHTGRAY: Color = Color { r: 200, g: 200, b: 200 }
@@ -429,101 +429,101 @@ pub struct Material { pub tint: Color = WHITE pub shader: Option<view Shader> = 
 impl Eq for raylib.Material.Error
 @derive(Copy, Eq) pub enum Material.Error { RenderAttachment, UnsupportedMap, SamplerConflict, InvalidShader, InvalidTransform, TooLarge, Allocation, Device, Unknown(i32) }
 @repr(C) @derive(Copy) pub struct Matrix { pub rows: [[f32; 4]; 4] }
-pub fn Matrix.add(a: Matrix, b: Matrix) -> Matrix
-pub fn Matrix.compose(translation: Vector3, rotation: Quaternion, scale: Vector3) -> Matrix
-pub fn Matrix.decompose(matrix: Matrix) -> Transform
-pub fn Matrix.determinant(matrix: Matrix) -> f32
-pub fn Matrix.frustum(left: f64, right: f64, bottom: f64, top: f64, near: f64, far: f64) -> Matrix
-pub fn Matrix.identity() -> Matrix
-pub fn Matrix.inverse(matrix: Matrix) -> Matrix
-pub fn Matrix.look_at(eye: Vector3, target: Vector3, up: Vector3) -> Matrix
-pub fn Matrix.multiply_value(matrix: Matrix, value: f32) -> Matrix
-pub fn Matrix.orthographic(left: f64, right: f64, bottom: f64, top: f64, near: f64, far: f64) -> Matrix
-pub fn Matrix.perspective(fovy: f64, aspect: f64, near: f64, far: f64) -> Matrix
-pub fn Matrix.rotation(axis: Vector3, degrees: f32) -> Option<Matrix>
-pub fn Matrix.rotation_axis_angle(axis: Vector3, radians: f32) -> Matrix
-pub fn Matrix.rotation_x(radians: f32) -> Matrix
-pub fn Matrix.rotation_xyz(radians: Vector3) -> Matrix
-pub fn Matrix.rotation_y(radians: f32) -> Matrix
-pub fn Matrix.rotation_z(radians: f32) -> Matrix
-pub fn Matrix.rotation_zyx(radians: Vector3) -> Matrix
-pub fn Matrix.scaling(factors: Vector3) -> Matrix
-pub fn Matrix.subtract(a: Matrix, b: Matrix) -> Matrix
-pub fn Matrix.then(first: Matrix, second: Matrix) -> Matrix
-pub fn Matrix.to_floats(matrix: Matrix) -> [f32; 16]
-pub fn Matrix.trace(matrix: Matrix) -> f32
-pub fn Matrix.translation(offset: Vector3) -> Matrix
-pub fn Matrix.transposed(matrix: Matrix) -> Matrix
+pub fn raylib.Matrix.add(a: Matrix, b: Matrix) -> Matrix
+pub fn raylib.Matrix.compose(translation: Vector3, rotation: Quaternion, scale: Vector3) -> Matrix
+pub fn raylib.Matrix.decompose(matrix: Matrix) -> Transform
+pub fn raylib.Matrix.determinant(matrix: Matrix) -> f32
+pub fn raylib.Matrix.frustum(left: f64, right: f64, bottom: f64, top: f64, near: f64, far: f64) -> Matrix
+pub fn raylib.Matrix.identity() -> Matrix
+pub fn raylib.Matrix.inverse(matrix: Matrix) -> Matrix
+pub fn raylib.Matrix.look_at(eye: Vector3, target: Vector3, up: Vector3) -> Matrix
+pub fn raylib.Matrix.multiply_value(matrix: Matrix, value: f32) -> Matrix
+pub fn raylib.Matrix.orthographic(left: f64, right: f64, bottom: f64, top: f64, near: f64, far: f64) -> Matrix
+pub fn raylib.Matrix.perspective(fovy: f64, aspect: f64, near: f64, far: f64) -> Matrix
+pub fn raylib.Matrix.rotation(axis: Vector3, degrees: f32) -> Option<Matrix>
+pub fn raylib.Matrix.rotation_axis_angle(axis: Vector3, radians: f32) -> Matrix
+pub fn raylib.Matrix.rotation_x(radians: f32) -> Matrix
+pub fn raylib.Matrix.rotation_xyz(radians: Vector3) -> Matrix
+pub fn raylib.Matrix.rotation_y(radians: f32) -> Matrix
+pub fn raylib.Matrix.rotation_z(radians: f32) -> Matrix
+pub fn raylib.Matrix.rotation_zyx(radians: Vector3) -> Matrix
+pub fn raylib.Matrix.scaling(factors: Vector3) -> Matrix
+pub fn raylib.Matrix.subtract(a: Matrix, b: Matrix) -> Matrix
+pub fn raylib.Matrix.then(first: Matrix, second: Matrix) -> Matrix
+pub fn raylib.Matrix.to_floats(matrix: Matrix) -> [f32; 16]
+pub fn raylib.Matrix.trace(matrix: Matrix) -> f32
+pub fn raylib.Matrix.translation(offset: Vector3) -> Matrix
+pub fn raylib.Matrix.transposed(matrix: Matrix) -> Matrix
 pub linear struct Mesh { priv raw: NativeMesh }
 impl Eq for raylib.Mesh.Error
 impl Eq for raylib.Mesh.Usage
 @derive(Copy, Eq) pub enum Mesh.Error { InvalidSize, TooLarge, OutOfBounds, InvalidTopology, NonFinite, Allocation, Device, RenderAttachment, InvalidName, Encoding, Unknown(i32) }
 @derive(Copy, Eq) pub enum Mesh.Usage { Static, Dynamic }
-pub fn Mesh.bounds(mesh: Mesh) -> BoundingBox needs { Meshes }
-pub fn Mesh.close(move mesh: Mesh) needs { Meshes }
-pub fn Mesh.cone(radius: f32, height: f32, slices: i32) -> Mesh needs { Meshes } fails { Mesh.Error }
-pub fn Mesh.cube(size: Vector3) -> Mesh needs { Meshes } fails { Mesh.Error }
-pub fn Mesh.cubicmap(image: Image, cube_size: Vector3) -> Mesh needs { Meshes, Images } fails { Mesh.Error }
-pub fn Mesh.cylinder(radius: f32, height: f32, slices: i32) -> Mesh needs { Meshes } fails { Mesh.Error }
-pub fn Mesh.export_code(mesh: Mesh, path: str, name: str) needs { Meshes, std.sys.Fs } fails { Mesh.Error, std.sys.IoError, std.Malformed }
-pub fn Mesh.from_vertices(vertices: [MeshVertex], indices: [u16]) -> Mesh needs { Meshes } fails { Mesh.Error }
-pub fn Mesh.generate_tangents(mut mesh: Mesh) needs { Meshes } fails { Mesh.Error }
-pub fn Mesh.heightmap(image: Image, size: Vector3) -> Mesh needs { Meshes, Images } fails { Mesh.Error }
-pub fn Mesh.hemisphere(radius: f32, rings: i32, slices: i32) -> Mesh needs { Meshes } fails { Mesh.Error }
-pub fn Mesh.is_indexed(mesh: Mesh) -> bool
-pub fn Mesh.knot(radius: f32, size: f32, segments: i32, sides: i32) -> Mesh needs { Meshes } fails { Mesh.Error }
-pub fn Mesh.plane(width: f32, length: f32, columns: i32, rows: i32) -> Mesh needs { Meshes } fails { Mesh.Error }
-pub fn Mesh.polygon(sides: i32, radius: f32) -> Mesh needs { Meshes } fails { Mesh.Error }
-pub fn Mesh.save_obj(mesh: Mesh, path: str) needs { Meshes, std.sys.Fs } fails { Mesh.Error, std.sys.IoError }
-pub fn Mesh.set_normals(mut mesh: Mesh, first: i32, values: [Vector3]) needs { Meshes } fails { Mesh.Error }
-pub fn Mesh.set_positions(mut mesh: Mesh, first: i32, values: [Vector3]) needs { Meshes } fails { Mesh.Error }
-pub fn Mesh.set_uvs(mut mesh: Mesh, first: i32, values: [Vector2]) needs { Meshes } fails { Mesh.Error }
-pub fn Mesh.sphere(radius: f32, rings: i32, slices: i32) -> Mesh needs { Meshes } fails { Mesh.Error }
-pub fn Mesh.tangent(mesh: Mesh, index: i32) -> Option<MeshTangent> needs { Meshes }
-pub fn Mesh.torus(ratio: f32, size: f32, segments: i32, sides: i32) -> Mesh needs { Meshes } fails { Mesh.Error }
-pub fn Mesh.triangle(mesh: Mesh, index: i32) -> Option<MeshTriangle> needs { Meshes }
-pub fn Mesh.triangle_count(mesh: Mesh) -> i32
-pub fn Mesh.vertex(mesh: Mesh, index: i32) -> Option<MeshVertex> needs { Meshes }
-pub fn Mesh.vertex_count(mesh: Mesh) -> i32
+pub fn raylib.Mesh.bounds(mesh: Mesh) -> BoundingBox needs { Meshes }
+pub fn raylib.Mesh.close(move mesh: Mesh) needs { Meshes }
+pub fn raylib.Mesh.cone(radius: f32, height: f32, slices: i32) -> Mesh needs { Meshes } fails { Mesh.Error }
+pub fn raylib.Mesh.cube(size: Vector3) -> Mesh needs { Meshes } fails { Mesh.Error }
+pub fn raylib.Mesh.cubicmap(image: Image, cube_size: Vector3) -> Mesh needs { Meshes, Images } fails { Mesh.Error }
+pub fn raylib.Mesh.cylinder(radius: f32, height: f32, slices: i32) -> Mesh needs { Meshes } fails { Mesh.Error }
+pub fn raylib.Mesh.export_code(mesh: Mesh, path: str, name: str) needs { Meshes, std.sys.Fs } fails { Mesh.Error, std.sys.IoError, std.Malformed }
+pub fn raylib.Mesh.from_vertices(vertices: [MeshVertex], indices: [u16]) -> Mesh needs { Meshes } fails { Mesh.Error }
+pub fn raylib.Mesh.generate_tangents(mut mesh: Mesh) needs { Meshes } fails { Mesh.Error }
+pub fn raylib.Mesh.heightmap(image: Image, size: Vector3) -> Mesh needs { Meshes, Images } fails { Mesh.Error }
+pub fn raylib.Mesh.hemisphere(radius: f32, rings: i32, slices: i32) -> Mesh needs { Meshes } fails { Mesh.Error }
+pub fn raylib.Mesh.is_indexed(mesh: Mesh) -> bool
+pub fn raylib.Mesh.knot(radius: f32, size: f32, segments: i32, sides: i32) -> Mesh needs { Meshes } fails { Mesh.Error }
+pub fn raylib.Mesh.plane(width: f32, length: f32, columns: i32, rows: i32) -> Mesh needs { Meshes } fails { Mesh.Error }
+pub fn raylib.Mesh.polygon(sides: i32, radius: f32) -> Mesh needs { Meshes } fails { Mesh.Error }
+pub fn raylib.Mesh.save_obj(mesh: Mesh, path: str) needs { Meshes, std.sys.Fs } fails { Mesh.Error, std.sys.IoError }
+pub fn raylib.Mesh.set_normals(mut mesh: Mesh, first: i32, values: [Vector3]) needs { Meshes } fails { Mesh.Error }
+pub fn raylib.Mesh.set_positions(mut mesh: Mesh, first: i32, values: [Vector3]) needs { Meshes } fails { Mesh.Error }
+pub fn raylib.Mesh.set_uvs(mut mesh: Mesh, first: i32, values: [Vector2]) needs { Meshes } fails { Mesh.Error }
+pub fn raylib.Mesh.sphere(radius: f32, rings: i32, slices: i32) -> Mesh needs { Meshes } fails { Mesh.Error }
+pub fn raylib.Mesh.tangent(mesh: Mesh, index: i32) -> Option<MeshTangent> needs { Meshes }
+pub fn raylib.Mesh.torus(ratio: f32, size: f32, segments: i32, sides: i32) -> Mesh needs { Meshes } fails { Mesh.Error }
+pub fn raylib.Mesh.triangle(mesh: Mesh, index: i32) -> Option<MeshTriangle> needs { Meshes }
+pub fn raylib.Mesh.triangle_count(mesh: Mesh) -> i32
+pub fn raylib.Mesh.vertex(mesh: Mesh, index: i32) -> Option<MeshVertex> needs { Meshes }
+pub fn raylib.Mesh.vertex_count(mesh: Mesh) -> i32
 @repr(C) @derive(Copy) pub struct MeshTangent { pub direction: Vector3 = Vector3 {}, pub handedness: f32 = 0.0 }
 @repr(C) @derive(Copy) pub struct MeshTriangle { pub a: i32 = 0, pub b: i32 = 0, pub c: i32 = 0 }
 @repr(C) @derive(Copy) pub struct MeshVertex { pub position: Vector3 pub normal: Vector3 = Vector3 { y: 1.0 } pub uv: Vector2 = Vector2 { x: 0.0, y: 0.0 } }
-pub extern service Meshes
+pub extern service raylib.Meshes
 pub linear struct Model { priv clips: ModelAnimations priv skin: NativeSkin priv geometry: Vec<Mesh> priv parts: Vec<ModelPart> priv surfaces: Vec<ModelSurface> priv images: Vec<Vec<u8>> }
 impl Eq for raylib.Model.Error
 impl Eq for raylib.Model.UvOrigin
 @derive(Copy, Eq) pub enum Model.Error { OutOfBounds, InvalidTransform, InvalidData, Unsupported, TooLarge, Allocation, MissingAsset }
 @derive(Copy, Eq) pub enum Model.UvOrigin { BottomLeft, TopLeft }
-pub fn Model.add_material(mut model: Model, tint: Color) -> u64
-pub fn Model.add_mesh(mut model: Model, move mesh: Mesh) -> u64
-pub fn Model.add_part(mut model: Model, part: ModelPart) -> u64 fails { Model.Error }
-pub fn Model.animations(model: Model) -> view ModelAnimations
-pub fn Model.bone(model: Model, index: u64) -> Option<ModelBone> needs { Meshes } fails { std.Malformed }
-pub fn Model.bone_count(model: Model) -> u64
-pub fn Model.bounds(model: Model, transform: Matrix) -> BoundingBox needs { Meshes } fails { Model.Error }
-pub fn Model.close(move model: Model) needs { Meshes }
-pub fn Model.decode_gltf(bytes: [u8]) -> Model needs { Meshes } fails { Model.Error, Mesh.Error }
-pub fn Model.from_mesh(move mesh: Mesh) -> Model
-pub fn Model.image_bytes(model: Model, index: u64) -> Option<view Vec<u8>>
-pub fn Model.load(path: str) -> Model needs { Meshes, std.sys.Fs } fails { std.sys.IoError, std.Malformed, Model.Error, Mesh.Error }
-pub fn Model.load_materials(mut model: Model, path: str) -> Map<str, u64> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, Model.Error }
-pub fn Model.load_obj(path: str, origin: Model.UvOrigin) -> Model needs { Meshes, std.sys.Fs } fails { std.sys.IoError, std.Malformed, Model.Error, Mesh.Error }
-pub fn Model.material(model: Model, index: u64) -> Option<ModelSurface>
-pub fn Model.material_count(model: Model) -> u64
-pub fn Model.mesh(model: Model, index: u64) -> Option<view Mesh>
-pub fn Model.mesh_count(model: Model) -> u64
-pub fn Model.part(model: Model, index: u64) -> Option<ModelPart>
-pub fn Model.part_count(model: Model) -> u64
-pub fn Model.set_part(mut model: Model, index: u64, part: ModelPart) fails { Model.Error }
-pub fn Model.set_pose(mut model: Model, pose: ModelPose) needs { Meshes } fails { ModelPose.Error }
-pub fn Model.set_pose_from(mut model: Model, animations: ModelAnimations, pose: ModelPose) needs { Meshes } fails { ModelPose.Error }
+pub fn raylib.Model.add_material(mut model: Model, tint: Color) -> u64
+pub fn raylib.Model.add_mesh(mut model: Model, move mesh: Mesh) -> u64
+pub fn raylib.Model.add_part(mut model: Model, part: ModelPart) -> u64 fails { Model.Error }
+pub fn raylib.Model.animations(model: Model) -> view ModelAnimations
+pub fn raylib.Model.bone(model: Model, index: u64) -> Option<ModelBone> needs { Meshes } fails { std.Malformed }
+pub fn raylib.Model.bone_count(model: Model) -> u64
+pub fn raylib.Model.bounds(model: Model, transform: Matrix) -> BoundingBox needs { Meshes } fails { Model.Error }
+pub fn raylib.Model.close(move model: Model) needs { Meshes }
+pub fn raylib.Model.decode_gltf(bytes: [u8]) -> Model needs { Meshes } fails { Model.Error, Mesh.Error }
+pub fn raylib.Model.from_mesh(move mesh: Mesh) -> Model
+pub fn raylib.Model.image_bytes(model: Model, index: u64) -> Option<view Vec<u8>>
+pub fn raylib.Model.load(path: str) -> Model needs { Meshes, std.sys.Fs } fails { std.sys.IoError, std.Malformed, Model.Error, Mesh.Error }
+pub fn raylib.Model.load_materials(mut model: Model, path: str) -> Map<str, u64> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, Model.Error }
+pub fn raylib.Model.load_obj(path: str, origin: Model.UvOrigin) -> Model needs { Meshes, std.sys.Fs } fails { std.sys.IoError, std.Malformed, Model.Error, Mesh.Error }
+pub fn raylib.Model.material(model: Model, index: u64) -> Option<ModelSurface>
+pub fn raylib.Model.material_count(model: Model) -> u64
+pub fn raylib.Model.mesh(model: Model, index: u64) -> Option<view Mesh>
+pub fn raylib.Model.mesh_count(model: Model) -> u64
+pub fn raylib.Model.part(model: Model, index: u64) -> Option<ModelPart>
+pub fn raylib.Model.part_count(model: Model) -> u64
+pub fn raylib.Model.set_part(mut model: Model, index: u64, part: ModelPart) fails { Model.Error }
+pub fn raylib.Model.set_pose(mut model: Model, pose: ModelPose) needs { Meshes } fails { ModelPose.Error }
+pub fn raylib.Model.set_pose_from(mut model: Model, animations: ModelAnimations, pose: ModelPose) needs { Meshes } fails { ModelPose.Error }
 pub linear struct ModelAnimations { priv raw: NativeAnimations }
-pub fn ModelAnimations.clip(animations: ModelAnimations, index: u64) -> Option<AnimationClip> needs { Meshes } fails { std.Malformed }
-pub fn ModelAnimations.clip_count(animations: ModelAnimations) -> u64
-pub fn ModelAnimations.close(move animations: ModelAnimations) needs { Meshes }
-pub fn ModelAnimations.decode_gltf(bytes: [u8]) -> ModelAnimations needs { Meshes } fails { Model.Error }
-pub fn ModelAnimations.is_compatible(animations: ModelAnimations, model: Model) -> bool needs { Meshes }
-pub fn ModelAnimations.load(path: str) -> ModelAnimations needs { Meshes, std.sys.Fs } fails { Model.Error, std.sys.IoError, std.Malformed }
+pub fn raylib.ModelAnimations.clip(animations: ModelAnimations, index: u64) -> Option<AnimationClip> needs { Meshes } fails { std.Malformed }
+pub fn raylib.ModelAnimations.clip_count(animations: ModelAnimations) -> u64
+pub fn raylib.ModelAnimations.close(move animations: ModelAnimations) needs { Meshes }
+pub fn raylib.ModelAnimations.decode_gltf(bytes: [u8]) -> ModelAnimations needs { Meshes } fails { Model.Error }
+pub fn raylib.ModelAnimations.is_compatible(animations: ModelAnimations, model: Model) -> bool needs { Meshes }
+pub fn raylib.ModelAnimations.load(path: str) -> ModelAnimations needs { Meshes, std.sys.Fs } fails { Model.Error, std.sys.IoError, std.Malformed }
 pub struct ModelBone { pub name: str pub parent: Option<u64> pub transform: Matrix pub inverse_bind: Matrix }
 @derive(Copy) pub struct ModelHit { pub part: u64, pub hit: RayHit }
 pub struct ModelPart { pub mesh: u64 pub material: u64 = 0 pub transform: Matrix }
@@ -535,22 +535,22 @@ pub struct Monitor { pub name: str pub position: Vector2 pub size: Size pub phys
 @derive(Copy, Eq) pub enum MouseButton { Left, Right, Middle, Side, Extra, Forward, Back }
 @derive(Copy, Eq) pub enum MouseCursor { Default, Arrow, IBeam, Crosshair, PointingHand ResizeEW, ResizeNS, ResizeNWSE, ResizeNESW, ResizeAll, NotAllowed }
 pub linear struct Music { priv raw: NativeMusic, priv device: view AudioDevice }
-pub fn Music.close(move music: Music) needs { Playback }
-pub fn Music.duration(music: Music) -> f32 needs { Playback }
-pub fn Music.is_looping(music: Music) -> bool
-pub fn Music.is_playing(music: Music) -> bool needs { Playback }
-pub fn Music.pause(music: Music) needs { Playback }
-pub fn Music.play(music: Music) needs { Playback }
-pub fn Music.position(music: Music) -> f32 needs { Playback }
-pub fn Music.resume(music: Music) needs { Playback }
-pub fn Music.seek(music: Music, seconds: f32) needs { Playback } fails { AudioError }
-pub fn Music.set_looping(mut music: Music, enabled: bool)
-pub fn Music.set_mono(music: Music, enabled: bool) needs { Playback } fails { AudioError }
-pub fn Music.set_pan(music: Music, value: f32) needs { Playback } fails { AudioError }
-pub fn Music.set_pitch(music: Music, value: f32) needs { Playback } fails { AudioError }
-pub fn Music.set_volume(music: Music, value: f32) needs { Playback } fails { AudioError }
-pub fn Music.stop(music: Music) needs { Playback }
-pub fn Music.update(music: Music) needs { Playback } fails { AudioError }
+pub fn raylib.Music.close(move music: Music) needs { Playback }
+pub fn raylib.Music.duration(music: Music) -> f32 needs { Playback }
+pub fn raylib.Music.is_looping(music: Music) -> bool
+pub fn raylib.Music.is_playing(music: Music) -> bool needs { Playback }
+pub fn raylib.Music.pause(music: Music) needs { Playback }
+pub fn raylib.Music.play(music: Music) needs { Playback }
+pub fn raylib.Music.position(music: Music) -> f32 needs { Playback }
+pub fn raylib.Music.resume(music: Music) needs { Playback }
+pub fn raylib.Music.seek(music: Music, seconds: f32) needs { Playback } fails { AudioError }
+pub fn raylib.Music.set_looping(mut music: Music, enabled: bool)
+pub fn raylib.Music.set_mono(music: Music, enabled: bool) needs { Playback } fails { AudioError }
+pub fn raylib.Music.set_pan(music: Music, value: f32) needs { Playback } fails { AudioError }
+pub fn raylib.Music.set_pitch(music: Music, value: f32) needs { Playback } fails { AudioError }
+pub fn raylib.Music.set_volume(music: Music, value: f32) needs { Playback } fails { AudioError }
+pub fn raylib.Music.stop(music: Music) needs { Playback }
+pub fn raylib.Music.update(music: Music) needs { Playback } fails { AudioError }
 @repr(C) @derive(Copy) pub struct NormalizedColor { pub r: f32, pub g: f32, pub b: f32, pub a: f32 = 1.0 }
 pub const ORANGE: Color = Color { r: 255, g: 161, b: 0 }
 pub const PI: f32 = std.f32.PI
@@ -563,146 +563,146 @@ impl Eq for raylib.PixelFormat.Error
 impl Eq for raylib.PixelFormat.SizeError
 @derive(Copy, Eq) pub enum PixelFormat.Error { UnsupportedFormat, BufferTooSmall, InvalidChannel }
 @derive(Copy, Eq) pub enum PixelFormat.SizeError { InvalidSize, TooLarge }
-pub fn PixelFormat.data_size(format: PixelFormat, width: i32, height: i32) -> u64 needs { ColorMath } fails { PixelFormat.SizeError }
-pub fn PixelFormat.read_pixel(format: PixelFormat, data: [u8]) -> Color needs { ColorMath } fails { PixelFormat.Error }
-pub fn PixelFormat.write_pixel(format: PixelFormat, mut data: [u8], color: Color) needs { ColorMath } fails { PixelFormat.Error }
-pub extern service Playback
+pub fn raylib.PixelFormat.data_size(format: PixelFormat, width: i32, height: i32) -> u64 needs { ColorMath } fails { PixelFormat.SizeError }
+pub fn raylib.PixelFormat.read_pixel(format: PixelFormat, data: [u8]) -> Color needs { ColorMath } fails { PixelFormat.Error }
+pub fn raylib.PixelFormat.write_pixel(format: PixelFormat, mut data: [u8], color: Color) needs { ColorMath } fails { PixelFormat.Error }
+pub extern service raylib.Playback
 @derive(Copy, Eq) pub enum Projection { Perspective, Orthographic }
 @repr(C) @derive(Copy) pub struct Quaternion { pub x: f32 = 0.0, pub y: f32 = 0.0, pub z: f32 = 0.0, pub w: f32 = 0.0 }
-pub fn Quaternion.add(a: Quaternion, b: Quaternion) -> Quaternion
-pub fn Quaternion.add_value(q: Quaternion, value: f32) -> Quaternion
-pub fn Quaternion.almost_equal(a: Quaternion, b: Quaternion) -> bool
-pub fn Quaternion.cubic_hermite(a: Quaternion, outgoing: Quaternion, b: Quaternion, incoming: Quaternion, amount: f32) -> Quaternion
-pub fn Quaternion.divide(a: Quaternion, b: Quaternion) -> Quaternion
-pub fn Quaternion.from_axis_angle(axis: Vector3, radians: f32) -> Quaternion
-pub fn Quaternion.from_euler(radians: Vector3) -> Quaternion
-pub fn Quaternion.from_matrix(matrix: Matrix) -> Quaternion
-pub fn Quaternion.from_vector4(v: Vector4) -> Quaternion
-pub fn Quaternion.from_vectors(start: Vector3, end: Vector3) -> Quaternion
-pub fn Quaternion.identity() -> Quaternion
-pub fn Quaternion.inverse(q: Quaternion) -> Quaternion
-pub fn Quaternion.length(q: Quaternion) -> f32
-pub fn Quaternion.lerp(a: Quaternion, b: Quaternion, amount: f32) -> Quaternion
-pub fn Quaternion.multiply(a: Quaternion, b: Quaternion) -> Quaternion
-pub fn Quaternion.nlerp(a: Quaternion, b: Quaternion, amount: f32) -> Quaternion
-pub fn Quaternion.normalized_or_zero(q: Quaternion) -> Quaternion
-pub fn Quaternion.scale(q: Quaternion, factor: f32) -> Quaternion
-pub fn Quaternion.slerp(a: Quaternion, b: Quaternion, amount: f32) -> Quaternion
-pub fn Quaternion.subtract(a: Quaternion, b: Quaternion) -> Quaternion
-pub fn Quaternion.subtract_value(q: Quaternion, value: f32) -> Quaternion
-pub fn Quaternion.to_axis_angle(q: Quaternion) -> AxisAngle
-pub fn Quaternion.to_euler(q: Quaternion) -> Vector3
-pub fn Quaternion.to_matrix(q: Quaternion) -> Matrix
-pub fn Quaternion.to_vector4(q: Quaternion) -> Vector4
-pub fn Quaternion.transformed(q: Quaternion, matrix: Matrix) -> Quaternion
+pub fn raylib.Quaternion.add(a: Quaternion, b: Quaternion) -> Quaternion
+pub fn raylib.Quaternion.add_value(q: Quaternion, value: f32) -> Quaternion
+pub fn raylib.Quaternion.almost_equal(a: Quaternion, b: Quaternion) -> bool
+pub fn raylib.Quaternion.cubic_hermite(a: Quaternion, outgoing: Quaternion, b: Quaternion, incoming: Quaternion, amount: f32) -> Quaternion
+pub fn raylib.Quaternion.divide(a: Quaternion, b: Quaternion) -> Quaternion
+pub fn raylib.Quaternion.from_axis_angle(axis: Vector3, radians: f32) -> Quaternion
+pub fn raylib.Quaternion.from_euler(radians: Vector3) -> Quaternion
+pub fn raylib.Quaternion.from_matrix(matrix: Matrix) -> Quaternion
+pub fn raylib.Quaternion.from_vector4(v: Vector4) -> Quaternion
+pub fn raylib.Quaternion.from_vectors(start: Vector3, end: Vector3) -> Quaternion
+pub fn raylib.Quaternion.identity() -> Quaternion
+pub fn raylib.Quaternion.inverse(q: Quaternion) -> Quaternion
+pub fn raylib.Quaternion.length(q: Quaternion) -> f32
+pub fn raylib.Quaternion.lerp(a: Quaternion, b: Quaternion, amount: f32) -> Quaternion
+pub fn raylib.Quaternion.multiply(a: Quaternion, b: Quaternion) -> Quaternion
+pub fn raylib.Quaternion.nlerp(a: Quaternion, b: Quaternion, amount: f32) -> Quaternion
+pub fn raylib.Quaternion.normalized_or_zero(q: Quaternion) -> Quaternion
+pub fn raylib.Quaternion.scale(q: Quaternion, factor: f32) -> Quaternion
+pub fn raylib.Quaternion.slerp(a: Quaternion, b: Quaternion, amount: f32) -> Quaternion
+pub fn raylib.Quaternion.subtract(a: Quaternion, b: Quaternion) -> Quaternion
+pub fn raylib.Quaternion.subtract_value(q: Quaternion, value: f32) -> Quaternion
+pub fn raylib.Quaternion.to_axis_angle(q: Quaternion) -> AxisAngle
+pub fn raylib.Quaternion.to_euler(q: Quaternion) -> Vector3
+pub fn raylib.Quaternion.to_matrix(q: Quaternion) -> Matrix
+pub fn raylib.Quaternion.to_vector4(q: Quaternion) -> Vector4
+pub fn raylib.Quaternion.transformed(q: Quaternion, matrix: Matrix) -> Quaternion
 @derive(Copy) pub struct QuaternionArc { priv plan: SlerpPlan }
-pub fn QuaternionArc.between(start: Quaternion, end: Quaternion) -> QuaternionArc
-pub fn QuaternionArc.sample(arc: QuaternionArc, amount: f32) -> Quaternion
+pub fn raylib.QuaternionArc.between(start: Quaternion, end: Quaternion) -> QuaternionArc
+pub fn raylib.QuaternionArc.sample(arc: QuaternionArc, amount: f32) -> Quaternion
 pub const RAD2DEG: f32 = 180.0 / PI
 pub const RAYWHITE: Color = Color { r: 245, g: 245, b: 245 }
 pub const RED: Color = Color { r: 230, g: 41, b: 55 }
-pub service RandomSeed
-pub layer RandomSeed.Live: RandomSeed
+pub service raylib.RandomSeed
+pub layer raylib.RandomSeed.Live: RandomSeed
 @repr(C) @derive(Copy) pub struct Ray { pub position: Vector3, pub direction: Vector3 }
-pub fn Ray.hit_box(ray: Ray, box: BoundingBox) -> Option<RayHit> needs { Collision }
-pub fn Ray.hit_mesh(ray: Ray, mesh: Mesh, transform: Matrix) -> Option<RayHit> needs { Collision }
-pub fn Ray.hit_model(ray: Ray, model: Model, transform: Matrix) -> Option<ModelHit> needs { Collision }
-pub fn Ray.hit_quad(ray: Ray, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> Option<RayHit> needs { Collision }
-pub fn Ray.hit_sphere(ray: Ray, sphere: Sphere) -> Option<RayHit> needs { Collision }
-pub fn Ray.hit_triangle(ray: Ray, triangle: Triangle3D) -> Option<RayHit> needs { Collision }
+pub fn raylib.Ray.hit_box(ray: Ray, box: BoundingBox) -> Option<RayHit> needs { Collision }
+pub fn raylib.Ray.hit_mesh(ray: Ray, mesh: Mesh, transform: Matrix) -> Option<RayHit> needs { Collision }
+pub fn raylib.Ray.hit_model(ray: Ray, model: Model, transform: Matrix) -> Option<ModelHit> needs { Collision }
+pub fn raylib.Ray.hit_quad(ray: Ray, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> Option<RayHit> needs { Collision }
+pub fn raylib.Ray.hit_sphere(ray: Ray, sphere: Sphere) -> Option<RayHit> needs { Collision }
+pub fn raylib.Ray.hit_triangle(ray: Ray, triangle: Triangle3D) -> Option<RayHit> needs { Collision }
 @repr(C) @derive(Copy) pub struct RayHit { pub distance: f32 = 0.0 pub point: Vector3 = Vector3 {} pub normal: Vector3 = Vector3 {} }
 @derive(Copy, Eq) pub struct RecordedInput { pub frame: i32, pub event: InputEvent }
 @repr(C) @derive(Copy) pub struct Rectangle { pub x: f32, pub y: f32, pub width: f32, pub height: f32 }
-pub fn Rectangle.contains(rect: Rectangle, point: Vector2) -> bool needs { Collision }
-pub fn Rectangle.intersection(rect: Rectangle, other: Rectangle) -> Option<Rectangle> needs { Collision }
-pub fn Rectangle.intersects(rect: Rectangle, other: Rectangle) -> bool needs { Collision }
+pub fn raylib.Rectangle.contains(rect: Rectangle, point: Vector2) -> bool needs { Collision }
+pub fn raylib.Rectangle.intersection(rect: Rectangle, other: Rectangle) -> Option<Rectangle> needs { Collision }
+pub fn raylib.Rectangle.intersects(rect: Rectangle, other: Rectangle) -> bool needs { Collision }
 @derive(Copy) pub struct RegularPolygon { pub center: Vector2 pub sides: u16 pub radius: f32 pub rotation: f32 = 0.0 }
 pub linear struct RenderTexture { priv id: u32, priv color: Texture, priv depth: NativeTexture }
-pub fn RenderTexture.close(move target: RenderTexture) needs { Graphics, Diagnostics }
-pub fn RenderTexture.set_filter(mut target: RenderTexture, filter: Texture.Filter) needs { Graphics, Diagnostics } fails { Texture.Error }
-pub fn RenderTexture.set_wrap(mut target: RenderTexture, wrap: Texture.Wrap) needs { Graphics, Diagnostics } fails { Texture.Error }
-pub fn RenderTexture.texture(target: RenderTexture) -> view Texture
+pub fn raylib.RenderTexture.close(move target: RenderTexture) needs { Graphics, Diagnostics }
+pub fn raylib.RenderTexture.set_filter(mut target: RenderTexture, filter: Texture.Filter) needs { Graphics, Diagnostics } fails { Texture.Error }
+pub fn raylib.RenderTexture.set_wrap(mut target: RenderTexture, wrap: Texture.Wrap) needs { Graphics, Diagnostics } fails { Texture.Error }
+pub fn raylib.RenderTexture.texture(target: RenderTexture) -> view Texture
 pub const SKYBLUE: Color = Color { r: 102, g: 191, b: 255 }
 pub linear struct Scene3D { priv slot: view FrameSlot }
-pub fn Scene3D.draw_billboard(scene: Scene3D, texture: Texture, position: Vector3, height: f32, tint: Color) needs { Graphics }
-pub fn Scene3D.draw_billboard_pro(scene: Scene3D, texture: Texture, source: Rectangle, position: Vector3, tint: Color, transform: Billboard.Transform) needs { Graphics }
-pub fn Scene3D.draw_billboard_region(scene: Scene3D, texture: Texture, source: Rectangle, position: Vector3, size: Vector2, tint: Color) needs { Graphics }
-pub fn Scene3D.draw_bounding_box(scene: Scene3D, box: BoundingBox, color: Color) needs { Graphics }
-pub fn Scene3D.draw_capsule(scene: Scene3D, start: Vector3, end: Vector3, color: Color, dimensions: Capsule.Dimensions) needs { Graphics }
-pub fn Scene3D.draw_capsule_wires(scene: Scene3D, start: Vector3, end: Vector3, color: Color, dimensions: Capsule.Dimensions) needs { Graphics }
-pub fn Scene3D.draw_circle(scene: Scene3D, center: Vector3, radius: f32, axis: Vector3, angle: f32, color: Color) needs { Graphics }
-pub fn Scene3D.draw_cube(scene: Scene3D, position: Vector3, size: Vector3, color: Color) needs { Graphics }
-pub fn Scene3D.draw_cube_wires(scene: Scene3D, position: Vector3, size: Vector3, color: Color) needs { Graphics }
-pub fn Scene3D.draw_cylinder(scene: Scene3D, base: Vector3, color: Color, dimensions: Cylinder.Dimensions) needs { Graphics }
-pub fn Scene3D.draw_cylinder_between(scene: Scene3D, start: Vector3, end: Vector3, color: Color, profile: Cylinder.Profile) needs { Graphics }
-pub fn Scene3D.draw_cylinder_between_wires(scene: Scene3D, start: Vector3, end: Vector3, color: Color, profile: Cylinder.Profile) needs { Graphics }
-pub fn Scene3D.draw_cylinder_wires(scene: Scene3D, base: Vector3, color: Color, dimensions: Cylinder.Dimensions) needs { Graphics }
-pub fn Scene3D.draw_grid(scene: Scene3D, slices: i32, spacing: f32) needs { Graphics }
-pub fn Scene3D.draw_instances(scene: Scene3D, uploaded: GpuMesh, transforms: [Matrix], material: Material) needs { Graphics, Diagnostics } fails { Material.Error }
-pub fn Scene3D.draw_line(scene: Scene3D, start: Vector3, end: Vector3, color: Color) needs { Graphics }
-pub fn Scene3D.draw_material(scene: Scene3D, uploaded: GpuMesh, transform: Matrix, material: Material) needs { Graphics, Diagnostics } fails { Material.Error }
-pub fn Scene3D.draw_mesh(scene: Scene3D, uploaded: GpuMesh, transform: Matrix, tint: Color) needs { Graphics }
-pub fn Scene3D.draw_model(scene: Scene3D, uploaded: GpuModel, transform: Matrix, tint: Color) needs { ColorMath, Graphics, Diagnostics } fails { Material.Error }
-pub fn Scene3D.draw_model_materials(scene: Scene3D, uploaded: GpuModel, transform: Matrix, overrides: [Material]) needs { ColorMath, Graphics, Diagnostics } fails { Material.Error }
-pub fn Scene3D.draw_model_wires(scene: Scene3D, uploaded: GpuModel, transform: Matrix, tint: Color) needs { ColorMath, Graphics, Diagnostics } fails { Material.Error }
-pub fn Scene3D.draw_plane(scene: Scene3D, center: Vector3, size: Vector2, color: Color) needs { Graphics }
-pub fn Scene3D.draw_point(scene: Scene3D, position: Vector3, color: Color) needs { Graphics }
-pub fn Scene3D.draw_ray(scene: Scene3D, ray: Ray, color: Color) needs { Graphics }
-pub fn Scene3D.draw_sphere(scene: Scene3D, sphere: Sphere, color: Color) needs { Graphics }
-pub fn Scene3D.draw_sphere_ex(scene: Scene3D, sphere: Sphere, rings: i32, slices: i32, color: Color) needs { Graphics }
-pub fn Scene3D.draw_sphere_wires(scene: Scene3D, sphere: Sphere, rings: i32, slices: i32, color: Color) needs { Graphics }
-pub fn Scene3D.draw_textured_mesh(scene: Scene3D, uploaded: GpuMesh, transform: Matrix, texture: Texture, tint: Color) needs { Graphics } fails { Mesh.Error }
-pub fn Scene3D.draw_triangle(scene: Scene3D, triangle: Triangle3D, color: Color) needs { Graphics }
-pub fn Scene3D.draw_triangle_strip(scene: Scene3D, points: [Vector3], color: Color) needs { Graphics } fails { std.Overflow }
-pub service Screenshots
-pub layer Screenshots.Live: Screenshots
+pub fn raylib.Scene3D.draw_billboard(scene: Scene3D, texture: Texture, position: Vector3, height: f32, tint: Color) needs { Graphics }
+pub fn raylib.Scene3D.draw_billboard_pro(scene: Scene3D, texture: Texture, source: Rectangle, position: Vector3, tint: Color, transform: Billboard.Transform) needs { Graphics }
+pub fn raylib.Scene3D.draw_billboard_region(scene: Scene3D, texture: Texture, source: Rectangle, position: Vector3, size: Vector2, tint: Color) needs { Graphics }
+pub fn raylib.Scene3D.draw_bounding_box(scene: Scene3D, box: BoundingBox, color: Color) needs { Graphics }
+pub fn raylib.Scene3D.draw_capsule(scene: Scene3D, start: Vector3, end: Vector3, color: Color, dimensions: Capsule.Dimensions) needs { Graphics }
+pub fn raylib.Scene3D.draw_capsule_wires(scene: Scene3D, start: Vector3, end: Vector3, color: Color, dimensions: Capsule.Dimensions) needs { Graphics }
+pub fn raylib.Scene3D.draw_circle(scene: Scene3D, center: Vector3, radius: f32, axis: Vector3, angle: f32, color: Color) needs { Graphics }
+pub fn raylib.Scene3D.draw_cube(scene: Scene3D, position: Vector3, size: Vector3, color: Color) needs { Graphics }
+pub fn raylib.Scene3D.draw_cube_wires(scene: Scene3D, position: Vector3, size: Vector3, color: Color) needs { Graphics }
+pub fn raylib.Scene3D.draw_cylinder(scene: Scene3D, base: Vector3, color: Color, dimensions: Cylinder.Dimensions) needs { Graphics }
+pub fn raylib.Scene3D.draw_cylinder_between(scene: Scene3D, start: Vector3, end: Vector3, color: Color, profile: Cylinder.Profile) needs { Graphics }
+pub fn raylib.Scene3D.draw_cylinder_between_wires(scene: Scene3D, start: Vector3, end: Vector3, color: Color, profile: Cylinder.Profile) needs { Graphics }
+pub fn raylib.Scene3D.draw_cylinder_wires(scene: Scene3D, base: Vector3, color: Color, dimensions: Cylinder.Dimensions) needs { Graphics }
+pub fn raylib.Scene3D.draw_grid(scene: Scene3D, slices: i32, spacing: f32) needs { Graphics }
+pub fn raylib.Scene3D.draw_instances(scene: Scene3D, uploaded: GpuMesh, transforms: [Matrix], material: Material) needs { Graphics, Diagnostics } fails { Material.Error }
+pub fn raylib.Scene3D.draw_line(scene: Scene3D, start: Vector3, end: Vector3, color: Color) needs { Graphics }
+pub fn raylib.Scene3D.draw_material(scene: Scene3D, uploaded: GpuMesh, transform: Matrix, material: Material) needs { Graphics, Diagnostics } fails { Material.Error }
+pub fn raylib.Scene3D.draw_mesh(scene: Scene3D, uploaded: GpuMesh, transform: Matrix, tint: Color) needs { Graphics }
+pub fn raylib.Scene3D.draw_model(scene: Scene3D, uploaded: GpuModel, transform: Matrix, tint: Color) needs { ColorMath, Graphics, Diagnostics } fails { Material.Error }
+pub fn raylib.Scene3D.draw_model_materials(scene: Scene3D, uploaded: GpuModel, transform: Matrix, overrides: [Material]) needs { ColorMath, Graphics, Diagnostics } fails { Material.Error }
+pub fn raylib.Scene3D.draw_model_wires(scene: Scene3D, uploaded: GpuModel, transform: Matrix, tint: Color) needs { ColorMath, Graphics, Diagnostics } fails { Material.Error }
+pub fn raylib.Scene3D.draw_plane(scene: Scene3D, center: Vector3, size: Vector2, color: Color) needs { Graphics }
+pub fn raylib.Scene3D.draw_point(scene: Scene3D, position: Vector3, color: Color) needs { Graphics }
+pub fn raylib.Scene3D.draw_ray(scene: Scene3D, ray: Ray, color: Color) needs { Graphics }
+pub fn raylib.Scene3D.draw_sphere(scene: Scene3D, sphere: Sphere, color: Color) needs { Graphics }
+pub fn raylib.Scene3D.draw_sphere_ex(scene: Scene3D, sphere: Sphere, rings: i32, slices: i32, color: Color) needs { Graphics }
+pub fn raylib.Scene3D.draw_sphere_wires(scene: Scene3D, sphere: Sphere, rings: i32, slices: i32, color: Color) needs { Graphics }
+pub fn raylib.Scene3D.draw_textured_mesh(scene: Scene3D, uploaded: GpuMesh, transform: Matrix, texture: Texture, tint: Color) needs { Graphics } fails { Mesh.Error }
+pub fn raylib.Scene3D.draw_triangle(scene: Scene3D, triangle: Triangle3D, color: Color) needs { Graphics }
+pub fn raylib.Scene3D.draw_triangle_strip(scene: Scene3D, points: [Vector3], color: Color) needs { Graphics } fails { std.Overflow }
+pub service raylib.Screenshots
+pub layer raylib.Screenshots.Live: Screenshots
 @derive(Copy) pub struct Segment { pub start: Vector2, pub end: Vector2 }
-pub fn Segment.contains(segment: Segment, point: Vector2, threshold: i32) -> bool needs { Collision }
-pub fn Segment.intersection(segment: Segment, other: Segment) -> Option<Vector2> needs { Collision }
+pub fn raylib.Segment.contains(segment: Segment, point: Vector2, threshold: i32) -> bool needs { Collision }
+pub fn raylib.Segment.intersection(segment: Segment, other: Segment) -> Option<Vector2> needs { Collision }
 pub linear struct Shader { priv raw: NativeShader, priv device: view TextureDevice }
 impl Eq for raylib.Shader.Error
 @derive(Copy, Eq) pub enum Shader.Error { Unsupported, MissingSource, TooLong, VertexCompile, FragmentCompile, Link, Allocation, Device MissingUniform, UnsupportedUniform, ReservedUniform, TypeMismatch, InvalidCount, InactiveShader SamplerLimit, Unknown(i32) }
-pub fn Shader.attribute(shader: Shader, name: str) -> Option<i32> needs { Graphics } fails { Shader.Error, std.Malformed }
-pub fn Shader.close(move shader: Shader) needs { Graphics, Diagnostics }
-pub fn Shader.uniform(shader: Shader, name: str) -> Uniform from { shader } needs { Graphics } fails { Shader.Error, std.Malformed }
+pub fn raylib.Shader.attribute(shader: Shader, name: str) -> Option<i32> needs { Graphics } fails { Shader.Error, std.Malformed }
+pub fn raylib.Shader.close(move shader: Shader) needs { Graphics, Diagnostics }
+pub fn raylib.Shader.uniform(shader: Shader, name: str) -> Uniform from { shader } needs { Graphics } fails { Shader.Error, std.Malformed }
 pub linear struct ShaderBuffer { priv raw: NativeStorage, priv device: view TextureDevice }
 impl Eq for raylib.ShaderBuffer.Transfer
 impl Show for raylib.ShaderBuffer.Transfer
 @derive(Copy, Eq, Show) pub struct ShaderBuffer.Transfer { pub bytes: u64 pub source_offset: u64 = 0 pub destination_offset: u64 = 0 }
-pub fn ShaderBuffer.close(move buffer: ShaderBuffer) needs { GpuCompute, Diagnostics }
-pub fn ShaderBuffer.copy_from(mut buffer: ShaderBuffer, source: ShaderBuffer, transfer: ShaderBuffer.Transfer) needs { GpuCompute } fails { Compute.Error }
-pub fn ShaderBuffer.read(buffer: ShaderBuffer, offset: u64, mut out: [u8]) needs { GpuCompute } fails { Compute.Error }
-pub fn ShaderBuffer.size(buffer: ShaderBuffer) -> u64
-pub fn ShaderBuffer.update(mut buffer: ShaderBuffer, offset: u64, data: [u8]) needs { GpuCompute } fails { Compute.Error }
+pub fn raylib.ShaderBuffer.close(move buffer: ShaderBuffer) needs { GpuCompute, Diagnostics }
+pub fn raylib.ShaderBuffer.copy_from(mut buffer: ShaderBuffer, source: ShaderBuffer, transfer: ShaderBuffer.Transfer) needs { GpuCompute } fails { Compute.Error }
+pub fn raylib.ShaderBuffer.read(buffer: ShaderBuffer, offset: u64, mut out: [u8]) needs { GpuCompute } fails { Compute.Error }
+pub fn raylib.ShaderBuffer.size(buffer: ShaderBuffer) -> u64
+pub fn raylib.ShaderBuffer.update(mut buffer: ShaderBuffer, offset: u64, data: [u8]) needs { GpuCompute } fails { Compute.Error }
 @derive(Copy, Eq) pub struct Size { pub width: i32, pub height: i32 }
 pub linear struct Sound { priv raw: NativeSound, priv device: view AudioDevice }
-pub fn Sound.alias(sound: Sound) -> SoundAlias needs { Playback } fails { AudioError }
-pub fn Sound.close(move sound: Sound) needs { Playback }
-pub fn Sound.frame_count(sound: Sound) -> u32
-pub fn Sound.is_playing(sound: Sound) -> bool needs { Playback }
-pub fn Sound.pause(sound: Sound) needs { Playback }
-pub fn Sound.play(sound: Sound) needs { Playback }
-pub fn Sound.resume(sound: Sound) needs { Playback }
-pub fn Sound.set_mono(sound: Sound, enabled: bool) needs { Playback } fails { AudioError }
-pub fn Sound.set_pan(sound: Sound, value: f32) needs { Playback } fails { AudioError }
-pub fn Sound.set_pitch(sound: Sound, value: f32) needs { Playback } fails { AudioError }
-pub fn Sound.set_volume(sound: Sound, value: f32) needs { Playback } fails { AudioError }
-pub fn Sound.stop(sound: Sound) needs { Playback }
-pub fn Sound.update(mut sound: Sound, samples: [f32]) needs { Playback } fails { AudioError }
+pub fn raylib.Sound.alias(sound: Sound) -> SoundAlias needs { Playback } fails { AudioError }
+pub fn raylib.Sound.close(move sound: Sound) needs { Playback }
+pub fn raylib.Sound.frame_count(sound: Sound) -> u32
+pub fn raylib.Sound.is_playing(sound: Sound) -> bool needs { Playback }
+pub fn raylib.Sound.pause(sound: Sound) needs { Playback }
+pub fn raylib.Sound.play(sound: Sound) needs { Playback }
+pub fn raylib.Sound.resume(sound: Sound) needs { Playback }
+pub fn raylib.Sound.set_mono(sound: Sound, enabled: bool) needs { Playback } fails { AudioError }
+pub fn raylib.Sound.set_pan(sound: Sound, value: f32) needs { Playback } fails { AudioError }
+pub fn raylib.Sound.set_pitch(sound: Sound, value: f32) needs { Playback } fails { AudioError }
+pub fn raylib.Sound.set_volume(sound: Sound, value: f32) needs { Playback } fails { AudioError }
+pub fn raylib.Sound.stop(sound: Sound) needs { Playback }
+pub fn raylib.Sound.update(mut sound: Sound, samples: [f32]) needs { Playback } fails { AudioError }
 pub linear struct SoundAlias { priv voice: Sound, priv source: view Sound }
-pub fn SoundAlias.close(move alias: SoundAlias) needs { Playback }
-pub fn SoundAlias.sound(alias: SoundAlias) -> view Sound
+pub fn raylib.SoundAlias.close(move alias: SoundAlias) needs { Playback }
+pub fn raylib.SoundAlias.sound(alias: SoundAlias) -> view Sound
 @derive(Copy) pub struct Sphere { pub center: Vector3, pub radius: f32 }
-pub fn Sphere.intersects(sphere: Sphere, other: Sphere) -> bool needs { Collision }
+pub fn raylib.Sphere.intersects(sphere: Sphere, other: Sphere) -> bool needs { Collision }
 @derive(Copy, Eq) pub enum SplineKind { Linear, Basis, CatmullRom, QuadraticBezier, CubicBezier }
-pub extern service SplineMath
+pub extern service raylib.SplineMath
 @derive(Copy) pub enum SplineSegment { Linear(Vector2, Vector2) Basis(Vector2, Vector2, Vector2, Vector2) CatmullRom(Vector2, Vector2, Vector2, Vector2) QuadraticBezier(Vector2, Vector2, Vector2) CubicBezier(Vector2, Vector2, Vector2, Vector2) }
-pub fn SplineSegment.point(segment: SplineSegment, t: f32) -> Vector2 needs { SplineMath }
+pub fn raylib.SplineSegment.point(segment: SplineSegment, t: f32) -> Vector2 needs { SplineMath }
 @derive(Copy) pub struct SpriteSheet { priv width: i32, priv height: i32, priv columns: i32, priv count: i32 }
-pub fn SpriteSheet.frame(sheet: SpriteSheet, index: i32) -> Rectangle fails { Texture.Error }
-pub fn SpriteSheet.frame_count(sheet: SpriteSheet) -> i32
-pub fn SpriteSheet.grid(size: Size, columns: i32, rows: i32) -> SpriteSheet fails { Texture.Error }
-pub fn SpriteSheet.looping_frame(sheet: SpriteSheet, tick: u64) -> Rectangle
+pub fn raylib.SpriteSheet.frame(sheet: SpriteSheet, index: i32) -> Rectangle fails { Texture.Error }
+pub fn raylib.SpriteSheet.frame_count(sheet: SpriteSheet) -> i32
+pub fn raylib.SpriteSheet.grid(size: Size, columns: i32, rows: i32) -> SpriteSheet fails { Texture.Error }
+pub fn raylib.SpriteSheet.looping_frame(sheet: SpriteSheet, tick: u64) -> Rectangle
 @repr(C) @derive(Copy) pub struct StereoPeaks { pub left: f32 = 0.0, pub right: f32 = 0.0 }
 @repr(C) @derive(Copy) pub struct TextStyle { pub size: f32 pub spacing: f32 = 0.0 pub line_spacing: i32 = 2 }
 pub linear struct Texture { priv raw: NativeTexture, priv device: view TextureDevice, priv inverted: bool }
@@ -712,184 +712,184 @@ impl Eq for raylib.Texture.Wrap
 @derive(Copy, Eq) pub enum Texture.Error { InvalidSize, TooLarge, UnsupportedFormat, Unsupported, Allocation, Device, IncompleteTarget OutOfBounds, BufferTooSmall, FormatMismatch, MissingMipmaps, InvalidPatch, Unknown(i32) }
 @derive(Copy, Eq) pub enum Texture.Filter { Point, Bilinear, Trilinear, Anisotropic4x, Anisotropic8x, Anisotropic16x }
 @derive(Copy, Eq) pub enum Texture.Wrap { Repeat, Clamp, MirrorRepeat, MirrorClamp }
-pub fn Texture.bounds(texture: Texture) -> Rectangle
-pub fn Texture.close(move texture: Texture) needs { Graphics, Diagnostics }
-pub fn Texture.format(texture: Texture) -> PixelFormat
-pub fn Texture.generate_mipmaps(mut texture: Texture) needs { Graphics, Diagnostics } fails { Texture.Error }
-pub fn Texture.mipmaps(texture: Texture) -> i32
-pub fn Texture.set_filter(mut texture: Texture, filter: Texture.Filter) needs { Graphics, Diagnostics } fails { Texture.Error }
-pub fn Texture.set_wrap(mut texture: Texture, wrap: Texture.Wrap) needs { Graphics, Diagnostics } fails { Texture.Error }
-pub fn Texture.size(texture: Texture) -> Size
-pub fn Texture.to_image(texture: Texture) -> Image needs { Graphics, Images, Diagnostics } fails { Texture.Error }
-pub fn Texture.update(mut texture: Texture, image: Image) needs { Graphics, Diagnostics } fails { Texture.Error }
-pub fn Texture.update_pixels(mut texture: Texture, area: ClipRect, pixels: [Color]) needs { Graphics, Diagnostics } fails { Texture.Error }
-pub fn Texture.update_region(mut texture: Texture, x: i32, y: i32, image: Image) needs { Graphics, Diagnostics } fails { Texture.Error }
+pub fn raylib.Texture.bounds(texture: Texture) -> Rectangle
+pub fn raylib.Texture.close(move texture: Texture) needs { Graphics, Diagnostics }
+pub fn raylib.Texture.format(texture: Texture) -> PixelFormat
+pub fn raylib.Texture.generate_mipmaps(mut texture: Texture) needs { Graphics, Diagnostics } fails { Texture.Error }
+pub fn raylib.Texture.mipmaps(texture: Texture) -> i32
+pub fn raylib.Texture.set_filter(mut texture: Texture, filter: Texture.Filter) needs { Graphics, Diagnostics } fails { Texture.Error }
+pub fn raylib.Texture.set_wrap(mut texture: Texture, wrap: Texture.Wrap) needs { Graphics, Diagnostics } fails { Texture.Error }
+pub fn raylib.Texture.size(texture: Texture) -> Size
+pub fn raylib.Texture.to_image(texture: Texture) -> Image needs { Graphics, Images, Diagnostics } fails { Texture.Error }
+pub fn raylib.Texture.update(mut texture: Texture, image: Image) needs { Graphics, Diagnostics } fails { Texture.Error }
+pub fn raylib.Texture.update_pixels(mut texture: Texture, area: ClipRect, pixels: [Color]) needs { Graphics, Diagnostics } fails { Texture.Error }
+pub fn raylib.Texture.update_region(mut texture: Texture, x: i32, y: i32, image: Image) needs { Graphics, Diagnostics } fails { Texture.Error }
 pub linear struct TextureDevice { priv anchor: u64 }
-pub fn TextureDevice.compute_limits(device: TextureDevice) -> Compute.Limits needs { GpuCompute } fails { Compute.Error }
-pub fn TextureDevice.compute_shader(device: TextureDevice, source: str) -> ComputeShader from { device } needs { GpuCompute, Diagnostics } fails { Compute.Error, std.Malformed }
-pub fn TextureDevice.cubemap(device: TextureDevice, image: Image, layout: Cubemap.Layout) -> Cubemap from { device } needs { Graphics, Diagnostics } fails { Texture.Error }
-pub fn TextureDevice.default_font(device: TextureDevice) -> Font needs { Graphics } fails { Font.Error }
-pub fn TextureDevice.instance_shader(device: TextureDevice) -> Shader from { device } needs { Graphics, Diagnostics } fails { Shader.Error, std.Malformed }
-pub fn TextureDevice.load(device: TextureDevice, path: str) -> Texture from { device } needs { std.sys.Fs, Images, Graphics, Diagnostics } fails { std.sys.IoError, Image.Error, Texture.Error }
-pub fn TextureDevice.load_font(device: TextureDevice, path: str, size: i32) -> Font from { device } needs { std.sys.Fs, Images, Graphics, Diagnostics } fails { std.sys.IoError, Font.Error, Texture.Error }
-pub fn TextureDevice.load_shader(device: TextureDevice, vertex_path: str, fragment_path: str) -> Shader from { device } needs { Graphics, Diagnostics, std.sys.Fs } fails { Shader.Error, std.sys.IoError, std.Malformed }
-pub fn TextureDevice.render_texture(device: TextureDevice, width: i32, height: i32) -> RenderTexture needs { Graphics, Diagnostics } fails { Texture.Error }
-pub fn TextureDevice.render_texture_format(device: TextureDevice, width: i32, height: i32, format: PixelFormat) -> RenderTexture needs { Graphics, Diagnostics } fails { Texture.Error }
-pub fn TextureDevice.shader(device: TextureDevice, vertex: str, fragment: str) -> Shader from { device } needs { Graphics, Diagnostics } fails { Shader.Error, std.Malformed }
-pub fn TextureDevice.shader_buffer(device: TextureDevice, bytes: u64) -> ShaderBuffer from { device } needs { GpuCompute, Diagnostics } fails { Compute.Error }
-pub fn TextureDevice.supports_compute(device: TextureDevice) -> bool needs { GpuCompute }
-pub fn TextureDevice.supports_opengl_43(device: TextureDevice) -> bool needs { Graphics }
-pub fn TextureDevice.supports_shaders(device: TextureDevice) -> bool needs { Graphics }
-pub fn TextureDevice.take_font(device: TextureDevice, move atlas: FontAtlas) -> Font from { device } needs { Images, Graphics, Diagnostics } fails { Texture.Error }
-pub fn TextureDevice.take_image(device: TextureDevice, move image: Image) -> Texture from { device } needs { Images, Graphics, Diagnostics } fails { Texture.Error }
-pub fn TextureDevice.take_mesh(device: TextureDevice, move mesh: Mesh, usage: Mesh.Usage) -> GpuMesh from { device } needs { Graphics, Diagnostics, Meshes } fails { Mesh.Error }
-pub fn TextureDevice.take_model(device: TextureDevice, move model: Model) -> GpuModel from { device } needs { Meshes, Images, Graphics, Diagnostics } fails { Mesh.Error, Image.Error, Texture.Error }
-pub fn TextureDevice.upload(device: TextureDevice, image: Image) -> Texture from { device } needs { Graphics, Diagnostics } fails { Texture.Error }
-pub fn TextureDevice.upload_compute_texture(device: TextureDevice, width: i32, height: i32, format: Compute.ImageFormat, data: [u8]) -> Texture from { device } needs { GpuCompute, Graphics, Diagnostics, ColorMath } fails { Texture.Error }
-pub fn TextureDevice.upload_shader_buffer(device: TextureDevice, data: [u8]) -> ShaderBuffer from { device } needs { GpuCompute, Diagnostics } fails { Compute.Error }
-pub extern service Timing
+pub fn raylib.TextureDevice.compute_limits(device: TextureDevice) -> Compute.Limits needs { GpuCompute } fails { Compute.Error }
+pub fn raylib.TextureDevice.compute_shader(device: TextureDevice, source: str) -> ComputeShader from { device } needs { GpuCompute, Diagnostics } fails { Compute.Error, std.Malformed }
+pub fn raylib.TextureDevice.cubemap(device: TextureDevice, image: Image, layout: Cubemap.Layout) -> Cubemap from { device } needs { Graphics, Diagnostics } fails { Texture.Error }
+pub fn raylib.TextureDevice.default_font(device: TextureDevice) -> Font needs { Graphics } fails { Font.Error }
+pub fn raylib.TextureDevice.instance_shader(device: TextureDevice) -> Shader from { device } needs { Graphics, Diagnostics } fails { Shader.Error, std.Malformed }
+pub fn raylib.TextureDevice.load(device: TextureDevice, path: str) -> Texture from { device } needs { std.sys.Fs, Images, Graphics, Diagnostics } fails { std.sys.IoError, Image.Error, Texture.Error }
+pub fn raylib.TextureDevice.load_font(device: TextureDevice, path: str, size: i32) -> Font from { device } needs { std.sys.Fs, Images, Graphics, Diagnostics } fails { std.sys.IoError, Font.Error, Texture.Error }
+pub fn raylib.TextureDevice.load_shader(device: TextureDevice, vertex_path: str, fragment_path: str) -> Shader from { device } needs { Graphics, Diagnostics, std.sys.Fs } fails { Shader.Error, std.sys.IoError, std.Malformed }
+pub fn raylib.TextureDevice.render_texture(device: TextureDevice, width: i32, height: i32) -> RenderTexture needs { Graphics, Diagnostics } fails { Texture.Error }
+pub fn raylib.TextureDevice.render_texture_format(device: TextureDevice, width: i32, height: i32, format: PixelFormat) -> RenderTexture needs { Graphics, Diagnostics } fails { Texture.Error }
+pub fn raylib.TextureDevice.shader(device: TextureDevice, vertex: str, fragment: str) -> Shader from { device } needs { Graphics, Diagnostics } fails { Shader.Error, std.Malformed }
+pub fn raylib.TextureDevice.shader_buffer(device: TextureDevice, bytes: u64) -> ShaderBuffer from { device } needs { GpuCompute, Diagnostics } fails { Compute.Error }
+pub fn raylib.TextureDevice.supports_compute(device: TextureDevice) -> bool needs { GpuCompute }
+pub fn raylib.TextureDevice.supports_opengl_43(device: TextureDevice) -> bool needs { Graphics }
+pub fn raylib.TextureDevice.supports_shaders(device: TextureDevice) -> bool needs { Graphics }
+pub fn raylib.TextureDevice.take_font(device: TextureDevice, move atlas: FontAtlas) -> Font from { device } needs { Images, Graphics, Diagnostics } fails { Texture.Error }
+pub fn raylib.TextureDevice.take_image(device: TextureDevice, move image: Image) -> Texture from { device } needs { Images, Graphics, Diagnostics } fails { Texture.Error }
+pub fn raylib.TextureDevice.take_mesh(device: TextureDevice, move mesh: Mesh, usage: Mesh.Usage) -> GpuMesh from { device } needs { Graphics, Diagnostics, Meshes } fails { Mesh.Error }
+pub fn raylib.TextureDevice.take_model(device: TextureDevice, move model: Model) -> GpuModel from { device } needs { Meshes, Images, Graphics, Diagnostics } fails { Mesh.Error, Image.Error, Texture.Error }
+pub fn raylib.TextureDevice.upload(device: TextureDevice, image: Image) -> Texture from { device } needs { Graphics, Diagnostics } fails { Texture.Error }
+pub fn raylib.TextureDevice.upload_compute_texture(device: TextureDevice, width: i32, height: i32, format: Compute.ImageFormat, data: [u8]) -> Texture from { device } needs { GpuCompute, Graphics, Diagnostics, ColorMath } fails { Texture.Error }
+pub fn raylib.TextureDevice.upload_shader_buffer(device: TextureDevice, data: [u8]) -> ShaderBuffer from { device } needs { GpuCompute, Diagnostics } fails { Compute.Error }
+pub extern service raylib.Timing
 @derive(Copy) pub struct TouchPoint { pub id: i32, pub position: Vector2 }
 @derive(Copy) pub struct Transform { pub translation: Vector3, pub rotation: Quaternion, pub scale: Vector3 }
 @derive(Copy) pub struct Triangle { pub a: Vector2, pub b: Vector2, pub c: Vector2 }
-pub fn Triangle.contains(triangle: Triangle, point: Vector2) -> bool needs { Collision }
+pub fn raylib.Triangle.contains(triangle: Triangle, point: Vector2) -> bool needs { Collision }
 @derive(Copy) pub struct Triangle3D { pub a: Vector3, pub b: Vector3, pub c: Vector3 }
 pub const UPSTREAM_VERSION: str = "6.2"
 @derive(Copy) pub struct Uniform { priv raw: NativeUniform, priv shader: view Shader }
 impl Eq for raylib.Uniform.Kind
 @derive(Copy, Eq) pub enum Uniform.Kind { Float, Int, Uint, Bool, Matrix, Sampler2D }
-pub fn Uniform.components(uniform: Uniform) -> i32
-pub fn Uniform.count(uniform: Uniform) -> i32
-pub fn Uniform.kind(uniform: Uniform) -> Uniform.Kind
-pub fn Uniform.location(uniform: Uniform) -> i32
-pub fn Uniform.set_bool(uniform: Uniform, value: bool) needs { Graphics } fails { Shader.Error }
-pub fn Uniform.set_float(uniform: Uniform, value: f32) needs { Graphics } fails { Shader.Error }
-pub fn Uniform.set_floats(uniform: Uniform, values: [f32]) needs { Graphics } fails { Shader.Error }
-pub fn Uniform.set_int(uniform: Uniform, value: i32) needs { Graphics } fails { Shader.Error }
-pub fn Uniform.set_ints(uniform: Uniform, values: [i32]) needs { Graphics } fails { Shader.Error }
-pub fn Uniform.set_matrix(uniform: Uniform, matrix: Matrix) needs { Graphics } fails { Shader.Error }
-pub fn Uniform.set_uint(uniform: Uniform, value: u32) needs { Graphics } fails { Shader.Error }
-pub fn Uniform.set_uints(uniform: Uniform, values: [u32]) needs { Graphics } fails { Shader.Error }
+pub fn raylib.Uniform.components(uniform: Uniform) -> i32
+pub fn raylib.Uniform.count(uniform: Uniform) -> i32
+pub fn raylib.Uniform.kind(uniform: Uniform) -> Uniform.Kind
+pub fn raylib.Uniform.location(uniform: Uniform) -> i32
+pub fn raylib.Uniform.set_bool(uniform: Uniform, value: bool) needs { Graphics } fails { Shader.Error }
+pub fn raylib.Uniform.set_float(uniform: Uniform, value: f32) needs { Graphics } fails { Shader.Error }
+pub fn raylib.Uniform.set_floats(uniform: Uniform, values: [f32]) needs { Graphics } fails { Shader.Error }
+pub fn raylib.Uniform.set_int(uniform: Uniform, value: i32) needs { Graphics } fails { Shader.Error }
+pub fn raylib.Uniform.set_ints(uniform: Uniform, values: [i32]) needs { Graphics } fails { Shader.Error }
+pub fn raylib.Uniform.set_matrix(uniform: Uniform, matrix: Matrix) needs { Graphics } fails { Shader.Error }
+pub fn raylib.Uniform.set_uint(uniform: Uniform, value: u32) needs { Graphics } fails { Shader.Error }
+pub fn raylib.Uniform.set_uints(uniform: Uniform, values: [u32]) needs { Graphics } fails { Shader.Error }
 pub const VERSION: str = "1.0.0-rc.6"
 pub const VIOLET: Color = Color { r: 135, g: 60, b: 190 }
 @repr(C) @derive(Copy) pub struct Vector2 { pub x: f32, pub y: f32 }
-pub fn Vector2.add(a: Vector2, b: Vector2) -> Vector2
-pub fn Vector2.add_value(v: Vector2, value: f32) -> Vector2
-pub fn Vector2.almost_equal(a: Vector2, b: Vector2) -> bool
-pub fn Vector2.angle(a: Vector2, b: Vector2) -> f32
-pub fn Vector2.clamp(v: Vector2, low: Vector2, high: Vector2) -> Vector2
-pub fn Vector2.clamp_length(v: Vector2, low: f32, high: f32) -> Vector2
-pub fn Vector2.cross(a: Vector2, b: Vector2) -> f32
-pub fn Vector2.distance(a: Vector2, b: Vector2) -> f32
-pub fn Vector2.distance_squared(a: Vector2, b: Vector2) -> f32
-pub fn Vector2.divide(a: Vector2, b: Vector2) -> Vector2
-pub fn Vector2.dot(a: Vector2, b: Vector2) -> f32
-pub fn Vector2.is_in_polygon(point: Vector2, points: [Vector2]) -> bool needs { Collision } fails { std.Overflow }
-pub fn Vector2.length(v: Vector2) -> f32
-pub fn Vector2.length_squared(v: Vector2) -> f32
-pub fn Vector2.lerp(a: Vector2, b: Vector2, amount: f32) -> Vector2
-pub fn Vector2.line_angle(start: Vector2, end: Vector2) -> f32
-pub fn Vector2.max(a: Vector2, b: Vector2) -> Vector2
-pub fn Vector2.min(a: Vector2, b: Vector2) -> Vector2
-pub fn Vector2.move_towards(v: Vector2, target: Vector2, distance: f32) -> Vector2
-pub fn Vector2.multiply(a: Vector2, b: Vector2) -> Vector2
-pub fn Vector2.negated(v: Vector2) -> Vector2
-pub fn Vector2.normalized_or_zero(v: Vector2) -> Vector2
-pub fn Vector2.one() -> Vector2
-pub fn Vector2.reciprocal(v: Vector2) -> Vector2
-pub fn Vector2.reflect(v: Vector2, normal: Vector2) -> Vector2
-pub fn Vector2.refract(v: Vector2, normal: Vector2, ratio: f32) -> Vector2
-pub fn Vector2.rotated(v: Vector2, radians: f32) -> Vector2
-pub fn Vector2.scale(v: Vector2, factor: f32) -> Vector2
-pub fn Vector2.subtract(a: Vector2, b: Vector2) -> Vector2
-pub fn Vector2.subtract_value(v: Vector2, value: f32) -> Vector2
-pub fn Vector2.transformed(point: Vector2, matrix: Matrix) -> Vector2
-pub fn Vector2.zero() -> Vector2
+pub fn raylib.Vector2.add(a: Vector2, b: Vector2) -> Vector2
+pub fn raylib.Vector2.add_value(v: Vector2, value: f32) -> Vector2
+pub fn raylib.Vector2.almost_equal(a: Vector2, b: Vector2) -> bool
+pub fn raylib.Vector2.angle(a: Vector2, b: Vector2) -> f32
+pub fn raylib.Vector2.clamp(v: Vector2, low: Vector2, high: Vector2) -> Vector2
+pub fn raylib.Vector2.clamp_length(v: Vector2, low: f32, high: f32) -> Vector2
+pub fn raylib.Vector2.cross(a: Vector2, b: Vector2) -> f32
+pub fn raylib.Vector2.distance(a: Vector2, b: Vector2) -> f32
+pub fn raylib.Vector2.distance_squared(a: Vector2, b: Vector2) -> f32
+pub fn raylib.Vector2.divide(a: Vector2, b: Vector2) -> Vector2
+pub fn raylib.Vector2.dot(a: Vector2, b: Vector2) -> f32
+pub fn raylib.Vector2.is_in_polygon(point: Vector2, points: [Vector2]) -> bool needs { Collision } fails { std.Overflow }
+pub fn raylib.Vector2.length(v: Vector2) -> f32
+pub fn raylib.Vector2.length_squared(v: Vector2) -> f32
+pub fn raylib.Vector2.lerp(a: Vector2, b: Vector2, amount: f32) -> Vector2
+pub fn raylib.Vector2.line_angle(start: Vector2, end: Vector2) -> f32
+pub fn raylib.Vector2.max(a: Vector2, b: Vector2) -> Vector2
+pub fn raylib.Vector2.min(a: Vector2, b: Vector2) -> Vector2
+pub fn raylib.Vector2.move_towards(v: Vector2, target: Vector2, distance: f32) -> Vector2
+pub fn raylib.Vector2.multiply(a: Vector2, b: Vector2) -> Vector2
+pub fn raylib.Vector2.negated(v: Vector2) -> Vector2
+pub fn raylib.Vector2.normalized_or_zero(v: Vector2) -> Vector2
+pub fn raylib.Vector2.one() -> Vector2
+pub fn raylib.Vector2.reciprocal(v: Vector2) -> Vector2
+pub fn raylib.Vector2.reflect(v: Vector2, normal: Vector2) -> Vector2
+pub fn raylib.Vector2.refract(v: Vector2, normal: Vector2, ratio: f32) -> Vector2
+pub fn raylib.Vector2.rotated(v: Vector2, radians: f32) -> Vector2
+pub fn raylib.Vector2.scale(v: Vector2, factor: f32) -> Vector2
+pub fn raylib.Vector2.subtract(a: Vector2, b: Vector2) -> Vector2
+pub fn raylib.Vector2.subtract_value(v: Vector2, value: f32) -> Vector2
+pub fn raylib.Vector2.transformed(point: Vector2, matrix: Matrix) -> Vector2
+pub fn raylib.Vector2.zero() -> Vector2
 @repr(C) @derive(Copy) pub struct Vector3 { pub x: f32 = 0.0, pub y: f32 = 0.0, pub z: f32 = 0.0 }
-pub fn Vector3.add(a: Vector3, b: Vector3) -> Vector3
-pub fn Vector3.add_value(v: Vector3, value: f32) -> Vector3
-pub fn Vector3.almost_equal(a: Vector3, b: Vector3) -> bool
-pub fn Vector3.angle(a: Vector3, b: Vector3) -> f32
-pub fn Vector3.barycenter(point: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3
-pub fn Vector3.clamp(v: Vector3, low: Vector3, high: Vector3) -> Vector3
-pub fn Vector3.clamp_length(v: Vector3, low: f32, high: f32) -> Vector3
-pub fn Vector3.cross(a: Vector3, b: Vector3) -> Vector3
-pub fn Vector3.cubic_hermite(a: Vector3, outgoing: Vector3, b: Vector3, incoming: Vector3, amount: f32) -> Vector3
-pub fn Vector3.distance(a: Vector3, b: Vector3) -> f32
-pub fn Vector3.distance_squared(a: Vector3, b: Vector3) -> f32
-pub fn Vector3.divide(a: Vector3, b: Vector3) -> Vector3
-pub fn Vector3.dot(a: Vector3, b: Vector3) -> f32
-pub fn Vector3.length(v: Vector3) -> f32
-pub fn Vector3.length_squared(v: Vector3) -> f32
-pub fn Vector3.lerp(a: Vector3, b: Vector3, amount: f32) -> Vector3
-pub fn Vector3.max(a: Vector3, b: Vector3) -> Vector3
-pub fn Vector3.min(a: Vector3, b: Vector3) -> Vector3
-pub fn Vector3.move_towards(v: Vector3, target: Vector3, distance: f32) -> Vector3
-pub fn Vector3.multiply(a: Vector3, b: Vector3) -> Vector3
-pub fn Vector3.negated(v: Vector3) -> Vector3
-pub fn Vector3.normalized(v: Vector3) -> Option<Vector3>
-pub fn Vector3.normalized_or_zero(v: Vector3) -> Vector3
-pub fn Vector3.one() -> Vector3
-pub fn Vector3.orthonormalized(a: Vector3, b: Vector3) -> (Vector3, Vector3)
-pub fn Vector3.perpendicular(v: Vector3) -> Vector3
-pub fn Vector3.project(v: Vector3, direction: Vector3) -> Vector3
-pub fn Vector3.reciprocal(v: Vector3) -> Vector3
-pub fn Vector3.reflect(v: Vector3, normal: Vector3) -> Vector3
-pub fn Vector3.refract(v: Vector3, normal: Vector3, ratio: f32) -> Vector3
-pub fn Vector3.reject(v: Vector3, direction: Vector3) -> Vector3
-pub fn Vector3.rotated_by_axis_angle(v: Vector3, axis: Vector3, radians: f32) -> Vector3
-pub fn Vector3.rotated_by_quaternion(v: Vector3, q: Quaternion) -> Vector3
-pub fn Vector3.scale(v: Vector3, factor: f32) -> Vector3
-pub fn Vector3.subtract(a: Vector3, b: Vector3) -> Vector3
-pub fn Vector3.subtract_value(v: Vector3, value: f32) -> Vector3
-pub fn Vector3.to_floats(v: Vector3) -> [f32; 3]
-pub fn Vector3.transformed(point: Vector3, matrix: Matrix) -> Vector3
-pub fn Vector3.unproject(source: Vector3, projection: Matrix, view_matrix: Matrix) -> Vector3
-pub fn Vector3.zero() -> Vector3
+pub fn raylib.Vector3.add(a: Vector3, b: Vector3) -> Vector3
+pub fn raylib.Vector3.add_value(v: Vector3, value: f32) -> Vector3
+pub fn raylib.Vector3.almost_equal(a: Vector3, b: Vector3) -> bool
+pub fn raylib.Vector3.angle(a: Vector3, b: Vector3) -> f32
+pub fn raylib.Vector3.barycenter(point: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3
+pub fn raylib.Vector3.clamp(v: Vector3, low: Vector3, high: Vector3) -> Vector3
+pub fn raylib.Vector3.clamp_length(v: Vector3, low: f32, high: f32) -> Vector3
+pub fn raylib.Vector3.cross(a: Vector3, b: Vector3) -> Vector3
+pub fn raylib.Vector3.cubic_hermite(a: Vector3, outgoing: Vector3, b: Vector3, incoming: Vector3, amount: f32) -> Vector3
+pub fn raylib.Vector3.distance(a: Vector3, b: Vector3) -> f32
+pub fn raylib.Vector3.distance_squared(a: Vector3, b: Vector3) -> f32
+pub fn raylib.Vector3.divide(a: Vector3, b: Vector3) -> Vector3
+pub fn raylib.Vector3.dot(a: Vector3, b: Vector3) -> f32
+pub fn raylib.Vector3.length(v: Vector3) -> f32
+pub fn raylib.Vector3.length_squared(v: Vector3) -> f32
+pub fn raylib.Vector3.lerp(a: Vector3, b: Vector3, amount: f32) -> Vector3
+pub fn raylib.Vector3.max(a: Vector3, b: Vector3) -> Vector3
+pub fn raylib.Vector3.min(a: Vector3, b: Vector3) -> Vector3
+pub fn raylib.Vector3.move_towards(v: Vector3, target: Vector3, distance: f32) -> Vector3
+pub fn raylib.Vector3.multiply(a: Vector3, b: Vector3) -> Vector3
+pub fn raylib.Vector3.negated(v: Vector3) -> Vector3
+pub fn raylib.Vector3.normalized(v: Vector3) -> Option<Vector3>
+pub fn raylib.Vector3.normalized_or_zero(v: Vector3) -> Vector3
+pub fn raylib.Vector3.one() -> Vector3
+pub fn raylib.Vector3.orthonormalized(a: Vector3, b: Vector3) -> (Vector3, Vector3)
+pub fn raylib.Vector3.perpendicular(v: Vector3) -> Vector3
+pub fn raylib.Vector3.project(v: Vector3, direction: Vector3) -> Vector3
+pub fn raylib.Vector3.reciprocal(v: Vector3) -> Vector3
+pub fn raylib.Vector3.reflect(v: Vector3, normal: Vector3) -> Vector3
+pub fn raylib.Vector3.refract(v: Vector3, normal: Vector3, ratio: f32) -> Vector3
+pub fn raylib.Vector3.reject(v: Vector3, direction: Vector3) -> Vector3
+pub fn raylib.Vector3.rotated_by_axis_angle(v: Vector3, axis: Vector3, radians: f32) -> Vector3
+pub fn raylib.Vector3.rotated_by_quaternion(v: Vector3, q: Quaternion) -> Vector3
+pub fn raylib.Vector3.scale(v: Vector3, factor: f32) -> Vector3
+pub fn raylib.Vector3.subtract(a: Vector3, b: Vector3) -> Vector3
+pub fn raylib.Vector3.subtract_value(v: Vector3, value: f32) -> Vector3
+pub fn raylib.Vector3.to_floats(v: Vector3) -> [f32; 3]
+pub fn raylib.Vector3.transformed(point: Vector3, matrix: Matrix) -> Vector3
+pub fn raylib.Vector3.unproject(source: Vector3, projection: Matrix, view_matrix: Matrix) -> Vector3
+pub fn raylib.Vector3.zero() -> Vector3
 @repr(C) @derive(Copy) pub struct Vector4 { pub x: f32 = 0.0, pub y: f32 = 0.0, pub z: f32 = 0.0, pub w: f32 = 0.0 }
-pub fn Vector4.add(a: Vector4, b: Vector4) -> Vector4
-pub fn Vector4.add_value(v: Vector4, value: f32) -> Vector4
-pub fn Vector4.almost_equal(a: Vector4, b: Vector4) -> bool
-pub fn Vector4.distance(a: Vector4, b: Vector4) -> f32
-pub fn Vector4.distance_squared(a: Vector4, b: Vector4) -> f32
-pub fn Vector4.divide(a: Vector4, b: Vector4) -> Vector4
-pub fn Vector4.dot(a: Vector4, b: Vector4) -> f32
-pub fn Vector4.length(v: Vector4) -> f32
-pub fn Vector4.length_squared(v: Vector4) -> f32
-pub fn Vector4.lerp(a: Vector4, b: Vector4, amount: f32) -> Vector4
-pub fn Vector4.max(a: Vector4, b: Vector4) -> Vector4
-pub fn Vector4.min(a: Vector4, b: Vector4) -> Vector4
-pub fn Vector4.move_towards(v: Vector4, target: Vector4, distance: f32) -> Vector4
-pub fn Vector4.multiply(a: Vector4, b: Vector4) -> Vector4
-pub fn Vector4.negated(v: Vector4) -> Vector4
-pub fn Vector4.normalized_or_zero(v: Vector4) -> Vector4
-pub fn Vector4.one() -> Vector4
-pub fn Vector4.reciprocal(v: Vector4) -> Vector4
-pub fn Vector4.scale(v: Vector4, factor: f32) -> Vector4
-pub fn Vector4.subtract(a: Vector4, b: Vector4) -> Vector4
-pub fn Vector4.subtract_value(v: Vector4, value: f32) -> Vector4
-pub fn Vector4.transformed(v: Vector4, matrix: Matrix) -> Vector4
-pub fn Vector4.zero() -> Vector4
+pub fn raylib.Vector4.add(a: Vector4, b: Vector4) -> Vector4
+pub fn raylib.Vector4.add_value(v: Vector4, value: f32) -> Vector4
+pub fn raylib.Vector4.almost_equal(a: Vector4, b: Vector4) -> bool
+pub fn raylib.Vector4.distance(a: Vector4, b: Vector4) -> f32
+pub fn raylib.Vector4.distance_squared(a: Vector4, b: Vector4) -> f32
+pub fn raylib.Vector4.divide(a: Vector4, b: Vector4) -> Vector4
+pub fn raylib.Vector4.dot(a: Vector4, b: Vector4) -> f32
+pub fn raylib.Vector4.length(v: Vector4) -> f32
+pub fn raylib.Vector4.length_squared(v: Vector4) -> f32
+pub fn raylib.Vector4.lerp(a: Vector4, b: Vector4, amount: f32) -> Vector4
+pub fn raylib.Vector4.max(a: Vector4, b: Vector4) -> Vector4
+pub fn raylib.Vector4.min(a: Vector4, b: Vector4) -> Vector4
+pub fn raylib.Vector4.move_towards(v: Vector4, target: Vector4, distance: f32) -> Vector4
+pub fn raylib.Vector4.multiply(a: Vector4, b: Vector4) -> Vector4
+pub fn raylib.Vector4.negated(v: Vector4) -> Vector4
+pub fn raylib.Vector4.normalized_or_zero(v: Vector4) -> Vector4
+pub fn raylib.Vector4.one() -> Vector4
+pub fn raylib.Vector4.reciprocal(v: Vector4) -> Vector4
+pub fn raylib.Vector4.scale(v: Vector4, factor: f32) -> Vector4
+pub fn raylib.Vector4.subtract(a: Vector4, b: Vector4) -> Vector4
+pub fn raylib.Vector4.subtract_value(v: Vector4, value: f32) -> Vector4
+pub fn raylib.Vector4.transformed(v: Vector4, matrix: Matrix) -> Vector4
+pub fn raylib.Vector4.zero() -> Vector4
 pub const WHITE: Color = Color { r: 255, g: 255, b: 255 }
 pub linear struct Wave { priv raw: NativeWave }
 impl Eq for raylib.Wave.Format
 @derive(Copy, Eq) pub enum Wave.Format { Unsigned8, Signed16, Float32 }
-pub fn Wave.channels(wave: Wave) -> u32
-pub fn Wave.close(move wave: Wave) needs { Waves }
-pub fn Wave.convert(mut wave: Wave, rate: u32, format: Wave.Format, channels: u32) needs { Waves } fails { AudioError }
-pub fn Wave.crop(mut wave: Wave, start: i32, end: i32) needs { Waves } fails { AudioError }
-pub fn Wave.decode(bytes: [u8]) -> Wave needs { Waves } fails { AudioError }
-pub fn Wave.duplicate(wave: Wave) -> Wave needs { Waves } fails { AudioError }
-pub fn Wave.duration(wave: Wave) -> f32
-pub fn Wave.encode_wav(wave: Wave) -> Vec<u8> needs { Waves } fails { AudioError }
-pub fn Wave.export_code(wave: Wave, path: str, name: str) needs { Waves, std.sys.Fs } fails { AudioError, std.sys.IoError, std.Malformed }
-pub fn Wave.format(wave: Wave) -> Wave.Format
-pub fn Wave.frame_count(wave: Wave) -> u32
-pub fn Wave.from_samples(rate: u32, channels: u32, samples: [f32]) -> Wave needs { Waves } fails { AudioError }
-pub fn Wave.load(path: str) -> Wave needs { Waves, std.sys.Fs } fails { AudioError, std.sys.IoError }
-pub fn Wave.sample_rate(wave: Wave) -> u32
-pub fn Wave.samples(wave: Wave) -> Vec<f32> needs { Waves } fails { AudioError }
-pub fn Wave.save_wav(wave: Wave, path: str) needs { Waves, std.sys.Fs } fails { AudioError, std.sys.IoError }
-pub extern service Waves
+pub fn raylib.Wave.channels(wave: Wave) -> u32
+pub fn raylib.Wave.close(move wave: Wave) needs { Waves }
+pub fn raylib.Wave.convert(mut wave: Wave, rate: u32, format: Wave.Format, channels: u32) needs { Waves } fails { AudioError }
+pub fn raylib.Wave.crop(mut wave: Wave, start: i32, end: i32) needs { Waves } fails { AudioError }
+pub fn raylib.Wave.decode(bytes: [u8]) -> Wave needs { Waves } fails { AudioError }
+pub fn raylib.Wave.duplicate(wave: Wave) -> Wave needs { Waves } fails { AudioError }
+pub fn raylib.Wave.duration(wave: Wave) -> f32
+pub fn raylib.Wave.encode_wav(wave: Wave) -> Vec<u8> needs { Waves } fails { AudioError }
+pub fn raylib.Wave.export_code(wave: Wave, path: str, name: str) needs { Waves, std.sys.Fs } fails { AudioError, std.sys.IoError, std.Malformed }
+pub fn raylib.Wave.format(wave: Wave) -> Wave.Format
+pub fn raylib.Wave.frame_count(wave: Wave) -> u32
+pub fn raylib.Wave.from_samples(rate: u32, channels: u32, samples: [f32]) -> Wave needs { Waves } fails { AudioError }
+pub fn raylib.Wave.load(path: str) -> Wave needs { Waves, std.sys.Fs } fails { AudioError, std.sys.IoError }
+pub fn raylib.Wave.sample_rate(wave: Wave) -> u32
+pub fn raylib.Wave.samples(wave: Wave) -> Vec<f32> needs { Waves } fails { AudioError }
+pub fn raylib.Wave.save_wav(wave: Wave, path: str) needs { Waves, std.sys.Fs } fails { AudioError, std.sys.IoError }
+pub extern service raylib.Waves
 pub linear struct Window { priv slot: FrameSlot, pub textures: TextureDevice }
 @derive(Copy, Eq) pub enum Window.Backend { X11, Wayland, Win32, Unknown(i32) }
 @derive(Copy, Eq) pub enum Window.DropError { Timeout, Transfer, TooLarge, Allocation, InvalidUri, NotLocal }
@@ -913,116 +913,116 @@ impl Eq for raylib.Window.Options
 @derive(Copy, Eq) pub enum Window.MousePositionError { Unsupported, OutOfRange, NotFocused, Glfw(GlfwError) }
 @derive(Copy, Eq) pub enum Window.OpenError { NegativeSize InvalidOptions TitleTooLong AlreadyOpen WrongThread TitleAllocation GlfwInit(Option<GlfwError>) PrimaryMonitor(Option<GlfwError>) CreateWindow(Option<GlfwError>) WindowMonitor(Option<GlfwError>) GraphicsContext(Option<GlfwError>) PlatformInit WorkingDirectory(std.os.Errno) DefaultTexture DefaultShader BackendUnavailable Unknown(i32) }
 @derive(Copy, Eq) pub struct Window.Options { pub resizable: bool = false pub hidden: bool = false pub undecorated: bool = false pub always_run: bool = false pub vsync: bool = false pub transparent: bool = false pub high_dpi: bool = false pub msaa_4x: bool = false }
-pub fn Window.backend(window: Window) -> Window.Backend needs { WindowHost }
-pub fn Window.begin_frame(mut window: Window) -> Frame needs { WindowHost, Timing, Graphics, Diagnostics }
-pub fn Window.clipboard_image(window: Window) -> Option<Image> needs { WindowHost, Clipboard, Images, Diagnostics } fails { Clipboard.Error, Image.Error }
-pub fn Window.clipboard_text(window: Window) -> Option<str> needs { WindowHost, Clipboard, Diagnostics } fails { Clipboard.Error, std.Malformed }
-pub fn Window.close(move window: Window) needs { WindowHost, Graphics, Input, Timing, Diagnostics }
-pub fn Window.current_monitor(window: Window) -> Option<i32> needs { WindowHost, Diagnostics } fails { Window.Error }
-pub fn Window.disable_cursor(mut window: Window) needs { WindowHost, Input, Diagnostics } fails { GlfwError }
-pub fn Window.dpi_scale(window: Window) -> Vector2 needs { WindowHost, Diagnostics } fails { Window.Error }
-pub fn Window.elapsed_time(window: Window) -> f64 needs { Timing, Diagnostics }
-pub fn Window.enable_cursor(mut window: Window) needs { WindowHost, Input, Diagnostics } fails { GlfwError }
-pub fn Window.focus(mut window: Window) needs { WindowHost, Diagnostics } fails { Window.Error }
-pub fn Window.fps(window: Window) -> i32 needs { Timing, Diagnostics }
-pub fn Window.frame_time(window: Window) -> f32 needs { Timing }
-pub fn Window.gamepad_axis(window: Window, slot: i32, axis: GamepadAxis) -> f32 needs { Input }
-pub fn Window.gamepad_axis_count(window: Window, slot: i32) -> i32 needs { Input }
-pub fn Window.gamepad_name(window: Window, slot: i32) -> Option<str> needs { Input } fails { std.Malformed }
-pub fn Window.gesture(window: Window) -> Option<Gesture> needs { Input }
-pub fn Window.gesture_drag_angle(window: Window) -> f32 needs { Input }
-pub fn Window.gesture_drag_vector(window: Window) -> Vector2 needs { Input }
-pub fn Window.gesture_hold_duration(window: Window) -> f32 needs { Input, Timing }
-pub fn Window.gesture_pinch_angle(window: Window) -> f32 needs { Input }
-pub fn Window.gesture_pinch_vector(window: Window) -> Vector2 needs { Input }
-pub fn Window.has_dropped_files(window: Window) -> bool needs { Input }
-pub fn Window.has_flag(window: Window, flag: Window.Flag) -> bool needs { WindowHost }
-pub fn Window.hide_cursor(mut window: Window) needs { WindowHost, Input, Diagnostics } fails { GlfwError }
-pub fn Window.is_cursor_hidden(window: Window) -> bool needs { Input }
-pub fn Window.is_cursor_on_screen(window: Window) -> bool needs { Input }
-pub fn Window.is_focused(window: Window) -> bool needs { WindowHost }
-pub fn Window.is_fullscreen(window: Window) -> bool needs { WindowHost }
-pub fn Window.is_gamepad_available(window: Window, slot: i32) -> bool needs { Input }
-pub fn Window.is_gamepad_button_down(window: Window, slot: i32, button: GamepadButton) -> bool needs { Input }
-pub fn Window.is_gamepad_button_pressed(window: Window, slot: i32, button: GamepadButton) -> bool needs { Input }
-pub fn Window.is_gamepad_button_released(window: Window, slot: i32, button: GamepadButton) -> bool needs { Input }
-pub fn Window.is_gamepad_button_up(window: Window, slot: i32, button: GamepadButton) -> bool needs { Input }
-pub fn Window.is_gamepad_mapped(window: Window, slot: i32) -> bool needs { Input }
-pub fn Window.is_gesture_detected(window: Window, gesture: Gesture) -> bool needs { Input }
-pub fn Window.is_hidden(window: Window) -> bool needs { WindowHost }
-pub fn Window.is_key_down(window: Window, key: Key) -> bool needs { Input }
-pub fn Window.is_key_pressed(window: Window, key: Key) -> bool needs { Input }
-pub fn Window.is_key_pressed_repeat(window: Window, key: Key) -> bool needs { Input }
-pub fn Window.is_key_released(window: Window, key: Key) -> bool needs { Input }
-pub fn Window.is_key_up(window: Window, key: Key) -> bool needs { Input }
-pub fn Window.is_maximized(window: Window) -> bool needs { WindowHost }
-pub fn Window.is_minimized(window: Window) -> bool needs { WindowHost }
-pub fn Window.is_mouse_button_down(window: Window, button: MouseButton) -> bool needs { Input }
-pub fn Window.is_mouse_button_pressed(window: Window, button: MouseButton) -> bool needs { Input }
-pub fn Window.is_mouse_button_released(window: Window, button: MouseButton) -> bool needs { Input }
-pub fn Window.is_mouse_button_up(window: Window, button: MouseButton) -> bool needs { Input }
-pub fn Window.is_ready() -> bool needs { WindowHost }
-pub fn Window.key_name(window: Window, key: Key) -> Option<str> needs { Input, Diagnostics } fails { GlfwError, std.Malformed }
-pub fn Window.last_gamepad_button(window: Window) -> Option<GamepadButton> needs { Input }
-pub fn Window.maximize(mut window: Window) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error }
-pub fn Window.minimize(mut window: Window) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error }
-pub fn Window.mode(window: Window) -> Window.Mode needs { WindowHost }
-pub fn Window.monitor(window: Window, index: i32) -> Monitor needs { WindowHost, Diagnostics } fails { Window.Error, std.Malformed }
-pub fn Window.monitor_count(window: Window) -> i32 needs { WindowHost }
-pub fn Window.mouse_delta(window: Window) -> Vector2 needs { Input }
-pub fn Window.mouse_position(window: Window) -> Vector2 needs { Input }
-pub fn Window.mouse_wheel(window: Window) -> Vector2 needs { Input }
-pub fn Window.mouse_wheel_move(window: Window) -> f32 needs { Input }
-pub fn Window.mouse_x(window: Window) -> i32 needs { Input } fails { std.Overflow }
-pub fn Window.mouse_y(window: Window) -> i32 needs { Input } fails { std.Overflow }
-pub fn Window.next_char(mut window: Window) -> Option<std.text.Char> needs { Input } fails { Window.InvalidCodepoint }
-pub fn Window.next_key_press(mut window: Window) -> Option<KeyPress> needs { Input }
-pub fn Window.open(width: i32, height: i32, title: str) -> Window needs { WindowHost, Graphics, Input, Timing, WorkingDirectory, RandomSeed, Diagnostics } fails { Window.OpenError, std.Malformed }
-pub fn Window.open_with(width: i32, height: i32, title: str, options: Window.Options) -> Window needs { WindowHost, Graphics, Input, Timing, WorkingDirectory, RandomSeed, Diagnostics } fails { Window.OpenError, std.Malformed }
-pub fn Window.position(window: Window) -> Vector2 needs { WindowHost, Diagnostics } fails { Window.Error }
-pub fn Window.render_size(window: Window) -> Size needs { WindowHost }
-pub fn Window.restore(mut window: Window) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error }
-pub fn Window.screen_size(window: Window) -> Size needs { WindowHost }
-pub fn Window.screen_to_world_ray(window: Window, camera: Camera3D, screen: Vector2) -> Ray needs { CameraMath, WindowHost } fails { Camera3D.Error }
-pub fn Window.set_clipboard_text(window: Window, text: str) needs { WindowHost, Clipboard, Diagnostics } fails { Clipboard.Error, std.Malformed }
-pub fn Window.set_event_waiting(mut window: Window, enabled: bool) needs { WindowHost }
-pub fn Window.set_exit_key(mut window: Window, key: Option<Key>) needs { Input }
-pub fn Window.set_flag(mut window: Window, flag: Window.Flag, enabled: bool) needs { WindowHost, Diagnostics, Graphics, Input } fails { Window.Error }
-pub fn Window.set_gamepad_mapping(mut window: Window, line: str) needs { Input, Diagnostics } fails { Window.GamepadMappingError }
-pub fn Window.set_gestures_enabled(mut window: Window, gestures: [Gesture]) needs { Input }
-pub fn Window.set_icon(mut window: Window, icon: Image) needs { WindowHost, Images, Diagnostics } fails { Window.Error }
-pub fn Window.set_icons(mut window: Window, icons: [view Image]) needs { WindowHost, Images, Diagnostics } fails { Window.Error }
-pub fn Window.set_max_size(mut window: Window, width: i32, height: i32) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error }
-pub fn Window.set_min_size(mut window: Window, width: i32, height: i32) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error }
-pub fn Window.set_mode(mut window: Window, mode: Window.Mode) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error }
-pub fn Window.set_monitor(mut window: Window, index: i32) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error }
-pub fn Window.set_mouse_cursor(mut window: Window, shape: MouseCursor) needs { WindowHost, Input, Diagnostics } fails { GlfwError }
-pub fn Window.set_mouse_offset(mut window: Window, x: i32, y: i32) needs { Input }
-pub fn Window.set_mouse_position(mut window: Window, x: i32, y: i32) needs { WindowHost, Input, Diagnostics } fails { Window.MousePositionError }
-pub fn Window.set_mouse_scale(mut window: Window, x: f32, y: f32) needs { Input } fails { Window.InvalidMouseScale }
-pub fn Window.set_opacity(mut window: Window, opacity: f32) needs { WindowHost, Diagnostics } fails { Window.Error }
-pub fn Window.set_position(mut window: Window, x: i32, y: i32) needs { WindowHost, Diagnostics } fails { Window.Error }
-pub fn Window.set_size(mut window: Window, width: i32, height: i32) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error }
-pub fn Window.set_target_fps(mut window: Window, fps: i32) needs { Timing, Diagnostics }
-pub fn Window.set_title(mut window: Window, title: str) needs { WindowHost, Diagnostics } fails { Window.Error, std.Malformed }
-pub fn Window.should_close(window: Window) -> bool needs { WindowHost }
-pub fn Window.show_cursor(mut window: Window) needs { WindowHost, Input, Diagnostics } fails { GlfwError }
-pub fn Window.take_dropped_files(mut window: Window) -> Vec<std.path.OsPath> needs { Input } fails { Window.DropError }
-pub fn Window.touch_point(window: Window, index: i32) -> Option<TouchPoint> needs { Input }
-pub fn Window.touch_point_count(window: Window) -> i32 needs { Input }
-pub fn Window.touch_position(window: Window) -> Vector2 needs { Input }
-pub fn Window.touch_x(window: Window) -> i32 needs { Input } fails { std.Overflow }
-pub fn Window.touch_y(window: Window) -> i32 needs { Input } fails { std.Overflow }
-pub fn Window.update_camera(window: Window, camera: Camera3D, mode: Camera3D.Mode) -> Camera3D needs { Input, Timing, CameraMath } fails { Camera3D.Error }
-pub fn Window.was_resized(window: Window) -> bool needs { WindowHost }
-pub fn Window.world_to_screen(window: Window, camera: Camera3D, world: Vector3) -> Vector2 needs { CameraMath, WindowHost } fails { Camera3D.Error }
-pub extern service WindowHost
-pub service WorkingDirectory
-pub layer WorkingDirectory.Live: WorkingDirectory
+pub fn raylib.Window.backend(window: Window) -> Window.Backend needs { WindowHost }
+pub fn raylib.Window.begin_frame(mut window: Window) -> Frame needs { WindowHost, Timing, Graphics, Diagnostics }
+pub fn raylib.Window.clipboard_image(window: Window) -> Option<Image> needs { WindowHost, Clipboard, Images, Diagnostics } fails { Clipboard.Error, Image.Error }
+pub fn raylib.Window.clipboard_text(window: Window) -> Option<str> needs { WindowHost, Clipboard, Diagnostics } fails { Clipboard.Error, std.Malformed }
+pub fn raylib.Window.close(move window: Window) needs { WindowHost, Graphics, Input, Timing, Diagnostics }
+pub fn raylib.Window.current_monitor(window: Window) -> Option<i32> needs { WindowHost, Diagnostics } fails { Window.Error }
+pub fn raylib.Window.disable_cursor(mut window: Window) needs { WindowHost, Input, Diagnostics } fails { GlfwError }
+pub fn raylib.Window.dpi_scale(window: Window) -> Vector2 needs { WindowHost, Diagnostics } fails { Window.Error }
+pub fn raylib.Window.elapsed_time(window: Window) -> f64 needs { Timing, Diagnostics }
+pub fn raylib.Window.enable_cursor(mut window: Window) needs { WindowHost, Input, Diagnostics } fails { GlfwError }
+pub fn raylib.Window.focus(mut window: Window) needs { WindowHost, Diagnostics } fails { Window.Error }
+pub fn raylib.Window.fps(window: Window) -> i32 needs { Timing, Diagnostics }
+pub fn raylib.Window.frame_time(window: Window) -> f32 needs { Timing }
+pub fn raylib.Window.gamepad_axis(window: Window, slot: i32, axis: GamepadAxis) -> f32 needs { Input }
+pub fn raylib.Window.gamepad_axis_count(window: Window, slot: i32) -> i32 needs { Input }
+pub fn raylib.Window.gamepad_name(window: Window, slot: i32) -> Option<str> needs { Input } fails { std.Malformed }
+pub fn raylib.Window.gesture(window: Window) -> Option<Gesture> needs { Input }
+pub fn raylib.Window.gesture_drag_angle(window: Window) -> f32 needs { Input }
+pub fn raylib.Window.gesture_drag_vector(window: Window) -> Vector2 needs { Input }
+pub fn raylib.Window.gesture_hold_duration(window: Window) -> f32 needs { Input, Timing }
+pub fn raylib.Window.gesture_pinch_angle(window: Window) -> f32 needs { Input }
+pub fn raylib.Window.gesture_pinch_vector(window: Window) -> Vector2 needs { Input }
+pub fn raylib.Window.has_dropped_files(window: Window) -> bool needs { Input }
+pub fn raylib.Window.has_flag(window: Window, flag: Window.Flag) -> bool needs { WindowHost }
+pub fn raylib.Window.hide_cursor(mut window: Window) needs { WindowHost, Input, Diagnostics } fails { GlfwError }
+pub fn raylib.Window.is_cursor_hidden(window: Window) -> bool needs { Input }
+pub fn raylib.Window.is_cursor_on_screen(window: Window) -> bool needs { Input }
+pub fn raylib.Window.is_focused(window: Window) -> bool needs { WindowHost }
+pub fn raylib.Window.is_fullscreen(window: Window) -> bool needs { WindowHost }
+pub fn raylib.Window.is_gamepad_available(window: Window, slot: i32) -> bool needs { Input }
+pub fn raylib.Window.is_gamepad_button_down(window: Window, slot: i32, button: GamepadButton) -> bool needs { Input }
+pub fn raylib.Window.is_gamepad_button_pressed(window: Window, slot: i32, button: GamepadButton) -> bool needs { Input }
+pub fn raylib.Window.is_gamepad_button_released(window: Window, slot: i32, button: GamepadButton) -> bool needs { Input }
+pub fn raylib.Window.is_gamepad_button_up(window: Window, slot: i32, button: GamepadButton) -> bool needs { Input }
+pub fn raylib.Window.is_gamepad_mapped(window: Window, slot: i32) -> bool needs { Input }
+pub fn raylib.Window.is_gesture_detected(window: Window, gesture: Gesture) -> bool needs { Input }
+pub fn raylib.Window.is_hidden(window: Window) -> bool needs { WindowHost }
+pub fn raylib.Window.is_key_down(window: Window, key: Key) -> bool needs { Input }
+pub fn raylib.Window.is_key_pressed(window: Window, key: Key) -> bool needs { Input }
+pub fn raylib.Window.is_key_pressed_repeat(window: Window, key: Key) -> bool needs { Input }
+pub fn raylib.Window.is_key_released(window: Window, key: Key) -> bool needs { Input }
+pub fn raylib.Window.is_key_up(window: Window, key: Key) -> bool needs { Input }
+pub fn raylib.Window.is_maximized(window: Window) -> bool needs { WindowHost }
+pub fn raylib.Window.is_minimized(window: Window) -> bool needs { WindowHost }
+pub fn raylib.Window.is_mouse_button_down(window: Window, button: MouseButton) -> bool needs { Input }
+pub fn raylib.Window.is_mouse_button_pressed(window: Window, button: MouseButton) -> bool needs { Input }
+pub fn raylib.Window.is_mouse_button_released(window: Window, button: MouseButton) -> bool needs { Input }
+pub fn raylib.Window.is_mouse_button_up(window: Window, button: MouseButton) -> bool needs { Input }
+pub fn raylib.Window.is_ready() -> bool needs { WindowHost }
+pub fn raylib.Window.key_name(window: Window, key: Key) -> Option<str> needs { Input, Diagnostics } fails { GlfwError, std.Malformed }
+pub fn raylib.Window.last_gamepad_button(window: Window) -> Option<GamepadButton> needs { Input }
+pub fn raylib.Window.maximize(mut window: Window) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error }
+pub fn raylib.Window.minimize(mut window: Window) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error }
+pub fn raylib.Window.mode(window: Window) -> Window.Mode needs { WindowHost }
+pub fn raylib.Window.monitor(window: Window, index: i32) -> Monitor needs { WindowHost, Diagnostics } fails { Window.Error, std.Malformed }
+pub fn raylib.Window.monitor_count(window: Window) -> i32 needs { WindowHost }
+pub fn raylib.Window.mouse_delta(window: Window) -> Vector2 needs { Input }
+pub fn raylib.Window.mouse_position(window: Window) -> Vector2 needs { Input }
+pub fn raylib.Window.mouse_wheel(window: Window) -> Vector2 needs { Input }
+pub fn raylib.Window.mouse_wheel_move(window: Window) -> f32 needs { Input }
+pub fn raylib.Window.mouse_x(window: Window) -> i32 needs { Input } fails { std.Overflow }
+pub fn raylib.Window.mouse_y(window: Window) -> i32 needs { Input } fails { std.Overflow }
+pub fn raylib.Window.next_char(mut window: Window) -> Option<std.text.Char> needs { Input } fails { Window.InvalidCodepoint }
+pub fn raylib.Window.next_key_press(mut window: Window) -> Option<KeyPress> needs { Input }
+pub fn raylib.Window.open(width: i32, height: i32, title: str) -> Window needs { WindowHost, Graphics, Input, Timing, WorkingDirectory, RandomSeed, Diagnostics } fails { Window.OpenError, std.Malformed }
+pub fn raylib.Window.open_with(width: i32, height: i32, title: str, options: Window.Options) -> Window needs { WindowHost, Graphics, Input, Timing, WorkingDirectory, RandomSeed, Diagnostics } fails { Window.OpenError, std.Malformed }
+pub fn raylib.Window.position(window: Window) -> Vector2 needs { WindowHost, Diagnostics } fails { Window.Error }
+pub fn raylib.Window.render_size(window: Window) -> Size needs { WindowHost }
+pub fn raylib.Window.restore(mut window: Window) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error }
+pub fn raylib.Window.screen_size(window: Window) -> Size needs { WindowHost }
+pub fn raylib.Window.screen_to_world_ray(window: Window, camera: Camera3D, screen: Vector2) -> Ray needs { CameraMath, WindowHost } fails { Camera3D.Error }
+pub fn raylib.Window.set_clipboard_text(window: Window, text: str) needs { WindowHost, Clipboard, Diagnostics } fails { Clipboard.Error, std.Malformed }
+pub fn raylib.Window.set_event_waiting(mut window: Window, enabled: bool) needs { WindowHost }
+pub fn raylib.Window.set_exit_key(mut window: Window, key: Option<Key>) needs { Input }
+pub fn raylib.Window.set_flag(mut window: Window, flag: Window.Flag, enabled: bool) needs { WindowHost, Diagnostics, Graphics, Input } fails { Window.Error }
+pub fn raylib.Window.set_gamepad_mapping(mut window: Window, line: str) needs { Input, Diagnostics } fails { Window.GamepadMappingError }
+pub fn raylib.Window.set_gestures_enabled(mut window: Window, gestures: [Gesture]) needs { Input }
+pub fn raylib.Window.set_icon(mut window: Window, icon: Image) needs { WindowHost, Images, Diagnostics } fails { Window.Error }
+pub fn raylib.Window.set_icons(mut window: Window, icons: [view Image]) needs { WindowHost, Images, Diagnostics } fails { Window.Error }
+pub fn raylib.Window.set_max_size(mut window: Window, width: i32, height: i32) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error }
+pub fn raylib.Window.set_min_size(mut window: Window, width: i32, height: i32) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error }
+pub fn raylib.Window.set_mode(mut window: Window, mode: Window.Mode) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error }
+pub fn raylib.Window.set_monitor(mut window: Window, index: i32) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error }
+pub fn raylib.Window.set_mouse_cursor(mut window: Window, shape: MouseCursor) needs { WindowHost, Input, Diagnostics } fails { GlfwError }
+pub fn raylib.Window.set_mouse_offset(mut window: Window, x: i32, y: i32) needs { Input }
+pub fn raylib.Window.set_mouse_position(mut window: Window, x: i32, y: i32) needs { WindowHost, Input, Diagnostics } fails { Window.MousePositionError }
+pub fn raylib.Window.set_mouse_scale(mut window: Window, x: f32, y: f32) needs { Input } fails { Window.InvalidMouseScale }
+pub fn raylib.Window.set_opacity(mut window: Window, opacity: f32) needs { WindowHost, Diagnostics } fails { Window.Error }
+pub fn raylib.Window.set_position(mut window: Window, x: i32, y: i32) needs { WindowHost, Diagnostics } fails { Window.Error }
+pub fn raylib.Window.set_size(mut window: Window, width: i32, height: i32) needs { WindowHost, Graphics, Input, Diagnostics } fails { Window.Error }
+pub fn raylib.Window.set_target_fps(mut window: Window, fps: i32) needs { Timing, Diagnostics }
+pub fn raylib.Window.set_title(mut window: Window, title: str) needs { WindowHost, Diagnostics } fails { Window.Error, std.Malformed }
+pub fn raylib.Window.should_close(window: Window) -> bool needs { WindowHost }
+pub fn raylib.Window.show_cursor(mut window: Window) needs { WindowHost, Input, Diagnostics } fails { GlfwError }
+pub fn raylib.Window.take_dropped_files(mut window: Window) -> Vec<std.path.OsPath> needs { Input } fails { Window.DropError }
+pub fn raylib.Window.touch_point(window: Window, index: i32) -> Option<TouchPoint> needs { Input }
+pub fn raylib.Window.touch_point_count(window: Window) -> i32 needs { Input }
+pub fn raylib.Window.touch_position(window: Window) -> Vector2 needs { Input }
+pub fn raylib.Window.touch_x(window: Window) -> i32 needs { Input } fails { std.Overflow }
+pub fn raylib.Window.touch_y(window: Window) -> i32 needs { Input } fails { std.Overflow }
+pub fn raylib.Window.update_camera(window: Window, camera: Camera3D, mode: Camera3D.Mode) -> Camera3D needs { Input, Timing, CameraMath } fails { Camera3D.Error }
+pub fn raylib.Window.was_resized(window: Window) -> bool needs { WindowHost }
+pub fn raylib.Window.world_to_screen(window: Window, camera: Camera3D, world: Vector3) -> Vector2 needs { CameraMath, WindowHost } fails { Camera3D.Error }
+pub extern service raylib.WindowHost
+pub service raylib.WorkingDirectory
+pub layer raylib.WorkingDirectory.Live: WorkingDirectory
 pub const YELLOW: Color = Color { r: 253, g: 249, b: 0 }
-pub fn clamp(value: f32, low: f32, high: f32) -> f32
-pub fn float_equals(a: f32, b: f32) -> bool
-pub fn lerp(start: f32, end: f32, amount: f32) -> f32
-pub fn normalize(value: f32, start: f32, end: f32) -> f32
-pub fn remap(value: f32, start: f32, end: f32, out_start: f32, out_end: f32) -> f32
-pub fn wrap(value: f32, low: f32, high: f32) -> f32
+pub fn raylib.clamp(value: f32, low: f32, high: f32) -> f32
+pub fn raylib.float_equals(a: f32, b: f32) -> bool
+pub fn raylib.lerp(start: f32, end: f32, amount: f32) -> f32
+pub fn raylib.normalize(value: f32, start: f32, end: f32) -> f32
+pub fn raylib.remap(value: f32, start: f32, end: f32, out_start: f32, out_end: f32) -> f32
+pub fn raylib.wrap(value: f32, low: f32, high: f32) -> f32
