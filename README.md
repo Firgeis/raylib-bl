@@ -6,13 +6,11 @@
 
 **Make 2D and 3D games in [Blood](https://blood-lang.org) with [raylib](https://www.raylib.com/).**
 
-[Get started](#get-started) · [Backends](#backends) · [Use in your project](#use-in-your-project) · [Examples](#examples) · [Your first window](#your-first-window) · [API reference](#api-reference)
+[Get started](#get-started) · [Backends](#backends) · [Use in your project](#use-in-your-project) · [Examples](#examples) · [Your first window](#your-first-window) · [API reference](#api-reference) · [Changelog](CHANGELOG.md)
 
 </div>
 
 raylib-bl is a Blood wrapper for raylib 6.2. It uses Blood’s ownership rules to catch mistakes at compile time, such as closing a window while a frame still borrows it.
-
-This development checkout uses Blood **0.0.30**. The [RC6 tag](https://github.com/Firgeis/raylib-bl/tree/v1.0.0-rc.6) pins Blood 0.0.25. The [public API](api/raylib.txt) is unchanged since RC6. See the [changelog](CHANGELOG.md) and [migration guide](#upgrading-from-100-rc5) for earlier changes.
 
 ## Get started
 
@@ -863,44 +861,6 @@ raylib-bl **1.0.0-rc.6** targets [raylib **6.2**](https://github.com/raysan5/ray
 The [math implementation](src/math) and [its tests](tests/math) follow the wrapper version. Only the [raymath compatibility review](compat/raymath/6.2/README.md) and function mapping are keyed to the upstream release. Changing the raylib pin does not require renaming the math code or changing imports.
 
 Before 1.0, patch releases contain compatible fixes and minor releases may break existing code. From 1.0 on, compatible fixes increment the patch version, compatible additions increment the minor version and breaking changes increment the major version. This covers the public Blood API and its documented behavior, including ownership, borrows, required effects, failures and input limits. Removing a method, adding an enum variant that breaks exhaustive matches or narrowing the accepted inputs is a breaking change. The private native ABI is not covered. Rebuild the archive when you change versions.
-
-### Upgrading from 1.0.0-rc.5
-
-- The eight [`Frame.with_*` scopes](#returning-values-from-drawing-scopes) and [`Framebuffer.draw`](#render-without-a-display) return callback results, including owned images. Existing `buffer.draw` callbacks returning `()` still work. `with_clip` returns `Option<T>` even for a `()` callback. In a function returning `()`, write `let _ = frame.with_clip(rect) { … }?` instead of returning that call as the last expression.
-- `Frame.draw_vertical_gradient` and `draw_horizontal_gradient` take a `ClipRect` in place of the four integer coordinates. `Frame.draw_rectangle_gradient` and `Image.draw_rectangle_gradient` keep the floating-point `Rectangle` and take `GradientCorners` instead of four positional colors. For example: `frame.draw_rectangle_gradient(rect, top_left: sky, top_right: sky, bottom_left: sea, bottom_right: sea)`.
-- For solid and wire [cylinders](src/scene_3d.blood), pass the color after the base or endpoints, then name the dimensions. Use `scene.draw_cylinder(base, color, base_radius: 1.0, top_radius: 0.5, height: 2.0)` or `scene.draw_cylinder_between(start, end, color, start_radius: 1.0, end_radius: 0.5)`. Both default to 16 sides and still clamp `sides` to 3–512. Reuse `Cylinder.Dimensions` or `Cylinder.Profile` for the corresponding wire draw.
-- For `draw_capsule` and `draw_capsule_wires`, use `scene.draw_capsule(start, end, color, radius: 0.5, rings: 8, slices: 16)`. The final `Capsule.Dimensions` record defaults to 8 rings per cap and 16 slices. The limits remain 1–512 rings and 3–512 slices.
-- For `draw_billboard_pro`, move `tint` before the geometry: `scene.draw_billboard_pro(texture, source, position, tint, size: size, origin: pivot, up: camera.up, rotation: 25.0)`. `Billboard.Transform` requires a world-space `size` and defaults to a bottom-left origin, +Y up and zero rotation. Rotation is counterclockwise in degrees. Use `draw_billboard_region` for a centered, unrotated sprite.
-- The memory renderer now interpolates all four named corners of a rectangle gradient. Previously it could extrapolate the fourth color from the other three.
-
-`Desktop` and `Headless` now include `GpuCompute`. If you use `provide { raylib.Desktop }` or `provide { raylib.Headless }` directly, no source change is needed. The default desktop target is still OpenGL 3.3.
-
-**Manual service lists:** if a caller lists the individual RC5 services and calls a helper declaring `needs { raylib.Desktop }` or `needs { raylib.Headless }`, Blood now reports `service_wiring`. Prefer narrowing that helper to its actual services (for example, `needs { raylib.Graphics }` for drawing alone). If it needs the whole bundle, add `raylib.GpuCompute` to the caller's list. This does not require enabling [OpenGL 4.3](#opengl-43).
-
-### Upgrading from 1.0.0-rc.4
-
-No call-site changes are required. You can remove `CameraMath` if you used it only for vector and matrix operations, `Model.bounds`, `Ray.hit_model` or the three `Scene3D` model draw methods. Keep it for camera conversions, movement and `Frame.with_3d`. Rebuild the native archive from the same revision as the Blood package.
-
-### Upgrading from 1.0.0-rc.3
-
-Add a `Window.Backend.Win32` arm to exhaustive matches on `Window.Backend`, including in Linux-only code. Keep Blood 0.0.25 and [rebuild the native archive](#use-in-your-project) from the RC4 sources.
-
-### Upgrading from 1.0.0-rc.2
-
-Run `blood toolchain use 0.0.25` in your application workspace, then follow the RC3 migration steps above.
-
-### Upgrading from 0.23.0
-
-| Before | Now | Behavior |
-|---|---|---|
-| `image.to_power_of_two(fill)?` | `image.pad_to_power_of_two(fill)?` | Still edits in place. No padding means no loss of mipmaps. |
-| `clips.compatible(model)` | `clips.is_compatible(model)` | Still borrows both values and returns a boolean. |
-
-On a static `Model` or `GpuModel`, `set_pose_from` now returns `ModelPose.Error.NoSkeleton` instead of `Incompatible`, just like `set_pose`. For `Wave.export_code`, replace leading underscores with an ASCII letter. The method now rejects names such as `_pcm` with `AudioError.InvalidArgument` before opening the file.
-
-### Upgrading from 0.22.0
-
-In 0.23.0, file loaders require regular files and check read limits before allocating the file buffer. If you handled oversized files as decoder errors in 0.22.0, handle `std.sys.IoError` as well. `Model.load` reads up to 256 MiB before identifying the format, so an OBJ between 64 and 256 MiB still fails with `Model.Error.TooLarge`. Use `Model.load_obj` to enforce 64 MiB at read time.
 
 ## Testing
 

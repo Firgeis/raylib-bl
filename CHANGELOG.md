@@ -10,7 +10,7 @@
 RC6 targets raylib **6.2** and Blood **0.0.25**. [Rebuild the native archive](README.md#use-in-your-project) from the same revision as the Blood package.
 
 - **Breaking changes:** [drawing scopes](README.md#returning-values-from-drawing-scopes) now return callback results. `Frame.with_clip` returns `Option<T>` and skips empty clips. [`Framebuffer.draw`](README.md#render-without-a-display) can return an owned image and still publishes the frame if the callback fails.
-- **Named geometry:** gradients take `ClipRect` or `GradientCorners`, cylinders take `Cylinder.Dimensions` or `Cylinder.Profile`, and capsules take `Capsule.Dimensions`. `draw_billboard_pro` takes `Billboard.Transform` after the tint. See the [RC5 migration guide](README.md#upgrading-from-100-rc5) for call-site changes and the `GpuCompute` effect added to `Desktop` and `Headless`.
+- **Named geometry:** gradients take `ClipRect` or `GradientCorners`, cylinders take `Cylinder.Dimensions` or `Cylinder.Profile`, and capsules take `Capsule.Dimensions`. `draw_billboard_pro` takes `Billboard.Transform` after the tint. See the [RC5 migration guide](https://github.com/Firgeis/raylib-bl/blob/v1.0.0-rc.6/README.md#upgrading-from-100-rc5) for call-site changes and the `GpuCompute` effect added to `Desktop` and `Headless`.
 - The software renderer now interpolates all four corners of a rectangle gradient.
 - Windowed builds can opt into [OpenGL 4.3](README.md#opengl-43) with `OPENGL=4.3`. OpenGL 3.3 remains the default. The new [compute API](README.md#compute-shaders-and-storage-buffers) supports scoped storage buffers, image bindings, numeric uniforms and device-limit queries. Try the [rlgl ripple tank](README.md#rlgl-lab) with `make rlgl-lab OPENGL=4.3`.
 - `Vector3.rotated_by_quaternion` now inlines into `Matrix.compose`. The [benchmark tools](README.md#investigating-performance-regressions) compare complete runs and test individual inline hints without changing the working tree.
@@ -73,14 +73,14 @@ The first local release candidate froze the public Blood API at 0.24.0, updated 
 
 ## 0.24.0
 
-- Renamed `Image.to_power_of_two` to `Image.pad_to_power_of_two` and `ModelAnimations.compatible` to `ModelAnimations.is_compatible`. [Migration guide](README.md#upgrading-from-0230).
+- Renamed `Image.to_power_of_two` to `Image.pad_to_power_of_two` and `ModelAnimations.compatible` to `ModelAnimations.is_compatible`. [Migration guide](https://github.com/Firgeis/raylib-bl/blob/v1.0.0-rc.6/README.md#upgrading-from-0230).
 - Preserved mipmaps when no padding is needed. Posing a static model now reports `NoSkeleton` with either embedded or external clips.
 - Aligned identifier rules across image, mesh and wave header exports. Wave headers use a decimal point even under a decimal-comma locale.
 - Added a separate resource-limited asset loading and recovery stress test.
 
 ## 0.23.0
 
-- Bounded regular-file reads before decoding and changed raw image loading to read only the requested range. Oversized files may now fail with `std.sys.IoError`. [Migration guide](README.md#upgrading-from-0220).
+- Bounded regular-file reads before decoding and changed raw image loading to read only the requested range. Oversized files may now fail with `std.sys.IoError`. [Migration guide](https://github.com/Firgeis/raylib-bl/blob/v1.0.0-rc.6/README.md#upgrading-from-0220).
 - Added a public API baseline and support for building the native archive outside the Git dependency cache.
 
 ## 0.22.0
