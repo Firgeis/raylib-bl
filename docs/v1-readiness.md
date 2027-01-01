@@ -23,8 +23,6 @@
 | Audio | 78 | CPU wave work requires no playback device. Voices borrow the device; aliases prevent source updates and closure. |
 | Textures, targets, shaders and compute | 66 | Context version and compiled compute support are separate capabilities. Uniforms borrow programs. Binding scope cleanup does not roll back GPU writes. |
 
-Compared with RC5, the [baseline](../api/raylib.txt) adds 23 functions, removes none and changes 20 signatures: eight frame scopes, `Framebuffer.draw`, four gradient calls, four cylinder calls, two capsule calls and `draw_billboard_pro`. Both `Desktop` and `Headless` gain `GpuCompute`. The [migration guide](https://github.com/Firgeis/raylib-bl/blob/v1.0.0-rc.6/README.md#upgrading-from-100-rc5) also covers the software gradient correction.
-
 ## Verification and remaining work
 
 - On Linux x86-64 with Blood 0.0.25 and raylib 6.2, the memory build passed development and release tests (826 each), strict lint, the renderer checks, 78 isolated math tests per profile, 113 compiler rejections and 1,024 stress cycles. The API check matched 476 native imports. The patch check verified 60 patches and 150 hunks across the backend selections; this does not retest each upstream workaround.
