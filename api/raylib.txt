@@ -769,7 +769,7 @@ pub fn raylib.Uniform.set_ints(uniform: Uniform, values: [i32]) needs { Graphics
 pub fn raylib.Uniform.set_matrix(uniform: Uniform, matrix: Matrix) needs { Graphics } fails { Shader.Error }
 pub fn raylib.Uniform.set_uint(uniform: Uniform, value: u32) needs { Graphics } fails { Shader.Error }
 pub fn raylib.Uniform.set_uints(uniform: Uniform, values: [u32]) needs { Graphics } fails { Shader.Error }
-pub const VERSION: str = "1.0.0-rc.6"
+pub const VERSION: str = "1.0.0-rc.7"
 pub const VIOLET: Color = Color { r: 135, g: 60, b: 190 }
 @repr(C) @derive(Copy) pub struct Vector2 { pub x: f32, pub y: f32 }
 pub fn raylib.Vector2.add(a: Vector2, b: Vector2) -> Vector2

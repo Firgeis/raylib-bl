@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-rc.7 — release candidate
 
-- The package now includes the [pristine raylib 6.2 sources](vendor/raylib/UPSTREAM.md). Follow the [installation instructions](README.md#get-started) or [add the package to your application](README.md#use-in-your-project) without a separate raylib checkout. The build verifies the source and applies the same backend-specific patches to a private copy.
-- Use [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) for the bindings and your application. Run `blood toolchain use 0.0.30` in your application workspace and verify `blood --version`.
-- The public API is unchanged since RC6. The new compiler adds the `raylib.` prefix to function, service and layer names in the [declaration baseline](api/raylib.txt).
+RC7 bundles [raylib **6.2**](vendor/raylib/UPSTREAM.md) and uses [Blood **0.0.30**](https://github.com/anomalyco/blood/releases/tag/v0.0.30). RC6 applications need no changes to raylib calls.
+
+- **Installation:** The source archive and Git package include the original raylib sources and license. Remove `RAYLIB_REPO` from build commands. The build verifies the bundled files and applies the same [backend-specific patches](native/compat/6.2/README.md) to private copies. See the updated [third-party notices](THIRD-PARTY-NOTICES.md).
+- **Upgrading:** Run `blood toolchain use 0.0.30` in your application workspace, verify `blood --version` and [rebuild the native archive](README.md#use-in-your-project) from RC7. Git consumers still need to run Make from the application directory.
+- **Compatibility:** Only `raylib.VERSION` changes in the public API. Blood now prints the `raylib.` prefix on functions, services and layers in the [declaration baseline](api/raylib.txt).
 
 ## 1.0.0-rc.6 — release candidate
 
