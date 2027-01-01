@@ -6,7 +6,7 @@ The [release workflow](../.github/workflows/release.yml) prepares a **draft** fo
 
 For 1.0, check any further API changes against the [RC6 freeze decisions](v1-readiness.md).
 
-1. Review compatibility, licensing and any changes to raylib or the toolchain. Check the installation instructions with the pinned compiler **from the consumer directory**.
+1. Review compatibility, licensing and any changes to raylib or the toolchain. Check the [workspace](../README.md#local-workspace) and [Git installation](../README.md#git-dependency) instructions with the pinned compiler **from the consumer directory**. Verify both without a separate raylib checkout.
 2. Update `package.blood`, `src/version.blood`, the README compatibility section and the [changelog](../CHANGELOG.md). Replace the unreleased summary with the first version heading (for example, `## 1.0.0` or `## 1.0.0-rc.6 — release candidate`). The [notes generator](../tools/release.blood) requires the exact manifest version as the first `##` entry and includes only that section. Include any migration steps in the changelog entry.
 3. Run `make test-raymath` for changes to the [math implementation](../src/math). When upgrading raylib, follow the [raymath compatibility checklist](../compat/raymath/6.2/README.md#upgrading); move only the compatibility review and mapping, not the implementation or tests.
 4. Run `make check-api BACKEND=memory` and compare `api/raylib.txt` with the last published tag as well as the working tree. Review fields, defaults, variants, borrows, effects, failures and documented input limits before using `make update-api BACKEND=memory` for intentional changes.
